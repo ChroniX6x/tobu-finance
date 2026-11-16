@@ -6,6 +6,7 @@ import { ErrorResponse } from '@tobu/contracts/resources';
 import { activityOpenApiSchemas } from '@tobu/contracts/activity';
 import { CreationProofRequiredSchema, MutationProofRequiredSchema, CreationProofSchema, CREATION_PROOF_HEADER, MUTATION_PROOF_HEADER, usesCreationProof, usesMutationProof } from '@tobu/contracts/creation-proof';
 import { root, apiRequire } from './lib/config.mjs';
+import { recurrenceMvpSchemas, recurrenceMvpOperations } from '@tobu/contracts/recurrence-mvp';
 const YAML = apiRequire('yaml');
 const { z } = apiRequire('zod');
 const schema = (value, io = 'input') => {
@@ -71,6 +72,12 @@ export function generateOpenApi() {
         activitySchemas[name] = { ...rewrite(raw), description: 'Activity platform contract (E01). No route implements it yet.' };
         for (const [key, def] of Object.entries(defs)) activitySchemas[name + '_' + key] = rewrite(def);
     }
+    const recurrenceSchemas = Object.fromEntries(
+        Object.entries(recurrenceMvpSchemas).map(([name, value]) => [
+            name,
+            { ...schema(value), description: 'P03 contract-only. No recurrence domain handler is implemented or enabled. Cross-field/domain rules require the shared schema and later domain validation.' }
+        ])
+    );
     return {
         openapi: '3.1.0',
         info: {
@@ -78,7 +85,8 @@ export function generateOpenApi() {
             version: '0.0.0',
             description: 'Generated from @tobu/contracts. Runtime Zod refinements and database-dependent rules also apply. Global admin does not imply account access; full authorization enforcement remains a separate tracked task.'
         },
-        components: { schemas: activitySchemas, responses: { ApiError: error }, securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+        'x-tobu-planned-recurrences': { implemented: false, operations: recurrenceMvpOperations },
+        components: { schemas: { ...activitySchemas, ...recurrenceSchemas }, responses: { ApiError: error }, securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
         paths
     };
 }

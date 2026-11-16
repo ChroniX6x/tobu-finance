@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "contracts:generate"
+  ],
+  "started": "2026-11-16T20:30:23.736Z",
+  "finished": "2026-11-16T20:30:33.984Z",
+  "code": 0,
+  "env": {},
+  "head": "257e7ad11245a537e6850eb9a1369635c784ace6",
+  "dirty": true
+}

@@ -1,0 +1,75 @@
+// Independent transport examples; not manufactured by schema parsing.
+export const ids = {
+    recurrence: '100000000000000000000001',
+    account: '100000000000000000000002',
+    revision: '100000000000000000000003',
+    user: '100000000000000000000004',
+    parent: '100000000000000000000005',
+    member: '100000000000000000000006',
+    category: '100000000000000000000007',
+    occurrence: '100000000000000000000008'
+};
+export const commandId = '17cc943a-7f02-4c21-83d2-ef9b744164b8';
+export const config = { title: 'Miete', type: 'expense', expectedAmountMinor: 0, categoryId: ids.category, source: 'shared', paidByMemberId: null, startMonth: '2026-10', intervalMonths: 1, dayOfMonth: 31, notes: null };
+export const revision = { id: ids.revision, accountId: ids.account, recurrenceId: ids.recurrence, ordinal: 1, config, createdAt: '2026-10-01T10:00:00.000Z', actorUserId: ids.user, discardedAt: null };
+export const root = { id: ids.recurrence, accountId: ids.account, isActive: true, mutationVersion: 1, nextRevisionOrdinal: 2, currentRevision: revision, createdAt: '2026-10-01T10:00:00.000Z', updatedAt: '2026-10-01T10:00:00.000Z' };
+export const assignment = { recurrenceId: ids.recurrence, sourceRevisionId: ids.revision, occurrenceKey: '2026-10' };
+export const provenance = { origin: 'generated', generatedFrom: assignment, currentAssignment: assignment };
+export const parent = {
+    id: ids.parent,
+    accountId: ids.account,
+    title: 'Tatsächliche Zahlung',
+    categoryId: ids.category,
+    isFromSharedAccount: true,
+    paidByMemberId: null,
+    status: 'pending',
+    type: 'expense',
+    amountMinor: 0,
+    bookDate: null,
+    month: '2026-10-01T00:00:00.000Z',
+    provenance
+};
+export const occurrence = { id: ids.occurrence, accountId: ids.account, ...assignment, resolution: 'generated', parent };
+export const preview = { occurrenceKey: '2026-11', dayOfMonth: 30, expectedAmountMinor: 0, state: 'planned' };
+const mutation = { expectedVersion: 1, commandId };
+const preflight = { recurrenceId: ids.recurrence, expectedVersion: 1, generatedPendingCount: 1, editedPendingIds: [], skipCount: 2, bookedCount: 0, manualLinkedCount: 0, protectedReferenceCount: 0 };
+export const mvpExamples = {
+    RecurrenceConfig: config,
+    RecurrenceRoot: root,
+    RecurrenceRevision: revision,
+    RecurrenceOccurrence: occurrence,
+    RecurrenceProvenance: provenance,
+    RecurrenceParent: parent,
+    RecurrencePreview: preview,
+    RecurrenceListQuery: { status: 'active', sort: 'nextDue', limit: '20' },
+    RecurrenceListItem: { recurrence: root, pendingCount: 1, nextDue: preview },
+    RecurrenceList: { callerRole: 'member', items: [{ recurrence: root, pendingCount: 1, nextDue: preview }], nextCursor: null },
+    RecurrencePageQuery: { limit: '20' },
+    RecurrenceHistoryQuery: { fromMonth: '2026-10', toMonth: '2026-11', status: 'pending' },
+    RecurrenceCandidatesQuery: { q: 'abweichender Titel', amountMinor: '12500' },
+    RecurrencePreviewList: { items: [preview] },
+    RecurrenceBook: { status: 'booked', bookDate: '2026-11-01T00:00:00.000Z', amountMinor: 12500, useActualAmountForFuture: true, expectedRecurrenceVersion: 1 },
+    RecurrenceDetail: { recurrence: root, callerRole: 'owner', pendingCount: 1, nextDue: preview, recent: [occurrence], upcoming: [preview] },
+    RecurrenceHistory: { items: [occurrence], nextCursor: null },
+    RecurrenceRevisions: { items: [revision], nextCursor: null },
+    RecurrenceCandidates: { items: [parent], nextCursor: null },
+    RecurrenceCreate: { config, commandId, currentChoice: 'create' },
+    RecurrenceUpdate: { ...mutation, config: { expectedAmountMinor: 12500 } },
+    RecurrenceLifecycle: mutation,
+    RecurrenceDeactivate: mutation,
+    RecurrenceSkip: { ...mutation, confirmPendingRemoval: true },
+    RecurrenceUnskip: { ...mutation, currentChoice: 'release' },
+    RecurrenceLink: { ...mutation, transactionId: ids.parent, confirmPendingRemoval: true },
+    RecurrenceReassign: { ...mutation, target: { recurrenceId: ids.recurrence, occurrenceKey: '2026-11', expectedVersion: 1 }, currentChoice: 'release', confirmPendingRemoval: true },
+    RecurrenceUnlink: { ...mutation, currentChoice: 'generate' },
+    RecurrenceDelete: { expectedVersion: 1, confirm: true },
+    RecurrenceDiscard: { ...mutation, confirmPendingRemoval: true, currentChoice: 'skip' },
+    RecurrenceEnsure: {},
+    RecurrenceMutationResult: { recurrence: root, occurrence, changed: true },
+    RecurrenceDeletePreview: { ...preflight, canDelete: true },
+    RecurrenceDiscardPreview: { ...preflight, canDiscard: true, previousRevisionId: ids.occurrence, discardedRevisionId: ids.revision, requiresCurrentChoice: true },
+    RecurrenceEnsureResult: { accountId: ids.account, currentMonth: '2026-10', outcomes: [{ recurrenceId: ids.recurrence, occurrenceKey: '2026-10', result: 'created', transactionId: ids.parent }] },
+    RecurrenceError: { code: 'VERSION_STALE', message: 'Bitte neu laden.' },
+    RecurrenceAccountZone: { effectiveZone: 'Europe/Berlin', pendingZone: 'America/New_York', effectiveAtUTC: '2026-11-01T04:00:00.000Z', accountVersion: 1 },
+    RecurrenceZoneUpdate: { timeZone: 'Europe/Berlin', ...mutation }
+};

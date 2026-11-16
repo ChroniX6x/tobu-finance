@@ -1,0 +1,6 @@
+
+> tobu-finance@0.0.0 lint
+> node scripts/check-source.mjs lint && node scripts/check-style.mjs lint
+
+Source safety rules passed
+lint: ESLint recommended + TypeScript recommended passed; legacy exceptions are recorded, new violations fail

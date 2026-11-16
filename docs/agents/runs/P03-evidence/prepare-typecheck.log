@@ -1,0 +1,36 @@
+
+> tobu-finance@0.0.0 typecheck
+> npm run build:contracts && npm run typecheck --workspace=@tobu/api && npm run typecheck --workspace=@tobu/web
+
+
+> tobu-finance@0.0.0 build:contracts
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 pretypecheck
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 typecheck
+> tsc --noEmit -p .
+
+
+> @tobu/web@0.0.0 pretypecheck
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/web@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.e2e.json
+

@@ -74,3 +74,6 @@ Fehlerantworten bleiben kompatibel: `{error: ...}`, teilweise `{code, message}` 
 Im Testmodus (`NODE_ENV=test`) prüft die API die tatsächliche JSON-Serialisierung. Optional gilt das auch mit `TOBU_VALIDATE_RESPONSES=1`. Playwright prüft erfolgreiche API-Antworten und deren Request-Bodies, einschließlich der Mock-Antworten. Für Real-API-Integration werden Antworten außerdem clientseitig geprüft. Unerwartete Proxyrequests sind separat als [TEST-001](../migration/open-issues.md) erfasst.
 
 `npm run test:contracts` enthält positive/negative Laufzeittests, eine absichtlich inkompatible Schemaänderung und TypeScript-Negativfälle (`@ts-expect-error`). Eine falsche Geldtypisierung, ein `Date` im JSON-Typ oder ein unzulässiger Patch muss damit auffallen. Autorisierung und DB-abhängige Splitregeln bleiben Aufgabe der API; gemeinsame Schemas verleihen keine Rechte.
+# P03: geplante Buchungsvorlagenverträge
+
+`@tobu/contracts/recurrence-mvp` enthält die getrennten MVP-Schemas und das geplante Fachactioninventar. [ADR und Verfügbarkeitsgrenze](recurrence-contract.md) beschreiben den Anschluss. OpenAPI-Components und `x-tobu-planned-recurrences` sind Contract-only; tatsächliche Paths enthalten ausschließlich implementierte Handler. Der zentrale Activitykatalog und die kanonischen Calendarimporte bleiben unverändert.

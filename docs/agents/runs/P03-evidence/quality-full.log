@@ -1,0 +1,1950 @@
+
+> tobu-finance@0.0.0 quality:full
+> node scripts/quality.mjs --full
+
+
+Quality: check:workspace
+
+> tobu-finance@0.0.0 check:workspace
+> node scripts/check-workspace.mjs
+
+Workspace checks passed: pinned dependencies, API provenance (f4b65f6547b5620a5dc92d4711649f5cd335c78b), 320 web assets, no nested locks/repositories or imported user export.
+
+Quality: format:check
+
+> tobu-finance@0.0.0 format:check
+> node scripts/check-style.mjs format
+
+format: Prettier passed; legacy exceptions are recorded, new violations fail
+
+Quality: lint
+
+> tobu-finance@0.0.0 lint
+> node scripts/check-source.mjs lint && node scripts/check-style.mjs lint
+
+Source safety rules passed
+lint: ESLint recommended + TypeScript recommended passed; legacy exceptions are recorded, new violations fail
+
+Quality: typecheck
+
+> tobu-finance@0.0.0 typecheck
+> npm run build:contracts && npm run typecheck --workspace=@tobu/api && npm run typecheck --workspace=@tobu/web
+
+
+> tobu-finance@0.0.0 build:contracts
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 pretypecheck
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 typecheck
+> tsc --noEmit -p .
+
+
+> @tobu/web@0.0.0 pretypecheck
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/web@0.0.0 typecheck
+> tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.spec.json && tsc --noEmit -p tsconfig.e2e.json
+
+
+Quality: check:contracts
+
+> tobu-finance@0.0.0 check:contracts
+> npm run build:contracts && node scripts/generate-openapi.mjs --check && node scripts/check-contracts.mjs
+
+
+> tobu-finance@0.0.0 build:contracts
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+OpenAPI and inventory match all shared endpoint contracts.
+Contracts: 52 routes covered; real ESM exports, explicit workspace dependencies and browser boundaries checked.
+
+Quality: test:contracts
+
+> tobu-finance@0.0.0 test:contracts
+> npm run build:contracts && npm run test --workspace=@tobu/contracts
+
+
+> tobu-finance@0.0.0 build:contracts
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/contracts@0.0.0 test
+> tsc -p tests/tsconfig.json && node --test tests/*.test.mjs
+
+✔ E06 route is contracted, defaults to 20 and caps at 100; filters are strict (11.8034ms)
+✔ UTC filters compare actual instants across zero/one/two/three fractional digits (1.8767ms)
+✔ redaction preserves known action and actor without exposing any reference or write bypass (5.6771ms)
+✔ only validated current records can carry loaded-only grouping; no total/success claim (2.3737ms)
+✔ catalog: complete, labelled, typed subjects, twelve explicit E07 primitives, legacy codes are a subset (13.8981ms)
+✔ write schema: every code accepts users; E07 system actors are restricted to generated (26.5629ms)
+✔ write schema: invalid inputs are rejected (envelope, actor/trigger, subject, params, keys) (9.2313ms)
+✔ decoder: new events roundtrip as USER and SYSTEM; user ids stay internal (27.9521ms)
+✔ decoder: legacy events (as written by the 15 existing writers) are unknown actor, unchanged data, no invented user (1.8363ms)
+✔ decoder: unknown or damaged documents degrade safely and never become a guessed actor (1.2615ms)
+✔ instants: date stays the persisted instant, occurredAt is UTC ISO independent of the process zone (0.3096ms)
+✔ renderer: money, escaping policy and sizes (0.1641ms)
+✔ read API contract: query, page, cursor payload (5.3ms)
+✔ platform: no client route can create events; OpenAPI schemas are published (1.6061ms)
+✔ review fixes: text clipping, deleted default, zone independence, hostile codes, OpenAPI refs (855.0216ms)
+✔ CAL-01: MonthKey maps to the exact UTC anchor, idempotently (56.4454ms)
+✔ CAL-02: results do not depend on the process time zone (real TZ variable, separate processes) (1118.3177ms)
+✔ CAL-03: invalid MonthKeys and month inputs are rejected (2.7277ms)
+✔ CAL-04: only the exact UTC month anchor is accepted as legacy input and normalized immediately (0.2213ms)
+✔ CAL-05: BankDate calendar validation (1.999ms)
+✔ CAL-07: the booking month is the BankDate calendar day (zone independence is proven in CAL-02) (0.3546ms)
+✔ positive schema cases and year bounds (0.4505ms)
+✔ current month of an account zone: DST, year and month boundaries, no fixed offsets (3.9827ms)
+✔ contracts: Month has one definition and income/budget/rule months accept MonthKey or exact legacy anchor only (5.7184ms)
+✔ pending without date: valid month and defaults; HTTP input differs from validated output (5.2241ms)
+✔ booked, private payments, IDs, money and explicit nulls (33.7962ms)
+✔ bookDate write contract: BankDate carrier is the format; other instants only pass as transition echo candidates (the server decides) (4.8011ms)
+✔ query coercion, pagination, sorting and Express array syntax validated before use (2.7686ms)
+✔ serialized dates, nullable fields, empty and child lists (2.6518ms)
+✔ custom split sums and auth/errors (2.1664ms)
+✔ breaking contract mutation is detected against a fixed consumer example (4.4342ms)
+✔ all registered bodies and responses are exportable as OpenAPI 3.1 JSON Schema (25.1787ms)
+✔ P02: generic transaction writes reject server-owned links, revisions and provenance (12.4929ms)
+✔ P02 API001: contribution distribution validates shapes and null echoes on create and patch (10.8231ms)
+✔ E07 platform twelve independent code/subject/params/write/read/renderer examples, not domain execution (40.4044ms)
+✔ EIT25/26 platform lifecycle is not config revision and delete has minimal params (1.4881ms)
+✔ EIT27/28 platform month/identity boundaries and user/system emit matrix (5.8519ms)
+✔ P03 every planned request/response schema has an independent JSON example and exports to OpenAPI (54.1097ms)
+✔ P03 config: shared/private/guest, safe cents, interval 1..600, optional day, explicit nulls (1.959ms)
+✔ P03 strict writes reject actor/account/provenance/clock/version spoofing at every command boundary (8.6733ms)
+✔ P03 BankDate is a carrier; late payment keeps October provenance and November financial month (3.5991ms)
+✔ P03 sparse slots, immutable generator and active assignment remain distinct; discarded IDs cannot be current (2.1531ms)
+✔ P03 IANA boundary projection is paired, and availability cannot claim implemented writers (1.4414ms)
+✔ P03 planned operations are unique, typed, correctly role-bound and absent from live endpoint registry (0.867ms)
+✔ P03 actual candidate fields, provenance truth, CURRENT outcomes and inactive list are enforced (2.459ms)
+ℹ tests 45
+ℹ suites 0
+ℹ pass 45
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1623.1186
+
+Quality: build
+
+> tobu-finance@0.0.0 build
+> npm run build:api && npm run build:web
+
+
+> tobu-finance@0.0.0 build:api
+> npm run build --workspace=@tobu/api
+
+
+> @tobu/api@1.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 build
+> node scripts/build.mjs
+
+
+> tobu-finance@0.0.0 build:web
+> npm run build --workspace=@tobu/web
+
+
+> @tobu/web@0.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/web@0.0.0 build
+> ng build
+
+❯ Building...
+✔ Building...
+Initial chunk files | Names                      |  Raw size | Estimated transfer size
+chunk-I3JQNERQ.js   | -                          | 280.53 kB |                46.61 kB
+chunk-QUWTX4AG.js   | -                          | 233.28 kB |                19.90 kB
+chunk-Z3GICY6I.js   | -                          | 206.66 kB |                59.21 kB
+chunk-TPTNJUQ7.js   | -                          | 138.47 kB |                29.68 kB
+chunk-LWUT47EZ.js   | -                          | 101.75 kB |                19.05 kB
+styles-HZD5EAFA.css | styles                     |  96.36 kB |                13.18 kB
+chunk-32PBON5A.js   | -                          |  95.14 kB |                23.95 kB
+chunk-6TY4GTBI.js   | -                          |  71.18 kB |                19.77 kB
+main-7CUXCSA5.js    | main                       |  46.77 kB |                11.48 kB
+chunk-X4XNFTVG.js   | -                          |  35.73 kB |                 7.81 kB
+chunk-AY4ATHH3.js   | -                          |  32.02 kB |                 9.29 kB
+chunk-D7QQWTT2.js   | -                          |  30.07 kB |                 7.19 kB
+chunk-RZCK3IZA.js   | -                          |  19.70 kB |                 5.83 kB
+chunk-BPICOU3L.js   | -                          |  18.16 kB |                 4.33 kB
+chunk-JENDB7KW.js   | -                          |  17.27 kB |                 3.90 kB
+chunk-KMSC2LPE.js   | -                          |  16.74 kB |                 4.09 kB
+chunk-TZZIFA5Z.js   | -                          |  15.88 kB |                 4.11 kB
+chunk-D6ADXJ42.js   | -                          |  11.74 kB |                 3.41 kB
+chunk-EVAJV7TS.js   | -                          |  10.06 kB |                 2.51 kB
+chunk-HUILFPLU.js   | -                          |   9.21 kB |                 2.39 kB
+chunk-3MXMHMNV.js   | -                          |   7.58 kB |                 2.80 kB
+chunk-HMC334G6.js   | -                          |   6.15 kB |                 1.60 kB
+chunk-5Q5YTEVY.js   | -                          |   5.51 kB |                 1.58 kB
+chunk-JBSFZPC7.js   | -                          |   4.13 kB |                 1.28 kB
+chunk-XSWMTTIJ.js   | -                          |   2.75 kB |                 1.30 kB
+chunk-TB6Y7L7A.js   | -                          |   2.66 kB |               748 bytes
+chunk-ABO67Q4B.js   | -                          |   2.17 kB |               795 bytes
+chunk-KEDL26RN.js   | -                          |   1.67 kB |               644 bytes
+chunk-YNDRJCRG.js   | -                          |   1.23 kB |               463 bytes
+chunk-GGO33ISC.js   | -                          |   1.15 kB |               602 bytes
+chunk-P64ANJ6C.js   | -                          |   1.08 kB |               579 bytes
+chunk-KH7BRNI5.js   | -                          |   1.04 kB |               498 bytes
+chunk-VTNVEUBN.js   | -                          | 831 bytes |               831 bytes
+chunk-SSLENPNX.js   | -                          |  84 bytes |                84 bytes
+
+                    | Initial total              |   1.52 MB |               311.48 kB
+
+Lazy chunk files    | Names                      |  Raw size | Estimated transfer size
+chunk-HZ6ESWEF.js   | -                          | 213.66 kB |                63.57 kB
+chunk-YQMK2VWM.js   | transactions-page          | 199.93 kB |                36.69 kB
+chunk-EZILJLHL.js   | -                          | 126.61 kB |                23.63 kB
+chunk-2WVZDVUJ.js   | -                          |  82.64 kB |                18.21 kB
+chunk-WQJCYJPW.js   | planning-page-component    |  73.13 kB |                13.51 kB
+chunk-Z5CHFNVW.js   | -                          |  72.55 kB |                23.41 kB
+chunk-ZXYTU2XH.js   | wizard-routes              |  67.91 kB |                14.12 kB
+chunk-ZSJUJWOL.js   | accounts-routes            |  54.98 kB |                13.22 kB
+chunk-CW6UWBOL.js   | auth-routes                |  53.60 kB |                10.35 kB
+chunk-LEHHXHLB.js   | month-view                 |  52.82 kB |                12.97 kB
+chunk-YGJT7ONI.js   | -                          |  48.03 kB |                10.85 kB
+chunk-7F3RBLQJ.js   | master-data-page-component |  43.84 kB |                 9.82 kB
+chunk-CFEV5YDU.js   | -                          |  38.80 kB |                 8.52 kB
+chunk-2IYNU4IY.js   | -                          |  35.23 kB |                 9.31 kB
+chunk-S2YEWIGN.js   | account-activity           |  33.92 kB |                 8.68 kB
+...and 19 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [13.742 seconds] - 2026-11-16T20:51:31.073Z
+
+▲ [WARNING] bundle initial exceeded maximum budget. Budget 1.50 MB was not met by 24.77 kB with a total of 1.52 MB.
+
+
+▲ [WARNING] src/app/accounts/month-view/month-view.scss exceeded maximum budget. Budget 4.00 kB was not met by 1.80 kB with a total of 5.80 kB.
+
+
+▲ [WARNING] Module 'lodash' used by 'src/app/accounts/state/account-overview.state.ts' is not ESM
+
+  CommonJS or AMD dependencies can cause optimization bailouts.
+  For more information see: https://angular.dev/tools/cli/build#configuring-commonjs-dependencies
+
+
+▲ [WARNING] Unable to locate stylesheet: C:\layout\styles\preloading.css
+
+
+Output location: C:\Users\hoffm\Documents\DevProjects\tobu-finance\apps\web\dist\tobu-finance
+
+
+Quality: test:tooling
+
+> tobu-finance@0.0.0 test:tooling
+> node --test scripts/tests/*.test.mjs
+
+✔ an explicit CHROME_BIN is never replaced, even if the file is missing (1.5026ms)
+✔ an empty CHROME_BIN counts as not set (0.2841ms)
+✔ system Chrome candidates match what ChromeHeadless searches, on every host OS (0.4227ms)
+✔ an installed system Chrome wins over Playwright Chromium and leaves CHROME_BIN to Karma (1.4564ms)
+✔ Chromium alone is not a system Chrome for ChromeHeadless and falls back to Playwright (0.3667ms)
+✔ Playwright Chromium is only a fallback and only if the binary exists (0.2266ms)
+✔ migration generator is exclusive, detects stale content and normalizes Windows line endings (10280.7743ms)
+✔ route discovery survives formatting and ignores comments and unrelated routers (15.5859ms)
+✔ route discovery preserves duplicates and rejects dynamic paths (1.6455ms)
+✔ Compose and shared backup defaults agree on the MongoDB image (9.647ms)
+✔ configuration chooses an explicit database, rejects invalid ports and never falls back (66.7793ms)
+✔ port conflicts, early process exit and shutdown are bounded (597.7025ms)
+✔ environment setup preserves bytes and keys; missing public key is derived (1013.7755ms)
+✔ occupied dev ports are rejected without rewriting watched contracts (471.1458ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 14
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 10443.3109
+
+Quality: test:api
+
+> tobu-finance@0.0.0 test:api
+> npm run test --workspace=@tobu/api
+
+
+> @tobu/api@1.0.0 test
+> npm run build && node --test tests/unit/*.test.mjs
+
+
+> @tobu/api@1.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 build
+> node scripts/build.mjs
+
+✔ system actor: closed trigger set, verified initiator format, immutable (7.9803ms)
+✔ system actor is internal: no route and no request-reading code can reach it (10.6705ms)
+✔ frozen baseline plus explicit additive E03/E05/E07 changes represents current models and migrated validators (6.8338ms)
+✔ a later budget never changes earlier months (the A29 retroactivity) (36.5441ms)
+✔ ended budget and follow-up budget: each month counts only the budgets valid in it, independent of any clock (1.2087ms)
+✔ overlapping budgets add up only where they overlap (1.5322ms)
+✔ gaps stay gaps; contiguous months with identical totals are merged (2.1065ms)
+✔ unbounded start and end, a single month, the year boundary and a leap-year month (1.0789ms)
+✔ inverted budgets produce no period and the end of the supported years stays open instead of throwing (0.6332ms)
+✔ the result is independent of the order of the budgets and equals a month-by-month evaluation (12.6821ms)
+✔ income-weighted contributions preserve the amount, including rounding (3.7013ms)
+✔ zero incomes use equal shares with deterministic remainder assignment (0.4411ms)
+✔ forecast handles empty, short and linear series (0.6852ms)
+✔ balance block returns the declared currentMonth field and handles empty snapshots (39.0822ms)
+✔ transaction validation distinguishes pending month and booked date (7.447ms)
+✔ maintenance coalesces reads but never caches an unlocked or failed result (3.2257ms)
+✔ S2 distinguishes safe categories and phases without evaluating hostile error properties (2.3523ms)
+✔ CLI diagnostics expose trusted messages but never driver data or spoofed names (0.4008ms)
+✔ local container lookup skips containers that disappear between ps and inspect (0.7036ms)
+✔ local container lookup still refuses missing, ambiguous and stopped targets (0.4959ms)
+✔ local container lookup does not hide other Docker failures (0.6112ms)
+✔ local container lookup recognises both Docker spellings of a missing container and empty results (0.9496ms)
+✔ S1 canonical endpoints and effective policy exclude credentials and respect meaningful options (209.4029ms)
+✔ S1 deployment identity comes from server, never a URI name or process id; no fallback on denial (7.839ms)
+file:///C:/Users/hoffm/Documents/DevProjects/tobu-finance/apps/api/dist/src/lib/clock.js:10
+            throw new Error('TOBU_TEST_NOW is not a valid ISO instant');
+                  ^
+
+Error: TOBU_TEST_NOW is not a valid ISO instant
+    at Module.now (file:///C:/Users/hoffm/Documents/DevProjects/tobu-finance/apps/api/dist/src/lib/clock.js:10:19)
+    at file:///C:/Users/hoffm/Documents/DevProjects/tobu-finance/apps/api/[eval1]:1:126
+
+Node.js v24.13.1
+✔ toMonthDate and friends accept YYYY-MM and the exact anchor only; both old helpers are one implementation (37.2784ms)
+✔ month range is half open: the first instant of the next month is not part of the month (4.4328ms)
+✔ last n month anchors cross the year boundary and use the UTC month of the reference (1.6725ms)
+✔ CAL-18: a range [from, to] with inclusive months is active in the month of from and to, never before or after (0.9709ms)
+✔ A31: overlap of inclusive month ranges incl. open ends and single months (0.4947ms)
+✔ server clock: real time by default, a frozen instant only under NODE_ENV=test (244.4045ms)
+✔ month helpers give the same result in every process time zone (real TZ values) (1504.7916ms)
+✔ P03 readiness is fixed off, immutable, and has no environment-enable escape hatch (3.4862ms)
+✔ create: the bookDate decides the month, a conflicting month and a missing month are rejected (37.3759ms)
+✔ create: only a BankDate carrier is accepted; another instant is rejected, except as an exact echo of the parent (1.6831ms)
+✔ patch: another instant is rejected unless it equals the stored value (then it is a no-op) (1.4365ms)
+✔ patch: month alone cannot move a dated transaction; equal or absent values are no-ops (1.2339ms)
+✔ patch: undated transactions take an explicit month; clearing a date keeps or replaces the month (0.7402ms)
+✔ patch: legacy rows with a month that disagrees with the date are not re-derived (0.5501ms)
+✔ children must agree with their parent on month and bookDate (0.4712ms)
+ℹ tests 39
+ℹ suites 0
+ℹ pass 39
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2226.4433
+
+Quality: test:web
+
+> tobu-finance@0.0.0 test:web
+> node scripts/test-web.mjs
+
+CHROME_BIN not set and no system Chrome found; using Playwright Chromium: C:\Users\hoffm\AppData\Local\ms-playwright\chromium-1228\chrome-win64\chrome.exe
+
+> @tobu/web@0.0.0 test:unit
+> ng test --watch=false --browsers=ChromeHeadless
+
+❯ Building...
+✔ Building...
+Initial chunk files                                                                   | Names                                                                              |  Raw size
+chunk-LZBWSACP.js                                                                     | -                                                                                  |   2.18 MB | 
+polyfills.js                                                                          | polyfills                                                                          | 921.17 kB | 
+chunk-52TML4MP.js                                                                     | -                                                                                  | 507.04 kB | 
+spec-app-wizard-state-wizard.state.spec.js                                            | spec-app-wizard-state-wizard.state.spec                                            | 268.76 kB | 
+chunk-Z65YG2A7.js                                                                     | -                                                                                  | 266.39 kB | 
+chunk-3Y4M2CJ7.js                                                                     | -                                                                                  | 251.59 kB | 
+spec-app-accounts-activity-activity-presentation.spec.js                              | spec-app-accounts-activity-activity-presentation.spec                              | 200.40 kB | 
+chunk-MKW5DP77.js                                                                     | -                                                                                  | 186.11 kB | 
+chunk-VJPTURI2.js                                                                     | -                                                                                  |  84.85 kB | 
+chunk-TWGIZIJP.js                                                                     | -                                                                                  |  80.60 kB | 
+styles.css                                                                            | styles                                                                             |  56.57 kB | 
+spec-app-app.spec.js                                                                  | spec-app-app.spec                                                                  |  42.86 kB | 
+chunk-J6N7QYQH.js                                                                     | -                                                                                  |  40.51 kB | 
+chunk-VV2QK4NL.js                                                                     | -                                                                                  |  28.04 kB | 
+test_main.js                                                                          | test_main                                                                          |  22.15 kB | 
+spec-app-accounts-account-management-master-data-state-master-data-page.state.spec.js | spec-app-accounts-account-management-master-data-state-master-data-page.state.spec |  21.14 kB | 
+chunk-UTZZBPUV.js                                                                     | -                                                                                  |  13.44 kB | 
+spec-app-core-auth-interceptors-auth.interceptor.spec.js                              | spec-app-core-auth-interceptors-auth.interceptor.spec                              |  12.56 kB | 
+chunk-QLXEGIWX.js                                                                     | -                                                                                  |  11.03 kB | 
+spec-app-core-auth-interceptors-creation.interceptor.spec.js                          | spec-app-core-auth-interceptors-creation.interceptor.spec                          |  10.34 kB | 
+chunk-KD2YQCV6.js                                                                     | -                                                                                  |   7.18 kB | 
+chunk-HT7YYGL5.js                                                                     | -                                                                                  |   3.84 kB | 
+spec-app-calculation-calculation-data.service.spec.js                                 | spec-app-calculation-calculation-data.service.spec                                 |   3.29 kB | 
+chunk-YRILHQGC.js                                                                     | -                                                                                  |   3.04 kB | 
+chunk-UXLESEDN.js                                                                     | -                                                                                  |   2.95 kB | 
+spec-app-shared-utils-calendar-picker.spec.js                                         | spec-app-shared-utils-calendar-picker.spec                                         |   2.51 kB | 
+jasmine-cleanup-0.js                                                                  | jasmine-cleanup-0                                                                  | 525 bytes | 
+chunk-YFJDMM5L.js                                                                     | -                                                                                  | 450 bytes | 
+
+                                                                                      | Initial total                                                                      |   5.23 MB
+
+Application bundle generation complete. [6.950 seconds] - 2026-11-16T20:52:19.073Z
+
+16 11 2026 21:52:19.377:INFO [karma-server]: Karma v6.4.4 server started at http://localhost:9876/
+16 11 2026 21:52:19.378:INFO [launcher]: Launching browsers ChromeHeadless with concurrency unlimited
+16 11 2026 21:52:19.405:INFO [launcher]: Starting browser ChromeHeadless
+16 11 2026 21:52:21.477:INFO [Chrome Headless 149.0.0.0 (Windows 10)]: Connected on socket rAGSUBoa9ImD2I9mAAAB with id 57766987
+Chrome Headless 149.0.0.0 (Windows 10): Executed 0 of 30[32m SUCCESS[39m (0 secs / 0 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 1 of 30[32m SUCCESS[39m (0 secs / 0.014 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 2 of 30[32m SUCCESS[39m (0 secs / 0.018 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 3 of 30[32m SUCCESS[39m (0 secs / 0.024 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 4 of 30[32m SUCCESS[39m (0 secs / 0.027 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 5 of 30[32m SUCCESS[39m (0 secs / 0.061 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 6 of 30[32m SUCCESS[39m (0 secs / 0.061 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 7 of 30[32m SUCCESS[39m (0 secs / 0.067 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 8 of 30[32m SUCCESS[39m (0 secs / 0.067 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 9 of 30[32m SUCCESS[39m (0 secs / 0.069 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 10 of 30[32m SUCCESS[39m (0 secs / 0.069 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 11 of 30[32m SUCCESS[39m (0 secs / 0.078 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 12 of 30[32m SUCCESS[39m (0 secs / 0.083 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 13 of 30[32m SUCCESS[39m (0 secs / 0.085 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 14 of 30[32m SUCCESS[39m (0 secs / 0.09 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 15 of 30[32m SUCCESS[39m (0 secs / 0.094 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 16 of 30[32m SUCCESS[39m (0 secs / 0.101 secs)
+[1A[2KLOG: [36m'[AuthService] Token refreshed successfully'[39m
+Chrome Headless 149.0.0.0 (Windows 10): Executed 16 of 30[32m SUCCESS[39m (0 secs / 0.101 secs)
+LOG: '[AuthService] Token refreshed successfully'
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 17 of 30[32m SUCCESS[39m (0 secs / 0.107 secs)
+[1A[2KLOG: [36m'[AuthService] Token refreshed successfully'[39m
+Chrome Headless 149.0.0.0 (Windows 10): Executed 17 of 30[32m SUCCESS[39m (0 secs / 0.107 secs)
+LOG: '[AuthService] Token refreshed successfully'
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 18 of 30[32m SUCCESS[39m (0 secs / 0.11 secs)
+[1A[2KLOG: [36m'[AuthService] Token refreshed successfully'[39m
+Chrome Headless 149.0.0.0 (Windows 10): Executed 18 of 30[32m SUCCESS[39m (0 secs / 0.11 secs)
+LOG: '[AuthService] Token refreshed successfully'
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 19 of 30[32m SUCCESS[39m (0 secs / 0.113 secs)
+[1A[2KLOG: [36m'[AuthService] Token refreshed successfully'[39m
+Chrome Headless 149.0.0.0 (Windows 10): Executed 19 of 30[32m SUCCESS[39m (0 secs / 0.113 secs)
+LOG: '[AuthService] Token refreshed successfully'
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 20 of 30[32m SUCCESS[39m (0 secs / 0.116 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 21 of 30[32m SUCCESS[39m (0 secs / 0.118 secs)
+[1A[2KLOG: [36m'[AuthService] Token refreshed successfully'[39m
+Chrome Headless 149.0.0.0 (Windows 10): Executed 21 of 30[32m SUCCESS[39m (0 secs / 0.118 secs)
+LOG: '[AuthService] Token refreshed successfully'
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 22 of 30[32m SUCCESS[39m (0 secs / 0.122 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 23 of 30[32m SUCCESS[39m (0 secs / 0.124 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 24 of 30[32m SUCCESS[39m (0 secs / 0.145 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 25 of 30[32m SUCCESS[39m (0 secs / 0.147 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 26 of 30[32m SUCCESS[39m (0 secs / 0.243 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 27 of 30[32m SUCCESS[39m (0 secs / 0.268 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 28 of 30[32m SUCCESS[39m (0 secs / 0.27 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 29 of 30[32m SUCCESS[39m (0 secs / 0.271 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 30 of 30[32m SUCCESS[39m (0 secs / 0.279 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 30 of 30[32m SUCCESS[39m (0.318 secs / 0.279 secs)
+[32mTOTAL: 30 SUCCESS[39m
+
+Quality: e2e
+
+> tobu-finance@0.0.0 e2e
+> npm run e2e --workspace=@tobu/web
+
+
+> @tobu/web@0.0.0 e2e
+> playwright test --project=chromium
+
+[WebServer] (node:29004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:29004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 182 tests using 6 workers
+
+(node:29460) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:13132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:16480) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:28184) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34636) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:34232) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓    5 [chromium] › tests\e2e\account-overview.spec.ts:24:7 › Account overview page › shows the current balance (12.6s)
+  ✓    4 [chromium] › tests\e2e\account-overview.spec.ts:48:7 › Account overview page › marks unpaid member with clock icon (12.7s)
+  ✓    1 [chromium] › tests\e2e\account-overview.spec.ts:33:7 › Account overview page › shows all members (12.9s)
+  ✓    6 [chromium] › tests\e2e\account-overview.spec.ts:18:7 › Account overview page › shows the account name (13.2s)
+  ✓    2 [chromium] › tests\e2e\account-overview.spec.ts:39:7 › Account overview page › marks paid member with check icon (13.2s)
+  ✓    3 [chromium] › tests\e2e\account-overview.spec.ts:57:9 › Account overview page › "Buchungen" tab navigates to transactions page (resolver delay 0ms) (13.5s)
+  ✓    9 [chromium] › tests\e2e\accounts-list.spec.ts:14:7 › Accounts list page › renders the page heading (5.8s)
+  ✓    8 [chromium] › tests\e2e\account-overview.spec.ts:107:7 › Account overview page › "Übersicht" tab is active by default (6.3s)
+  ✓   10 [chromium] › tests\e2e\accounts-list.spec.ts:18:7 › Accounts list page › shows an account card for each mocked account (6.2s)
+  ✓   12 [chromium] › tests\e2e\accounts-list.spec.ts:29:7 › Accounts list page › shows participant count for each account (6.1s)
+  ✓   11 [chromium] › tests\e2e\accounts-list.spec.ts:24:7 › Accounts list page › shows the account balance in EUR format (6.4s)
+  ✓   13 [chromium] › tests\e2e\accounts-list.spec.ts:35:7 › Accounts list page › clicking an account card navigates to its overview (5.8s)
+  ✓   14 [chromium] › tests\e2e\activity.spec.ts:6:5 › activity controls follow semantic light/dark colors and interactive states (6.3s)
+  ✓   16 [chromium] › tests\e2e\activity.spec.ts:124:7 › E06 activity filters, partial loaded group, XSS, keyboard and accessible mobile 390 (5.9s)
+  ✓    7 [chromium] › tests\e2e\account-overview.spec.ts:57:9 › Account overview page › "Buchungen" tab navigates to transactions page (resolver delay 6000ms) (13.6s)
+  ✓   15 [chromium] › tests\e2e\activity.spec.ts:124:7 › E06 activity filters, partial loaded group, XSS, keyboard and accessible mobile 1280 (7.6s)
+  ✓   17 [chromium] › tests\e2e\auth-initialization.spec.ts:4:5 › protected initial navigation waits for session restoration (9.0s)
+  ✓   23 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:78:9 › Calendar adapters in America/Los_Angeles › transaction list and detail keep the BankDate; no phantom PATCH (CAL-25) (8.2s)
+  ✓   18 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:78:9 › Calendar adapters in Europe/Berlin › transaction list and detail keep the BankDate; no phantom PATCH (CAL-25) (13.2s)
+  ✓   20 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:168:9 › Calendar adapters in Europe/Berlin › monthly payment drawer sends the local calendar day as carrier without month (CAL-24) (13.1s)
+  ✓   19 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:114:9 › Calendar adapters in Europe/Berlin › changing the date PATCHes the exact BankDate carrier (CAL-25) (14.3s)
+  ✓   22 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:262:9 › Calendar adapters in Europe/Berlin › account overview shows the stored month, not the previous one (CAL-21) (13.7s)
+  ✓   21 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:221:9 › Calendar adapters in Europe/Berlin › month navigation uses UTC month keys independent of the browser zone (CAL-08, CAL-23) (15.2s)
+  ✓   24 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:114:9 › Calendar adapters in America/Los_Angeles › changing the date PATCHes the exact BankDate carrier (CAL-25) (10.2s)
+  ✓   26 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:221:9 › Calendar adapters in America/Los_Angeles › month navigation uses UTC month keys independent of the browser zone (CAL-08, CAL-23) (8.7s)
+  ✓   25 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:168:9 › Calendar adapters in America/Los_Angeles › monthly payment drawer sends the local calendar day as carrier without month (CAL-24) (9.9s)
+  ✓   27 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:262:9 › Calendar adapters in America/Los_Angeles › account overview shows the stored month, not the previous one (CAL-21) (8.3s)
+  ✓   28 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:78:9 › Calendar adapters in Asia/Tokyo › transaction list and detail keep the BankDate; no phantom PATCH (CAL-25) (7.9s)
+  ✓   29 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:114:9 › Calendar adapters in Asia/Tokyo › changing the date PATCHes the exact BankDate carrier (CAL-25) (11.3s)
+  ✓   31 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:221:9 › Calendar adapters in Asia/Tokyo › month navigation uses UTC month keys independent of the browser zone (CAL-08, CAL-23) (6.9s)
+  ✓   32 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:262:9 › Calendar adapters in Asia/Tokyo › account overview shows the stored month, not the previous one (CAL-21) (9.3s)
+  ✓   30 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:168:9 › Calendar adapters in Asia/Tokyo › monthly payment drawer sends the local calendar day as carrier without month (CAL-24) (9.8s)
+  ✓   33 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:78:9 › Calendar adapters in America/New_York › transaction list and detail keep the BankDate; no phantom PATCH (CAL-25) (11.1s)
+  ✓   35 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:168:9 › Calendar adapters in America/New_York › monthly payment drawer sends the local calendar day as carrier without month (CAL-24) (6.6s)
+  ✓   34 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:114:9 › Calendar adapters in America/New_York › changing the date PATCHes the exact BankDate carrier (CAL-25) (11.5s)
+  ✓   37 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:262:9 › Calendar adapters in America/New_York › account overview shows the stored month, not the previous one (CAL-21) (5.1s)
+  ✓   36 [chromium] › tests\e2e\calendar-cross-zone.spec.ts:221:9 › Calendar adapters in America/New_York › month navigation uses UTC month keys independent of the browser zone (CAL-08, CAL-23) (8.0s)
+  ✓   40 [chromium] › tests\e2e\calendar-flows.spec.ts:186:9 › Wizard and planning in Europe/Berlin › planning loads the UTC month and an end month can be removed (CAL-23) (8.4s)
+  ✓   38 [chromium] › tests\e2e\calendar-flows.spec.ts:27:7 › Dock split with a non-canonical parent bookDate › child is sent with the exact parent bookDate (12.6s)
+  ✓   42 [chromium] › tests\e2e\calendar-flows.spec.ts:186:9 › Wizard and planning in America/Los_Angeles › planning loads the UTC month and an end month can be removed (CAL-23) (8.3s)
+  ✓   41 [chromium] › tests\e2e\calendar-flows.spec.ts:156:9 › Wizard and planning in America/Los_Angeles › wizard assigns the initial month by the UTC month in every zone (CAL-22) (11.9s)
+  ✓   39 [chromium] › tests\e2e\calendar-flows.spec.ts:156:9 › Wizard and planning in Europe/Berlin › wizard assigns the initial month by the UTC month in every zone (CAL-22) (13.2s)
+  ✓   43 [chromium] › tests\e2e\calendar-flows.spec.ts:156:9 › Wizard and planning in Asia/Tokyo › wizard assigns the initial month by the UTC month in every zone (CAL-22) (10.2s)
+  ✓   44 [chromium] › tests\e2e\calendar-flows.spec.ts:186:9 › Wizard and planning in Asia/Tokyo › planning loads the UTC month and an end month can be removed (CAL-23) (7.5s)
+  ✓   46 [chromium] › tests\e2e\calendar-flows.spec.ts:186:9 › Wizard and planning in America/New_York › planning loads the UTC month and an end month can be removed (CAL-23) (6.8s)
+  ✓   48 [chromium] › tests\e2e\calendar-instants.spec.ts:23:9 › event instant in Asia/Tokyo › timeline shows the local day of the instant (CAL-09) (8.0s)
+  ✓   47 [chromium] › tests\e2e\calendar-instants.spec.ts:23:9 › event instant in Europe/Berlin › timeline shows the local day of the instant (CAL-09) (8.7s)
+  ✓   49 [chromium] › tests\e2e\calendar-instants.spec.ts:23:9 › event instant in America/New_York › timeline shows the local day of the instant (CAL-09) (8.5s)
+  ✓   45 [chromium] › tests\e2e\calendar-flows.spec.ts:156:9 › Wizard and planning in America/New_York › wizard assigns the initial month by the UTC month in every zone (CAL-22) (11.4s)
+  ✓   50 [chromium] › tests\e2e\calendar-instants.spec.ts:23:9 › event instant in America/Los_Angeles › timeline shows the local day of the instant (CAL-09) (5.9s)
+  ✓   51 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in Europe/Berlin › toolbar range sends exact month keys: year change Dec 2026 - Feb 2027 (CAL-26) (6.6s)
+  ✓   53 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in Europe/Berlin › toolbar range sends exact month keys: January only range Jan 2027 - Jan 2027 (CAL-26) (7.5s)
+  ✓   52 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in Europe/Berlin › toolbar range sends exact month keys: leap-year February 2028 - March 2028 (CAL-26) (9.6s)
+  ✓   54 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in America/New_York › toolbar range sends exact month keys: year change Dec 2026 - Feb 2027 (CAL-26) (9.1s)
+  ✓   56 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in America/New_York › toolbar range sends exact month keys: January only range Jan 2027 - Jan 2027 (CAL-26) (9.4s)
+  ✓   55 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in America/New_York › toolbar range sends exact month keys: leap-year February 2028 - March 2028 (CAL-26) (10.2s)
+  ✓   57 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in America/Los_Angeles › toolbar range sends exact month keys: year change Dec 2026 - Feb 2027 (CAL-26) (8.4s)
+  ✓   58 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in America/Los_Angeles › toolbar range sends exact month keys: leap-year February 2028 - March 2028 (CAL-26) (8.4s)
+  ✓   61 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in Asia/Tokyo › toolbar range sends exact month keys: leap-year February 2028 - March 2028 (CAL-26) (7.5s)
+  ✓   60 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in Asia/Tokyo › toolbar range sends exact month keys: year change Dec 2026 - Feb 2027 (CAL-26) (8.5s)
+  ✓   59 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in America/Los_Angeles › toolbar range sends exact month keys: January only range Jan 2027 - Jan 2027 (CAL-26) (9.2s)
+  ✓   62 [chromium] › tests\e2e\calendar-month-filter.spec.ts:121:11 › month filter in Asia/Tokyo › toolbar range sends exact month keys: January only range Jan 2027 - Jan 2027 (CAL-26) (9.4s)
+  ✓   63 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Europe/Berlin › month view chevrons: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (8.8s)
+  ✓   65 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Europe/Berlin › month view chevrons: December and the year change (CAL-08) (11.4s)
+  ✓   64 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Europe/Berlin › month view picker selects the exact month and year: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (13.7s)
+  ✓   67 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Europe/Berlin › month view chevrons: leap-year February (CAL-08) (11.8s)
+  ✓   66 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Europe/Berlin › month view picker selects the exact month and year: December and the year change (CAL-08) (13.7s)
+  ✓   69 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Europe/Berlin › month view chevrons: non-leap February (CAL-08) (11.5s)
+  ✓   68 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Europe/Berlin › month view picker selects the exact month and year: leap-year February (CAL-08) (13.5s)
+  ✓   74 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/New_York › month view chevrons: December and the year change (CAL-08) (8.8s)
+  ✓   71 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:226:9 › month navigation in Europe/Berlin › planning month picker requests the selected month across the year change (CAL-08) (11.1s)
+  ✓   70 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Europe/Berlin › month view picker selects the exact month and year: non-leap February (CAL-08) (12.0s)
+  ✓   72 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/New_York › month view chevrons: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (12.9s)
+  ✓   73 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/New_York › month view picker selects the exact month and year: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (14.0s)
+  ✓   75 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/New_York › month view picker selects the exact month and year: December and the year change (CAL-08) (13.6s)
+  ✓   76 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/New_York › month view chevrons: leap-year February (CAL-08) (10.4s)
+  ✓   78 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/New_York › month view chevrons: non-leap February (CAL-08) (11.1s)
+  ✓   77 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/New_York › month view picker selects the exact month and year: leap-year February (CAL-08) (12.5s)
+  ✓   81 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/Los_Angeles › month view chevrons: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (7.2s)
+  ✓   79 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/New_York › month view picker selects the exact month and year: non-leap February (CAL-08) (11.8s)
+  ✓   80 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:226:9 › month navigation in America/New_York › planning month picker requests the selected month across the year change (CAL-08) (10.3s)
+  ✓   83 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/Los_Angeles › month view chevrons: December and the year change (CAL-08) (10.0s)
+  ✓   82 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/Los_Angeles › month view picker selects the exact month and year: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (13.8s)
+  ✓   85 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/Los_Angeles › month view chevrons: leap-year February (CAL-08) (10.5s)
+  ✓   84 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/Los_Angeles › month view picker selects the exact month and year: December and the year change (CAL-08) (12.1s)
+  ✓   86 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/Los_Angeles › month view picker selects the exact month and year: leap-year February (CAL-08) (11.5s)
+  ✓   87 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in America/Los_Angeles › month view chevrons: non-leap February (CAL-08) (10.6s)
+  ✓   90 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Asia/Tokyo › month view chevrons: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (6.0s)
+  ✓   88 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in America/Los_Angeles › month view picker selects the exact month and year: non-leap February (CAL-08) (12.4s)
+  ✓   89 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:226:9 › month navigation in America/Los_Angeles › planning month picker requests the selected month across the year change (CAL-08) (11.6s)
+  ✓   92 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Asia/Tokyo › month view chevrons: December and the year change (CAL-08) (13.1s)
+  ✓   93 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Asia/Tokyo › month view picker selects the exact month and year: December and the year change (CAL-08) (14.7s)
+  ✓   94 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Asia/Tokyo › month view chevrons: leap-year February (CAL-08) (10.5s)
+  ✓   91 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Asia/Tokyo › month view picker selects the exact month and year: January (UTC) while Berlin/Tokyo are already or still in another month (CAL-08) (15.8s)
+  ✓   96 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:175:11 › month navigation in Asia/Tokyo › month view chevrons: non-leap February (CAL-08) (6.3s)
+  ✓  100 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in Europe/Berlin › the browser really runs in the requested zone (CAL-06 setup) (3.0s)
+  ✓  101 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in Europe/Berlin › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (2.5s)
+  ✓   99 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in Europe/Berlin › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (4.0s)
+  ✓  102 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in Europe/Berlin › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (1.2s)
+  ✓   95 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Asia/Tokyo › month view picker selects the exact month and year: leap-year February (CAL-08) (11.1s)
+  ✓  103 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in Europe/Berlin › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (1.2s)
+  ✓  104 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in America/New_York › the browser really runs in the requested zone (CAL-06 setup) (845ms)
+  ✓  107 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in America/New_York › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (1.0s)
+  ✓  106 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in America/New_York › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (1.4s)
+  ✓  105 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in America/New_York › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (2.4s)
+  ✓  109 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in America/Los_Angeles › the browser really runs in the requested zone (CAL-06 setup) (1.0s)
+  ✓  110 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in America/Los_Angeles › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (1.7s)
+  ✓  111 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in America/Los_Angeles › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (1.2s)
+  ✓  112 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in America/Los_Angeles › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (946ms)
+  ✓   97 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:197:11 › month navigation in Asia/Tokyo › month view picker selects the exact month and year: non-leap February (CAL-08) (10.4s)
+  ✓  113 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in America/Los_Angeles › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (922ms)
+  ✓  114 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in Asia/Tokyo › the browser really runs in the requested zone (CAL-06 setup) (913ms)
+  ✓   98 [chromium] › tests\e2e\calendar-month-navigation.spec.ts:226:9 › month navigation in Asia/Tokyo › planning month picker requests the selected month across the year change (CAL-08) (9.2s)
+  ✓  115 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in Asia/Tokyo › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (1.1s)
+  ✓  117 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in Asia/Tokyo › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (724ms)
+  ✓  118 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in Asia/Tokyo › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (675ms)
+  ✓  120 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in UTC › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (876ms)
+  ✓  116 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in Asia/Tokyo › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (1.7s)
+  ✓  122 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in UTC › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (751ms)
+  ✓  121 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in UTC › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (857ms)
+  ✓  108 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in America/New_York › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (5.2s)
+  ✓  119 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in UTC › the browser really runs in the requested zone (CAL-06 setup) (1.7s)
+  ✓  123 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in UTC › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (765ms)
+  ✓  124 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in America/Havana › the browser really runs in the requested zone (CAL-06 setup) (761ms)
+  ✓  126 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in America/Havana › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (1.0s)
+  ✓  125 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in America/Havana › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (1.1s)
+  ✓  129 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in Pacific/Kiritimati › the browser really runs in the requested zone (CAL-06 setup) (834ms)
+  ✓  127 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in America/Havana › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (1.3s)
+  ✓  128 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in America/Havana › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (1.1s)
+  ✓  130 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in Pacific/Kiritimati › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (1.1s)
+  ✓  132 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in Pacific/Kiritimati › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (824ms)
+  ✓  131 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in Pacific/Kiritimati › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (1.0s)
+  ✓  134 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:105:9 › picker adapter in Pacific/Pago_Pago › the browser really runs in the requested zone (CAL-06 setup) (761ms)
+  ✓  133 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in Pacific/Kiritimati › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (808ms)
+  ✓  135 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:124:9 › picker adapter in Pacific/Pago_Pago › BankDate <-> picker Date <-> carrier <-> MonthKey round trip without a day shift (CAL-06) (1.0s)
+  ✓  136 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:175:9 › picker adapter in Pacific/Pago_Pago › MonthKey round trip through the picker Date and month shifts (CAL-06, CAL-08) (961ms)
+  ✓  138 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:234:9 › picker adapter in Pacific/Pago_Pago › stored legacy instants are read by their UTC day and the formatters never localize (CAL-06, CAL-09) (845ms)
+  ✓  137 [chromium] › tests\e2e\calendar-picker-zones.spec.ts:209:9 › picker adapter in Pacific/Pago_Pago › the local calendar day for today follows the browser zone, the business month stays UTC (CAL-06) (1.2s)
+  ✓  142 [chromium] › tests\e2e\quality.spec.ts:5:5 › missing mock is blocked with method and path instead of reaching the proxy (4.3s)
+  ✓  139 [chromium] › tests\e2e\master-data-access.spec.ts:11:7 › P02 account editor closes after owner capability is lost (5.8s)
+  ✓  140 [chromium] › tests\e2e\master-data-access.spec.ts:11:7 › P02 member editor closes after owner capability is lost (6.1s)
+  ✓  141 [chromium] › tests\e2e\master-data-access.spec.ts:118:5 › P02 same-leaf SPA navigation replaces owner account A with member account B and closes its editor (6.0s)
+  ✓  144 [chromium] › tests\e2e\recurrence-activity.spec.ts:4:5 › E07 contract renderer/filter shows a minimized deleted fixture without a domain link (6.4s)
+  ✓  143 [chromium] › tests\e2e\quality.spec.ts:26:5 › pending transaction without date requires an explicit month (8.7s)
+  ✓  146 [chromium] › tests\e2e\transaction-capture.keyboard.spec.ts:139:5 › tabs naturally through amount → type options → title in DOM order (6.5s)
+  ✓  145 [chromium] › tests\e2e\transaction-capture.keyboard.spec.ts:107:5 › supports keyboard flow for transaction capture (9.0s)
+  ✓  147 [chromium] › tests\e2e\transaction-capture.keyboard.spec.ts:175:5 › supports parent and member autocomplete in capture dock (8.3s)
+  ✓  148 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:44:9 › Transaction CRUD – API contract › "Neue Buchung" button › opens an empty creation form in the detail panel (8.2s)
+  ✓  149 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:63:9 › Transaction CRUD – API contract › "Neue Buchung" button › does NOT open or interact with the capture dock (9.4s)
+  ✓  150 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:80:9 › Transaction CRUD – API contract › Creating a transaction via the detail form › POSTs to /api/transactions with amountMinor in cents (9.0s)
+  ✓  151 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:119:9 › Transaction CRUD – API contract › Creating a transaction via the detail form › POSTs bookDate as ISO datetime required by the server (8.5s)
+  ✓  154 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:232:9 › Transaction CRUD – API contract › Editing an existing transaction › PATCH body contains only the changed fields (7.5s)
+  ✓  153 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:192:9 › Transaction CRUD – API contract › Editing an existing transaction › PATCH /api/transactions/:id puts the transaction _id in the URL, not the body (8.3s)
+  ✓  152 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:155:9 › Transaction CRUD – API contract › Creating a transaction via the detail form › after successful create the editor switches to edit mode for the new transaction (10.2s)
+  ✓  155 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:277:9 › Transaction CRUD – API contract › Capture dock › "In Queue" adds a draft that can be finalized (8.0s)
+  ✓  156 [chromium] › tests\e2e\transaction-crud-integration.spec.ts:319:9 › Transaction CRUD – API contract › Capture dock › "Direkt speichern" in dock POSTs bookDate as ISO datetime (8.8s)
+  ✓  157 [chromium] › tests\e2e\transactions-page.spec.ts:41:7 › Transactions page › renders the Buchungen tab as active (7.1s)
+  ✓  158 [chromium] › tests\e2e\transactions-page.spec.ts:48:7 › Transactions page › "Übersicht" tab navigates to account overview (6.4s)
+  ✓  159 [chromium] › tests\e2e\transactions-page.spec.ts:57:7 › Transactions page › shows the mocked transaction title (7.7s)
+  ✓  160 [chromium] › tests\e2e\transactions-page.spec.ts:61:7 › Transactions page › shows the transaction amount (7.4s)
+  ✓  161 [chromium] › tests\e2e\transactions-page.spec.ts:66:7 › Transactions page › shows the category name resolved from state (7.5s)
+  ✓  163 [chromium] › tests\e2e\transactions-page.spec.ts:77:7 › Transactions page › "Neue Buchung" button is present (6.2s)
+  ✓  162 [chromium] › tests\e2e\transactions-page.spec.ts:73:7 › Transactions page › renders the search input (7.1s)
+  ✓  164 [chromium] › tests\e2e\transactions-page.spec.ts:85:7 › Transactions page › capture dock toggle button is visible in collapsed state (6.5s)
+  ✓  166 [chromium] › tests\e2e\transactions-page.spec.ts:103:7 › Transactions page › "In Queue" button adds a draft to the queue (6.6s)
+  ✓  165 [chromium] › tests\e2e\transactions-page.spec.ts:95:7 › Transactions page › clicking the dock toggle opens the capture panel (7.6s)
+  ✓  167 [chromium] › tests\e2e\transactions-page.spec.ts:123:7 › Transactions page › empty queue shows placeholder text (6.3s)
+  ✓  170 [chromium] › tests\e2e\wizard.spec.ts:54:7 › Wizard – Create Account flow › shows the "Create Account" heading (5.3s)
+  ✓  168 [chromium] › tests\e2e\transactions-page.spec.ts:133:7 › Transactions page › closing the dock hides the capture panel (7.0s)
+  ✓  169 [chromium] › tests\e2e\transactions-page.spec.ts:147:7 › Transactions page › detail panel shows placeholder when no transaction is selected (7.4s)
+  ✓  171 [chromium] › tests\e2e\wizard.spec.ts:58:7 › Wizard – Create Account flow › starts on step 1 (Base Information) (4.8s)
+  ✓  172 [chromium] › tests\e2e\wizard.spec.ts:63:7 › Wizard – Create Account flow › stepper shows step 1 as active (5.7s)
+  ✓  173 [chromium] › tests\e2e\wizard.spec.ts:70:7 › Wizard – Create Account flow › starts on step 4 (Initial Values) after full navigation (8.1s)
+  ✓  174 [chromium] › tests\e2e\wizard.spec.ts:78:7 › Wizard – Create Account flow › stepper shows step 4 as active after full navigation (9.1s)
+  ✓  175 [chromium] › tests\e2e\wizard.spec.ts:88:7 › Wizard – Create Account flow › shows Tony Hoffmann in the member income section (8.6s)
+  ✓  176 [chromium] › tests\e2e\wizard.spec.ts:93:7 › Wizard – Create Account flow › shows Carolin Neumann in the member income section (9.1s)
+  ✓  177 [chromium] › tests\e2e\wizard.spec.ts:100:7 › Wizard – Create Account flow › shows Lebensmittel in the category expense estimation section (10.8s)
+  ✓  178 [chromium] › tests\e2e\wizard.spec.ts:107:7 › Wizard – Create Account flow › shows Miete in the category expense estimation section (13.3s)
+  ✓  179 [chromium] › tests\e2e\wizard.spec.ts:116:7 › Wizard – Create Account flow › clicking "Next" on step 4 triggers POST /api/members (11.9s)
+  ✓  180 [chromium] › tests\e2e\wizard.spec.ts:133:7 › Wizard – Create Account flow › clicking "Next" on step 4 triggers POST /api/accounts (10.5s)
+  ✓  181 [chromium] › tests\e2e\wizard.spec.ts:149:7 › Wizard – Create Account flow › clicking "Next" on step 4 triggers POST /api/categories (10.6s)
+  ✓  182 [chromium] › tests\e2e\wizard.spec.ts:166:7 › Wizard – Create Account flow › after saving, navigates away from the wizard (10.3s)
+
+  182 passed (4.3m)
+
+Quality: test:replica
+
+> tobu-finance@0.0.0 test:replica
+> npm run build:api && node --test scripts/tests-docker/*.test.mjs
+
+
+> tobu-finance@0.0.0 build:api
+> npm run build --workspace=@tobu/api
+
+
+> @tobu/api@1.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 build
+> node scripts/build.mjs
+
+✔ temporary replica set supports real transaction rollback and rejects unexpected configuration (11109.8613ms)
+ Container tobu-conversion-test-262bccff-5cf3-4443-a309-4e21f07306f3-mongo-1 Stopping 
+ Container tobu-conversion-test-262bccff-5cf3-4443-a309-4e21f07306f3-mongo-1 Stopped 
+MongoDB stopped. The persistent volume is retained.
+ Container tobu-conversion-test-262bccff-5cf3-4443-a309-4e21f07306f3-mongo-1 Starting 
+ Container tobu-conversion-test-262bccff-5cf3-4443-a309-4e21f07306f3-mongo-1 Started 
+ Container tobu-conversion-test-262bccff-5cf3-4443-a309-4e21f07306f3-mongo-1 Waiting 
+ Container tobu-conversion-test-262bccff-5cf3-4443-a309-4e21f07306f3-mongo-1 Healthy 
+✔ existing standalone volume requires verified backup, retains manual data, and survives restart (47005.5857ms)
+✔ real MongoDB Tools archive, restore drill, corruption protection and killed structural runner (34822.4983ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 58792.8259
+
+Quality: test:integration
+
+> tobu-finance@0.0.0 test:integration
+> npm run build:api && node scripts/test-stack.mjs integration
+
+
+> tobu-finance@0.0.0 build:api
+> npm run build --workspace=@tobu/api
+
+
+> @tobu/api@1.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 build
+> node scripts/build.mjs
+
+Database init: OK
+▶ account membership: two real users on a real replica set, 404 for everything that is not theirs
+  ✔ matrix: a stranger gets 404 on a foreign account, an unknown account and a legacy account (no write, no event, no body) (9759.9571ms)
+  ✔ matrix: the foreign, unknown and legacy answers are identical (no existence oracle) (1534.6886ms)
+  ✔ matrix: the global admin role gives no access to a foreign account (3294.1387ms)
+  ✔ matrix: 401 without a token or with an invalid token, nothing written (5596.8464ms)
+  ✔ a member can read and change their own account on every route (no role difference needed) (2820.6533ms)
+  ✔ list routes without accountId only show the caller’s accounts (293.2846ms)
+  ✔ foreign category, member, parent and recurrence in own requests are rejected without any write (2036.0038ms)
+  ✔ account creation: the creator is always an owner member; foreign or foreign-linked members are refused (496.1624ms)
+  ✔ members routes: no self-assignment to foreign members, no foreign e-mails, linked members cannot be deleted (1164.3453ms)
+  ✔ category-budgets: rejected requests (409 BUDGET_OVERLAP, 404, 422, 400) write nothing, not even accounts.updatedAt, and emit no event (641.7587ms)
+  ✔ summary: GET /api/accounts/summary lists only the caller’s accounts; 401 without a token (66.914ms)
+  ✔ summary and the quoted foreign data stay untouched by all of the above (24.0303ms)
+✔ account membership: two real users on a real replica set, 404 for everything that is not theirs (54125.4131ms)
+Database init: OK
+▶ E06 real authenticated read, pagination, privacy, read-only and 10k indexes
+  ✔ EIT08/21/22 real owner/member/unauth/IDOR; equal timestamp keysets (708.5464ms)
+  ✔ EIT23/24 safe actor, unknown, foreign/missing refs, deleted receipt and trusted grouping (1116.2094ms)
+  ✔ EIT33 actual 10k route duration, filters, retained deletion provenance and keyset explain (1280.7287ms)
+✔ E06 real authenticated read, pagination, privacy, read-only and 10k indexes (29949.8266ms)
+Database init: OK
+▶ E05 real domain rollout, CRUD/status/split/fault/actor/finance
+  ✔ EIT-18 account owner/settings/member/role events and no-op (559.1852ms)
+  ✔ EIT-18 categories including registered member create, custom split, no-op and delete (569.071ms)
+  ✔ EIT-19 income/budget/contribution CRUD with exact cents and actors (1612.6359ms)
+  ✔ EIT-20 carryover/balance upsert corrections, no-op, deletion and recreation (1292.8175ms)
+  ✔ EIT-14?17 real transaction/status/split CRUD, privacy and cent invariants (1600.571ms)
+  ✔ legacy recurrence CRUD is reachable, whitelisted and atomic; no new recurrence engine (502.5196ms)
+  ✔ member.updated fanout is atomic and refuses an inaccessible affected account (892.1581ms)
+  ✔ foreign legacy split references are rejected without leaking or altering either account (582.3771ms)
+  ✔ each rollout family rolls back all domain BSON when event validation rejects the insert (1616.1119ms)
+  ✔ every update/delete and membership endpoint aborts its actual domain writes when its event insert fails (4234.1906ms)
+  ✔ EIT-12/31 proof-bound create survives actual HTTP reply loss, restart and parallel replay (3005.8176ms)
+  ✔ EIT-12 mutation retries cannot overwrite an intervening change, even after reply loss (1554.3061ms)
+  ✔ durable receipt recovery reads the committed result without reexecuting domain work (1232.829ms)
+  ✔ old create proofs never resurrect deleted domain subjects or user-scoped members (1847.313ms)
+  ✔ case-insensitive public IDs stay canonical in new events and self-owner membership (653.401ms)
+  ✔ EIT-18/32 Member assignment serializes against global member update and delete (3287.7392ms)
+✔ E05 real domain rollout, CRUD/status/split/fault/actor/finance (54010.1081ms)
+Database init: OK
+▶ E08 independent reviewer real Mongo JWT HTTP negatives
+  ✔ JWT ACL, admin has no implied membership, query rejection is write-free (253.2836ms)
+  ✔ raw validator denies actor, trigger, subject, PII and new code drift; no TTL (67.4107ms)
+  ✔ real signed cursor cannot move into another account or filter (157.2717ms)
+  ✔ real event insertion failure after domain create rolls all data and fences back (190.6957ms)
+  ✔ stored actor comes from JWT; foreign references and client authority cannot grant scope (221.0572ms)
+  ✔ legacy payload minimization, legacy actor unknown, deleted-user JWT rejected (183.4062ms)
+  ✔ maintenance immediately blocks auth, domain and activity requests without BSON writes (252.829ms)
+  ✔ populated future TTL backup fails closed without changing monitor, indexes or BSON (2859.9993ms)
+✔ E08 independent reviewer real Mongo JWT HTTP negatives (32387.6521ms)
+▶ E04/EIT-09–13/31 real HTTP JWT domain/activity transaction
+  ✔ EIT-09 stable UTC/keys, real parent child and one event share session; replay does not write (316.0085ms)
+  ✔ EIT-10 real failpoints before domain, between parent/child, event insert, before commit; exact readback (302.5948ms)
+  ✔ EIT-11/08/32 invalid 409/422, unknown code/params, foreign scope, forged capability, unauth: zero writes (319.3181ms)
+  ✔ EIT-09/12 transient transaction retry preserves one parent/child/event (77.4075ms)
+  ✔ EIT-13 no-op and GET/preview: identical domain/event BSON (83.8942ms)
+  ✔ EIT-12 eight parallel HTTP clients, stable retry, changed-payload conflict and legitimate fanout (410.5527ms)
+  ✔ EIT-12/31 HTTP LostReply then new process: stable readback without extra mutation (1625.9819ms)
+  ✔ EIT-31 kill before and after commit; restart and concurrent retry; no partial parent/child/event (3381.9229ms)
+  ✔ EIT-31 real commit-unknown: server executes commit but returns writeConcernError; exact readback (17071.9983ms)
+  ✔ EIT-31 successful COMMIT response lost on real TCP wire: no callback replay or duplicate; restart readback (1635.6591ms)
+  ✔ EIT-31 unknown commit without receipt is not reported as success or blindly replayed (2431.1319ms)
+  ✔ EIT-06 system context remains system with internal trigger and separate initiator (53.926ms)
+✔ E04/EIT-09–13/31 real HTTP JWT domain/activity transaction (54283.5669ms)
+Database init: OK
+▶ E02 actor/account context: real JWT, HTTP and Mongo (owner, member, stranger, admin, unregistered member, forgery)
+  ✔ context resolution on the real database: actor, role and account are derived from JWT sub -> Member.userId -> Account.members (153.067ms)
+  ✔ read: owner and member 200, everybody else 404 without a body; 401 for missing or wrong tokens (554.1935ms)
+  ✔ header and body forgery never changes the actor or grants access; nothing is written on rejection (216.6043ms)
+  ✔ payer is not the actor: a member books for another member and for an unregistered member (141.0959ms)
+  ✔ owner-only: membership and role changes; members, strangers and admin are rejected with 0 writes and 0 events (1927.1303ms)
+  ✔ tokens: tampered, expired, alg none, algorithm confusion and refresh tokens never authenticate (994.031ms)
+  ✔ owner-less legacy account and creator ambiguity stay blocked instead of guessing an owner (196.0905ms)
+✔ E02 actor/account context: real JWT, HTTP and Mongo (owner, member, stranger, admin, unregistered member, forgery) (27897.7329ms)
+Database init: OK
+▶ built API: isolated database, auth lifecycle and core CRUD
+  ✔ migration maintenance blocks readiness and authentication writes (1094.1077ms)
+  ✔ migration health reports inconsistent history as 503 without leaking details (43.9634ms)
+  ✔ artifact serves OpenAPI and reports baseline without archived migrations from another cwd (70.1448ms)
+  ✔ protected resources reject missing and invalid tokens (10.2475ms)
+  ✔ register, duplicate and login validation (288.4346ms)
+  ✔ member and account create/read/update (342.3854ms)
+  ✔ transaction CRUD and validation through real HTTP and MongoDB (521.7783ms)
+  ✔ split inheritance, sums, merged patch rules and query normalization (719.215ms)
+  ✔ summary, overview, month and planning endpoints remain reachable (267.6878ms)
+  ✔ refresh rotates the cookie and logout invalidates it (77.035ms)
+Demo v1 ready; fixed reference month 2026-04. Accounts/password: docs/development.md
+Database seed: OK
+  ✔ demo read models expose the documented independent contribution totals (5692.3933ms)
+  ✔ inactive users cannot log in (15.5892ms)
+✔ built API: isolated database, auth lifecycle and core CRUD (32775.2711ms)
+Demo v1 ready; fixed reference month 2026-04. Accounts/password: docs/development.md
+▶ H05 calendar audit: fresh baseline plus seed and legacy fixtures on a real replica set, strictly read-only
+  ✔ fresh baseline plus demo seed has no calendar anomaly: NO MIGRATION (113.3908ms)
+  ✔ legacy-shaped data is classified; non-canonical bookDate needs review but is not blocking (24.9742ms)
+  ✔ anomalies that need a migration decision yield STOP-DATA, counts only (2435.3324ms)
+✔ H05 calendar audit: fresh baseline plus seed and legacy fixtures on a real replica set, strictly read-only (24091.6747ms)
+▶ baseline, indexes, resumability, seeds and manual edits
+  ✔ unmarked nonempty database is refused without changes (52.5412ms)
+  ✔ interrupted baseline resumes with frozen validators and indexes, never pending model DDL (945.4601ms)
+  ✔ confirmed catalog upgrade makes the fresh database ready; repeat does not migrate again (17279.4081ms)
+Demo v1 ready; fixed reference month 2026-04. Accounts/password: docs/development.md
+  ✔ seed produces valid models, role fixtures, references and independent totals (2403.7672ms)
+Demo v1 ready; fixed reference month 2026-04. Accounts/password: docs/development.md
+  ✔ repeat preserves manual edits, password hashes, dates and reference month (648.3549ms)
+  ✔ missing index and unknown versions are reported, never silently fixed (202.9692ms)
+✔ baseline, indexes, resumability, seeds and manual edits (21682.8809ms)
+▶ E05 domain revision expansion: real eight-collection BSON, indexes, Tools and recovery
+  ✔ actual Tools Up/Down retains all BSON, money and index definitions; no backfill (12866.2929ms)
+  ✔ down preserves later valid domain revisions and user finance instead of restoring an old backup (4322.3118ms)
+  ✔ partial DDL and failed verification resume exactly, ambiguous state and interrupted restore stay blocked (8239.1541ms)
+  ✔ actual Tools archive restores partial E05 DDL across all eight collections (10696.1061ms)
+  ✔ process kill after four real DDL steps resumes original catalog and verified archive (8160.9121ms)
+✔ E05 domain revision expansion: real eight-collection BSON, indexes, Tools and recovery (47412.7922ms)
+▶ E03 catalogued event migration on isolated fresh/legacy databases
+  ✔ real baseline readback, fresh expansion, validator negatives and stable index plan (3702.6981ms)
+  ✔ all 31 catalog codes survive real Mongo roundtrip; every code rejects unapproved params (1921.5438ms)
+  ✔ legacy BSON unchanged through real Tools backup, up/down and verified restore (17478.5427ms)
+  ✔ interrupted expand resumes by exact state; drift is ambiguous and restore remains explicit (4057.3524ms)
+  ✔ failed Down retains maintenance and restores the latest successful Up including new events (4447.6936ms)
+  ✔ actual process kill after event validator DDL resumes with the original archive and catalog checksum (11194.9836ms)
+✔ E03 catalogued event migration on isolated fresh/legacy databases (43004.9187ms)
+▶ E05 immutable member activity/provenance migration: real schemas, data, recovery and archive
+  ✔ all 32 codes roundtrip against actual expanded validator; strict provenance and privacy (3979.522ms)
+  ✔ compatible Up/Down preserve BSON, collection metadata and existing finance (11028.2258ms)
+  ✔ real Tools archive restores a failed actual E05 partial migration without data loss (9644.8407ms)
+  ✔ step inspection resumes exact partial state, rejects ambiguity, and retains interrupted restore (5680.1914ms)
+  ✔ real process kill after E05 DDL, with Tools stopped, resumes original catalog and archive (8233.2862ms)
+✔ E05 immutable member activity/provenance migration: real schemas, data, recovery and archive (41550.1137ms)
+▶ P02 nonunique member lookup migration: real Tools archive, BSON, up/down, interrupted reply and ambiguity
+  ✔ up/down retain duplicate identities and byte-exact data; index serves lookup (12137.2715ms)
+  ✔ lost DDL reply resumes by read-only inspection, without repeat DDL (4570.6803ms)
+  ✔ ambiguous index refuses resume; actual Tools restore recovers original schema and BSON (12399.731ms)
+✔ P02 nonunique member lookup migration: real Tools archive, BSON, up/down, interrupted reply and ambiguity (32413.5998ms)
+▶ S1/S2 real authenticated migration identity, recovery and safe diagnostics
+  ✔ missing identity privileges fail before lock or writes (1119.8868ms)
+  ✔ password rotation and another maintenance user recover the same target; clones and changed DB id fail closed (6363.4514ms)
+  ✔ legacy URI-bound journals are refused without changing locks or backup identities (1373.9234ms)
+✔ S1/S2 real authenticated migration identity, recovery and safe diagnostics (13244.2889ms)
+▶ transactional migration safety against a real isolated replica set
+  ✔ missing namespaces and stale confirmations are rejected without acquiring a lock (236.52ms)
+  ✔ target confirmation and immutable history, up/down and repeat (813.4962ms)
+  ✔ failure after writes and inside down leaves no partial state (1997.1075ms)
+  ✔ history write failure rolls data back too (495.4744ms)
+  ✔ S2 real Umzug/transaction error path never evaluates hostile error getters (386.8088ms)
+  ✔ transient transaction failure retries the complete uncommitted migration (460.7655ms)
+  ✔ failure in a later migration preserves the previously committed step (696.5587ms)
+  ✔ unknown commit response is retried without applying data twice (511.1101ms)
+  ✔ concurrent runner is refused; killed process requires explicit fenced recovery (91206.7119ms)
+  ✔ unresolved response after actual commit is reconciled, never compensated with down (534.073ms)
+✔ transactional migration safety against a real isolated replica set (98500.0531ms)
+Database init: OK
+▶ month intervals, UTC semantics and frozen clock across server time zones (real MongoDB, three API processes)
+  ✔ CAL-14: balances and carryovers: YYYY-MM in, ISO anchor out, one record per month, inclusive filters, ISO input rejected (424.7633ms)
+  ✔ CAL-15..17: budgets, incomes and rules accept YYYY-MM and the exact anchor, store BSON anchors, answer ISO, reject everything else (1390.2551ms)
+  ✔ CAL-18/20: a range ending in Nov is active in Nov and not in Dec; one starting in Dec is not active in Nov. Planning, month view and expanded agree (168.6512ms)
+  ✔ CAL-19: category history is identical for server time zones UTC, Tokyo and Los Angeles (347.6395ms)
+  ✔ CAL-21: summary and overview type the current month as an anchor, separately from the last reliable snapshot (587.2691ms)
+  ✔ CAL-23: month view, planning and overview use the same UTC month independent of the process zone and the local calendar (556.516ms)
+  ✔ CAL-18 overview and rules: a rule starting in December is not counted in November, one ending in November is not counted in December (526.5326ms)
+  ✔ CAL-20 generator: base rules follow the budget periods month by month, independent of the server clock and zone (1217.9252ms)
+  ✔ A29: a month only counts the budgets valid in that month; a later or ended budget never changes other months (1090.3554ms)
+  ✔ A29: a budget write only rebuilds the base rules of its own account (639.3544ms)
+  ✔ invalid month filters are answered with 400 and nothing leaks as a server error (28.5184ms)
+  ✔ CAL-26: insight links carry the month as YYYY-MM (68.3766ms)
+  ✔ F-2 / CAL-20: cents stay exact — shares add up to the amount, identical in every server zone, no drift in totals (1070.9604ms)
+  ✔ F-2 / CAL-21: AccountSnapshot values are stored and reported to the cent, identically in every server zone (866.7369ms)
+  ✔ F-2 / CAL-25: moving a parent keeps parent and split amounts to the cent and moves the totals as a whole (820.8644ms)
+✔ month intervals, UTC semantics and frozen clock across server time zones (real MongoDB, three API processes) (38035.4839ms)
+Database init: OK
+▶ P02 F5 identical ACL and rejected-budget assertions against selected route revision
+  ✔ categories: foreign account must be invisible (83.8838ms)
+  ✔ recurrences: foreign account must be invisible (82.743ms)
+  ✔ 409 overlapping budget must leave account, finance and events byte-identical (103.1296ms)
+✔ P02 F5 identical ACL and rejected-budget assertions against selected route revision (28539.266ms)
+Database init: OK
+▶ P02 global member oracle/auth/ambiguous self identity and actual ACL-to-write races
+  ✔ global member foreign/unknown/unprovenanced responses and lists reveal nothing; JWT required on every method (1218.6445ms)
+  ✔ one verified historical self is reused, multiple self identities fail closed without writes (430.6236ms)
+  ✔ categories: membership committed after successful ACL read but before writer; zero stale writes (180.4594ms)
+  ✔ recurrences: membership committed after successful ACL read but before writer; zero stale writes (174.6764ms)
+  ✔ category-budgets: membership committed after successful ACL read but before writer; zero stale writes (174.3378ms)
+  ✔ categories: active-user committed after successful ACL read but before writer; zero stale writes (189.5943ms)
+  ✔ recurrences: active-user committed after successful ACL read but before writer; zero stale writes (164.0983ms)
+  ✔ category-budgets: active-user committed after successful ACL read but before writer; zero stale writes (168.2902ms)
+✔ P02 global member oracle/auth/ambiguous self identity and actual ACL-to-write races (30632.2642ms)
+Database init: OK
+▶ P02 real HTTP: provenance, distribution, caller role and rejected requests write nothing
+  ✔ normal parent and split commands cannot forge or erase origin (2681.8686ms)
+  ✔ all distributions validate before writes, including stored legacy values and null echoes (1866.299ms)
+  ✔ server-derived owner/member role, owner mutations blocked, category create remains allowed (371.1778ms)
+✔ P02 real HTTP: provenance, distribution, caller role and rejected requests write nothing (34124.3187ms)
+Database init: OK
+✔ P02 legacy default UTC month: Pacific/Honolulu at 2027-01-01T00:00:00.000Z (29145.0812ms)
+Database init: OK
+✔ P02 legacy default UTC month: Pacific/Kiritimati at 2026-12-31T23:59:59.999Z (29135.7222ms)
+Database init: OK
+✔ P02 legacy default UTC month: UTC at 2026-02-28T23:59:59.999Z (29042.8234ms)
+Database init: OK
+✔ P03 real JWT/account availability and disabled planned operations cause no domain/event/revision writes (30339.642ms)
+▶ E07 additive event-validator migration, retained history, actual Tools restore/recovery; no recurrence domain schema
+  ✔ 44 independent code roundtrips and per-code actor/PII/month rejection; legacy32 remain valid and Down retains new events (4995.6591ms)
+  ✔ real Tools Up/Down preserves later money, BSON and effective event metadata; no domain collection created (11177.4502ms)
+  ✔ actual failed Up and Down DDL retain maintenance; original Tools archive restores exact states (27010.4043ms)
+  ✔ exact partial resume and ambiguous state reject; interrupted restore remains blocked until verified completion (7198.3001ms)
+  ✔ actual process kill after validator DDL and stopped Tools resumes original source/catalog/archive (8728.0142ms)
+✔ E07 additive event-validator migration, retained history, actual Tools restore/recovery; no recurrence domain schema (61812.4979ms)
+▶ E07 PLATFORM EIT25–30: generic Mongo mutations and real JWT/HTTP emit adapter; NOT recurrence domain execution
+  ✔ EIT25–28 PLATFORM: all twelve codes have exact commits, actor/subject/relations and finance invariance (1722.934ms)
+  ✔ EIT27 PLATFORM: real system capability, trusted batch, same-session wire evidence; no release duplication (366.0718ms)
+  ✔ EIT25–28 PLATFORM real registered member positives and all eleven user-only system negatives (1052.1207ms)
+  ✔ EIT25/26/28/30 PLATFORM: owner/actor/foreign relation/forged port/session/no-op/reject failures are write-free (1077.7647ms)
+  ✔ EIT29/30 PLATFORM: retained events and atomic minimal delete, generic block and real event-insert failpoint (295.7504ms)
+  ✔ EIT27/29 PLATFORM: parallel duplicate commands, actual lost HTTP reply/restart and lost Mongo commit reply (1988.5647ms)
+  ✔ E07 PLATFORM read remains authorized/minimal/link-free and never aliases live legacy subjects (168.7395ms)
+✔ E07 PLATFORM EIT25–30: generic Mongo mutations and real JWT/HTTP emit adapter; NOT recurrence domain execution (31893.4533ms)
+▶ controlled structural migration state and recovery on an isolated replica set
+  ✔ successful up/down with immutable history and final schema verification (2790.792ms)
+  ✔ backup failure cannot perform the first structural write (1349.7989ms)
+  ✔ interruption after rename resumes by inspecting state without repeating the rename (1640.34ms)
+  ✔ ambiguous data is not retried; interrupted restore remains recoverable without schema/history (2828.9992ms)
+  ✔ production acknowledgement and fresh recovery confirmation are mandatory (2429.034ms)
+  ✔ validator and interrupted multi-document transformation require verified recovery (2622.2795ms)
+  ✔ commit acknowledgement lost after success permits reconciliation, never historical restore (2166.0849ms)
+  ✔ Database Tools preflight refuses populated TTL collections without changing the server (1290.0387ms)
+✔ controlled structural migration state and recovery on an isolated replica set (17234.4696ms)
+Database init: OK
+▶ transaction dates: BankDate/month rules and atomic parent/child/event writes (real replica set, failpoints)
+  ✔ CAL-10: booked bookDate Nov 1 stores the UTC carrier and the November anchor; children inherit; cents unchanged (203.8377ms)
+  ✔ CAL-11: contradicting month and bookDate is rejected without any write; a consistent pair is accepted (131.4308ms)
+  ✔ CAL-13: pending needs an explicit month without a bookDate; booked needs a bookDate (82.0426ms)
+  ✔ child of another account is treated like a missing parent and nothing is written (105.4694ms)
+  ✔ CAL-12: PATCH with only a different month on a booked transaction is rejected; same month is a no-op; a new bookDate moves parent and children (353.1158ms)
+  ✔ legacy rows are never re-derived by unchanged or unrelated patches (156.5683ms)
+  ✔ CAL-05/A03: a BankDate carrier is required; other instants are rejected with 0 writes unless they echo the stored value (495.7127ms)
+  ✔ CAL-12 failpoint after nothing was written yet (parent write fails): 0 partial changes, retry succeeds consistently (331.3189ms)
+  ✔ CAL-12 failpoint after the parent write (child cascade fails): 0 partial changes, retry succeeds consistently (318.0759ms)
+  ✔ CAL-12 failpoint after parent and children (event write fails): 0 partial changes, retry succeeds consistently (326.2052ms)
+  ✔ CAL-12 failpoint right before commit: 0 partial changes, retry succeeds consistently (344.199ms)
+  ✔ CAL-12 create: a failing event write leaves no transaction behind (the failpoint provably hits the 2nd insert) (126.1049ms)
+  ✔ A29 atomicity: a failing base-rule rebuild rolls back the budget, its event and the rule replacement together (352.2204ms)
+  ✔ A29 concurrency: parallel budget writes of one account end with exactly the base rules of the final budgets (783.0117ms)
+  ✔ CAL-12 concurrent date changes never leave parent and children apart (250.9097ms)
+  ✔ CAL-12 a child created while the parent date changes never keeps the old date (write skew) (1550.8227ms)
+  ✔ split sum: two parallel children can never exceed the parent amount (166.8321ms)
+  ✔ private payer, income type and cents survive create, split and date change (255.4601ms)
+✔ transaction dates: BankDate/month rules and atomic parent/child/event writes (real replica set, failpoints) (29329.9571ms)
+ℹ tests 205
+ℹ suites 0
+ℹ pass 205
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1024876.7596
+
+Quality: e2e:real
+
+> tobu-finance@0.0.0 e2e:real
+> npm run build:api && node scripts/test-stack.mjs browser
+
+
+> tobu-finance@0.0.0 build:api
+> npm run build --workspace=@tobu/api
+
+
+> @tobu/api@1.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 build
+> node scripts/build.mjs
+
+Database init: OK
+API on :62678
+[0mGET /ready [32m200[0m 27.658 ms - 67[0m
+[0mPOST /api/auth/register [32m201[0m 106.147 ms - 694[0m
+[WebServer] (node:37824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+[WebServer] (node:37824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 32 tests using 1 worker
+
+(node:20368) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[0mPOST /api/auth/login [32m200[0m 105.635 ms - 694[0m
+[global-setup] Real session saved → C:\Users\hoffm\Documents\DevProjects\tobu-finance\apps\web\.playwright-real-auth.json
+  ✓   1 [real-api-setup] › tests\e2e\auth.setup.ts:4:5 › authenticate the real API test user (503ms)
+(node:29332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[0mPOST /api/auth/register [32m201[0m 104.246 ms - 817[0m
+[0mPOST /api/members [33m428[0m 42.790 ms - 636[0m
+[0mPOST /api/members [32m201[0m 59.028 ms - 216[0m
+[0mPOST /api/accounts [33m428[0m 8.817 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 104.269 ms - 386[0m
+[0mPOST /api/categories [33m428[0m 16.329 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 75.607 ms - 224[0m
+[0mPOST /api/auth/refresh [32m200[0m 41.130 ms - 644[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/activity?limit=20&code=category.created [32m200[0m 93.841 ms - 13837[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/overview [32m200[0m 189.170 ms - 5011[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/activity?limit=20&code=category.created&cursor=eyJ2IjoxLCJhY2NvdW50SWQiOiI2YWZiNzJiMjdkYzBkNTE0NjRiZGNhYWUiLCJkYXRlIjoiMjAyNi0xMS0xNlQyMToxNjozNS44MzZaIiwiaWQiOiI2YWZiNzJiMzIzZGI5YzliMjRiZmNiMzEiLCJmaWx0ZXIiOiJlN2Q0MTU4MmMyYjkwMjU5YjE0MTdjMjI5NjBhMWE5NzI0YTU1Nzc0ZDQyNjY3MWYyNmUxZjMzODU3ODAzZjRiIn0.1iJpQ2CIKIaLNufbXde97-aAnvDKHt2tUjPbQlYIw_c [32m200[0m 72.724 ms - 4080[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/activity?limit=20&code=recurrence.created [32m200[0m 67.181 ms - 30[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/activity?limit=20 [32m200[0m 57.874 ms - 13837[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/activity?limit=20&cursor=eyJ2IjoxLCJhY2NvdW50SWQiOiI2YWZiNzJiMjdkYzBkNTE0NjRiZGNhYWUiLCJkYXRlIjoiMjAyNi0xMS0xNlQyMToxNjozNS44MzZaIiwiaWQiOiI2YWZiNzJiMzIzZGI5YzliMjRiZmNiMzEiLCJmaWx0ZXIiOiJhNjYxYWNiMjkzYmM3YmMzMTI4MTk4ZTg2MzNmNThiNGU3ZTM0MjAxMjFiY2Q0YWM2NTVmZjg0NjM2ZWI1NTQ2In0.XO2LLMWBGp1fbf_bZrkb0zZ0CbYlaW688WMtzZGApWA [33m404[0m 28.877 ms - 9[0m
+[0mGET /api/accounts/6afb72b27dc0d51464bdcaae/activity?limit=20 [36m304[0m 59.327 ms - -[0m
+  ✓   2 [chromium-real-api] › tests\e2e\activity-accessibility.real.spec.ts:27:7 › E08 real Chrome screenreader interface, keyboard, live status and access-loss recovery 1280 (11.4s)
+[0mPOST /api/auth/register [32m201[0m 90.228 ms - 813[0m
+[0mPOST /api/members [33m428[0m 15.211 ms - 636[0m
+[0mPOST /api/members [32m201[0m 64.600 ms - 216[0m
+[0mPOST /api/accounts [33m428[0m 21.516 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 126.939 ms - 386[0m
+[0mPOST /api/categories [33m428[0m 40.619 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 97.284 ms - 224[0m
+[0mPOST /api/auth/refresh [32m200[0m 37.167 ms - 642[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/activity?limit=20&code=category.created [32m200[0m 51.541 ms - 13797[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/overview [32m200[0m 141.987 ms - 5011[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/activity?limit=20&code=category.created&cursor=eyJ2IjoxLCJhY2NvdW50SWQiOiI2YWZiNzJiZDdkYzBkNTE0NjRiZGNiM2IiLCJkYXRlIjoiMjAyNi0xMS0xNlQyMToxNjo0Ni43OTJaIiwiaWQiOiI2YWZiNzJiZTIzZGI5YzliMjRiZmNiNGEiLCJmaWx0ZXIiOiI3MjVmNjU4MDhjZTI5M2IyMTBjNTQwY2VmNTQ0NzQxY2VhMjkyMjEzNTFlODVlYTFkY2IwMTBjYmUxN2I4ZjFmIn0.kH15APvK5adBj1QvlLrk3XaaOPI41JA_BHi8IeS1LvA [32m200[0m 48.630 ms - 4070[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/activity?limit=20&code=recurrence.created [32m200[0m 51.919 ms - 30[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/activity?limit=20 [32m200[0m 49.031 ms - 13797[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/activity?limit=20&cursor=eyJ2IjoxLCJhY2NvdW50SWQiOiI2YWZiNzJiZDdkYzBkNTE0NjRiZGNiM2IiLCJkYXRlIjoiMjAyNi0xMS0xNlQyMToxNjo0Ni43OTJaIiwiaWQiOiI2YWZiNzJiZTIzZGI5YzliMjRiZmNiNGEiLCJmaWx0ZXIiOiI1MGQxMWRiZmVlMzgxOWM2ZjczMmI5MzczMmJmMTg5NGY3NDY2YjVkMDM5NDkxM2EyZTQ4MmRmMzc1YjhhNjViIn0.pGA7WEfQX0fhna0mY5-IumHdqSNAnYthVKLTrEjjsCo [33m404[0m 22.663 ms - 9[0m
+[0mGET /api/accounts/6afb72bd7dc0d51464bdcb3b/activity?limit=20 [36m304[0m 39.197 ms - -[0m
+  ✓   3 [chromium-real-api] › tests\e2e\activity-accessibility.real.spec.ts:27:7 › E08 real Chrome screenreader interface, keyboard, live status and access-loss recovery 390 (6.8s)
+(node:33092) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+[0mPOST /api/auth/register [32m201[0m 103.168 ms - 793[0m
+[0mPOST /api/members [33m428[0m 17.321 ms - 636[0m
+[0mPOST /api/members [32m201[0m 38.202 ms - 212[0m
+[0mPOST /api/accounts [33m428[0m 7.522 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 81.057 ms - 382[0m
+[0mPOST /api/categories [33m428[0m 28.408 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 97.544 ms - 210[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.707 ms - 634[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/activity?limit=20 [32m200[0m 47.414 ms - 13425[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/overview [32m200[0m 98.406 ms - 4604[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/activity?limit=20&cursor=eyJ2IjoxLCJhY2NvdW50SWQiOiI2YWZiNzJjNjdkYzBkNTE0NjRiZGNiYzgiLCJkYXRlIjoiMjAyNi0xMS0wOFQxMjowMDowMC4wMDBaIiwiaWQiOiI2YWZiNzJjN2RjZjE1NzcyMzdjYjVlOGUiLCJmaWx0ZXIiOiIyMWZiZjBmMmVlNzk1MTQ0NDk4NDBjZmJjMTk2ZTJlZWU5Yjk0M2U5OTRlMTdkNzM1Y2I4MGM5ZmYyMDQ1ZWVkIn0.VxSChnxl0rbUQ8AXMCtVnyDwGMxkoPin3mqPWh34i_4 [32m200[0m 54.609 ms - 5557[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/activity?limit=100 [32m200[0m 48.301 ms - 18660[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/activity?limit=20&code=category.created [32m200[0m 70.850 ms - 13496[0m
+[0mPOST /api/auth/register [32m201[0m 122.880 ms - 800[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/activity [33m404[0m 29.370 ms - 9[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/overview [33m404[0m 11.413 ms - 9[0m
+[0mPOST /api/auth/refresh [32m200[0m 33.085 ms - 637[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/overview [33m404[0m 12.178 ms - 9[0m
+[0mGET /api/accounts/6afb72c67dc0d51464bdcbc8/activity?limit=20&code=category.created [33m404[0m 18.063 ms - 9[0m
+  ✓   4 [chromium-real-api] › tests\e2e\activity.real.spec.ts:13:7 › E06 real Activity desktop/mobile JWT paging, equal timestamps, deletion and ACL 1280 (7.9s)
+[0mPOST /api/auth/register [32m201[0m 102.173 ms - 790[0m
+[0mPOST /api/members [33m428[0m 20.957 ms - 636[0m
+[0mPOST /api/members [32m201[0m 44.029 ms - 212[0m
+[0mPOST /api/accounts [33m428[0m 12.789 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 83.403 ms - 382[0m
+[0mPOST /api/categories [33m428[0m 17.811 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 50.730 ms - 210[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.931 ms - 633[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/activity?limit=20 [32m200[0m 48.532 ms - 13389[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/overview [32m200[0m 100.895 ms - 4604[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/activity?limit=20&cursor=eyJ2IjoxLCJhY2NvdW50SWQiOiI2YWZiNzJjZTdkYzBkNTE0NjRiZGNjNjIiLCJkYXRlIjoiMjAyNi0xMS0wOFQxMjowMDowMC4wMDBaIiwiaWQiOiI2YWZiNzJjZmRjZjE1NzcyMzdjYjVlYWEiLCJmaWx0ZXIiOiI3ZjcyNzFlYjQyNjAzZmIxZWQyYzVkZmM2ZTNmMzYzNDlmYTgyZDc5ZmEwODI4MjJkNDdlYzcyOTMwZjlkOTcxIn0.l320jhtKFarGcMcD_wvaVBIYfez-OFAbmGkr5SaQA9E [32m200[0m 58.659 ms - 5542[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/activity?limit=100 [32m200[0m 52.670 ms - 18609[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/activity?limit=20&code=category.created [32m200[0m 58.457 ms - 13458[0m
+[0mPOST /api/auth/register [32m201[0m 99.312 ms - 797[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/activity [33m404[0m 17.421 ms - 9[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/overview [33m404[0m 15.238 ms - 9[0m
+[0mPOST /api/auth/refresh [32m200[0m 31.648 ms - 636[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/overview [33m404[0m 9.163 ms - 9[0m
+[0mGET /api/accounts/6afb72ce7dc0d51464bdcc62/activity?limit=20&code=category.created [33m404[0m 14.659 ms - 9[0m
+  ✓   5 [chromium-real-api] › tests\e2e\activity.real.spec.ts:13:7 › E06 real Activity desktop/mobile JWT paging, equal timestamps, deletion and ACL 390 (7.3s)
+[0mPOST /api/auth/register [32m201[0m 98.352 ms - 803[0m
+[0mPOST /api/members [33m428[0m 21.493 ms - 636[0m
+[0mPOST /api/members [32m201[0m 41.422 ms - 211[0m
+[0mPOST /api/accounts [33m428[0m 20.434 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 134.395 ms - 381[0m
+[0mPOST /api/transactions [33m428[0m 26.043 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 60.342 ms - 428[0m
+[0mPOST /api/auth/refresh [32m200[0m 34.518 ms - 638[0m
+[0mGET /api/accounts/6afb72d57dc0d51464bdccfc [32m200[0m 21.664 ms - 381[0m
+[0mGET /api/categories?accountId=6afb72d57dc0d51464bdccfc [32m200[0m 17.521 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb72d57dc0d51464bdccfc&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 32.513 ms - 487[0m
+[0mGET /api/members?id=b018536455f6c43096f9d474 [32m200[0m 30.412 ms - 213[0m
+[0mGET /api/transactions?accountId=6afb72d57dc0d51464bdccfc&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 21.219 ms - -[0m
+[0mGET /api/accounts/6afb72d57dc0d51464bdccfc/overview [32m200[0m 97.822 ms - 1709[0m
+[0mPOST /api/transactions [33m428[0m 15.424 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 78.821 ms - 427[0m
+[0mPOST /api/transactions [33m428[0m 16.274 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 59.410 ms - 426[0m
+[0mGET /api/transactions?accountId=6afb72d57dc0d51464bdccfc&q=Dock%20parent&parentTransactionId=null&page=1&pageSize=20&sort=bookDateDesc [32m200[0m 19.021 ms - 487[0m
+[0mPOST /api/transactions [33m428[0m 22.411 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 97.125 ms - 448[0m
+[0mPATCH /api/transactions/6afb72d67dc0d51464bdcd18 [33m428[0m 48.646 ms - 793[0m
+[0mPATCH /api/transactions/6afb72d67dc0d51464bdcd18 [32m200[0m 95.245 ms - 455[0m
+[0mPATCH /api/transactions/6afb72d67dc0d51464bdcd18 [33m428[0m 37.563 ms - 793[0m
+[0mPATCH /api/transactions/6afb72d67dc0d51464bdcd18 [32m200[0m 84.308 ms - 455[0m
+[0mGET /api/transactions?accountId=6afb72d57dc0d51464bdccfc [32m200[0m 29.948 ms - 1865[0m
+  ✓   6 [chromium-real-api] › tests\e2e\calendar-dock.real.spec.ts:44:9 › real dock and editor in Europe/Berlin › dock create, split child and detail edit keep the carrier and the server month (CAL-25) (11.0s)
+[0mPOST /api/auth/register [32m201[0m 96.256 ms - 813[0m
+[0mPOST /api/members [33m428[0m 21.074 ms - 636[0m
+[0mPOST /api/members [32m201[0m 30.573 ms - 211[0m
+[0mPOST /api/accounts [33m428[0m 15.478 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 66.499 ms - 381[0m
+[0mPOST /api/transactions [33m428[0m 21.943 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 60.379 ms - 428[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.880 ms - 642[0m
+[0mGET /api/accounts/6afb72e07dc0d51464bdce07 [32m200[0m 16.810 ms - 381[0m
+[0mGET /api/categories?accountId=6afb72e07dc0d51464bdce07 [32m200[0m 15.160 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb72e07dc0d51464bdce07&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 20.050 ms - 487[0m
+[0mGET /api/members?id=ee75cea15abbad09c6e65ad5 [32m200[0m 23.335 ms - 213[0m
+[0mGET /api/transactions?accountId=6afb72e07dc0d51464bdce07&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 18.831 ms - -[0m
+[0mGET /api/accounts/6afb72e07dc0d51464bdce07/overview [32m200[0m 94.150 ms - 1709[0m
+[0mPOST /api/transactions [33m428[0m 18.090 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 61.396 ms - 427[0m
+[0mPOST /api/transactions [33m428[0m 15.929 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 53.393 ms - 426[0m
+[0mGET /api/transactions?accountId=6afb72e07dc0d51464bdce07&q=Dock%20parent&parentTransactionId=null&page=1&pageSize=20&sort=bookDateDesc [32m200[0m 21.700 ms - 487[0m
+[0mPOST /api/transactions [33m428[0m 19.740 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 78.288 ms - 448[0m
+[0mPATCH /api/transactions/6afb72e17dc0d51464bdce23 [33m428[0m 38.035 ms - 793[0m
+[0mPATCH /api/transactions/6afb72e17dc0d51464bdce23 [32m200[0m 86.722 ms - 455[0m
+[0mPATCH /api/transactions/6afb72e17dc0d51464bdce23 [33m428[0m 40.578 ms - 793[0m
+[0mPATCH /api/transactions/6afb72e17dc0d51464bdce23 [32m200[0m 86.520 ms - 455[0m
+[0mGET /api/transactions?accountId=6afb72e07dc0d51464bdce07 [32m200[0m 34.957 ms - 1865[0m
+  ✓   7 [chromium-real-api] › tests\e2e\calendar-dock.real.spec.ts:44:9 › real dock and editor in America/New_York › dock create, split child and detail edit keep the carrier and the server month (CAL-25) (10.8s)
+[0mPOST /api/auth/register [32m201[0m 101.514 ms - 823[0m
+[0mPOST /api/members [33m428[0m 16.960 ms - 636[0m
+[0mPOST /api/members [32m201[0m 38.786 ms - 211[0m
+[0mPOST /api/accounts [33m428[0m 13.762 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 73.099 ms - 381[0m
+[0mPOST /api/transactions [33m428[0m 20.290 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 60.070 ms - 428[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.234 ms - 646[0m
+[0mGET /api/categories?accountId=6afb72eb7dc0d51464bdcf12 [32m200[0m 14.340 ms - 2[0m
+[0mGET /api/accounts/6afb72eb7dc0d51464bdcf12 [32m200[0m 17.712 ms - 381[0m
+[0mGET /api/transactions?accountId=6afb72eb7dc0d51464bdcf12&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 19.320 ms - 487[0m
+[0mGET /api/members?id=e2d9ecc8237bb3134f8875fa [32m200[0m 28.485 ms - 213[0m
+[0mGET /api/transactions?accountId=6afb72eb7dc0d51464bdcf12&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 21.243 ms - -[0m
+[0mGET /api/accounts/6afb72eb7dc0d51464bdcf12/overview [32m200[0m 98.820 ms - 1709[0m
+[0mPOST /api/transactions [33m428[0m 17.491 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 66.233 ms - 427[0m
+[0mPOST /api/transactions [33m428[0m 17.778 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 68.978 ms - 426[0m
+[0mGET /api/transactions?accountId=6afb72eb7dc0d51464bdcf12&q=Dock%20parent&parentTransactionId=null&page=1&pageSize=20&sort=bookDateDesc [32m200[0m 18.829 ms - 487[0m
+[0mPOST /api/transactions [33m428[0m 18.686 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 82.752 ms - 448[0m
+[0mPATCH /api/transactions/6afb72eb7dc0d51464bdcf2e [33m428[0m 41.249 ms - 793[0m
+[0mPATCH /api/transactions/6afb72eb7dc0d51464bdcf2e [32m200[0m 81.103 ms - 455[0m
+[0mPATCH /api/transactions/6afb72eb7dc0d51464bdcf2e [33m428[0m 37.035 ms - 793[0m
+[0mPATCH /api/transactions/6afb72eb7dc0d51464bdcf2e [32m200[0m 77.297 ms - 455[0m
+[0mGET /api/transactions?accountId=6afb72eb7dc0d51464bdcf12 [32m200[0m 29.910 ms - 1865[0m
+  ✓   8 [chromium-real-api] › tests\e2e\calendar-dock.real.spec.ts:44:9 › real dock and editor in America/Los_Angeles › dock create, split child and detail edit keep the carrier and the server month (CAL-25) (10.9s)
+[0mPOST /api/auth/register [32m201[0m 126.886 ms - 793[0m
+[0mPOST /api/members [33m428[0m 19.333 ms - 636[0m
+[0mPOST /api/members [32m201[0m 37.147 ms - 211[0m
+[0mPOST /api/accounts [33m428[0m 13.409 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 61.567 ms - 381[0m
+[0mPOST /api/transactions [33m428[0m 25.728 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 50.352 ms - 428[0m
+[0mPOST /api/auth/refresh [32m200[0m 32.070 ms - 634[0m
+[0mGET /api/accounts/6afb72f67dc0d51464bdd01d [32m200[0m 14.920 ms - 381[0m
+[0mGET /api/categories?accountId=6afb72f67dc0d51464bdd01d [32m200[0m 13.558 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb72f67dc0d51464bdd01d&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 17.087 ms - 487[0m
+[0mGET /api/members?id=6a8baedfc3253083f0b66ee4 [32m200[0m 26.665 ms - 213[0m
+[0mGET /api/transactions?accountId=6afb72f67dc0d51464bdd01d&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 22.048 ms - -[0m
+[0mGET /api/accounts/6afb72f67dc0d51464bdd01d/overview [32m200[0m 108.802 ms - 1709[0m
+[0mPOST /api/transactions [33m428[0m 17.084 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 70.469 ms - 427[0m
+[0mPOST /api/transactions [33m428[0m 17.175 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 74.354 ms - 426[0m
+[0mGET /api/transactions?accountId=6afb72f67dc0d51464bdd01d&q=Dock%20parent&parentTransactionId=null&page=1&pageSize=20&sort=bookDateDesc [32m200[0m 21.988 ms - 487[0m
+[0mPOST /api/transactions [33m428[0m 20.564 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 83.140 ms - 448[0m
+[0mPATCH /api/transactions/6afb72f67dc0d51464bdd039 [33m428[0m 41.466 ms - 793[0m
+[0mPATCH /api/transactions/6afb72f67dc0d51464bdd039 [32m200[0m 71.115 ms - 455[0m
+[0mPATCH /api/transactions/6afb72f67dc0d51464bdd039 [33m428[0m 38.170 ms - 793[0m
+[0mPATCH /api/transactions/6afb72f67dc0d51464bdd039 [32m200[0m 74.696 ms - 455[0m
+[0mGET /api/transactions?accountId=6afb72f67dc0d51464bdd01d [32m200[0m 26.207 ms - 1865[0m
+  ✓   9 [chromium-real-api] › tests\e2e\calendar-dock.real.spec.ts:44:9 › real dock and editor in Asia/Tokyo › dock create, split child and detail edit keep the carrier and the server month (CAL-25) (10.9s)
+[0mPOST /api/auth/login [32m200[0m 90.476 ms - 694[0m
+[0mPOST /api/members [33m428[0m 28.075 ms - 636[0m
+[0mPOST /api/members [32m201[0m 36.585 ms - 221[0m
+[0mPOST /api/members [33m428[0m 8.720 ms - 636[0m
+[0mPOST /api/members [32m201[0m 44.629 ms - 199[0m
+[0mPOST /api/accounts [33m428[0m 14.138 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 83.563 ms - 447[0m
+[0mPOST /api/auth/refresh [32m200[0m 40.240 ms - 580[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/month-view?month=2026-11 [32m200[0m 26.819 ms - 1039[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/overview [32m200[0m 105.344 ms - 1745[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/month-view?month=2026-12 [32m200[0m 29.047 ms - 1039[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/month-view?month=2026-11 [36m304[0m 23.598 ms - -[0m
+[0mPOST /api/auth/refresh [32m200[0m 41.470 ms - 580[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/overview [32m200[0m 100.633 ms - 1745[0m
+[0mPOST /api/member-incomes [33m428[0m 16.778 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 64.376 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 18.689 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 65.416 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 30.584 ms - 580[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/month-view?month=2026-11 [32m200[0m 27.274 ms - 1324[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/overview [32m200[0m 110.759 ms - 2910[0m
+[0mPOST /api/transactions [33m428[0m 23.424 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 66.255 ms - 448[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/month-view?month=2026-11 [32m200[0m 25.340 ms - 1348[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/month-view?month=2026-11 [32m200[0m 45.269 ms - 1348[0m
+[0mPOST /api/transactions [33m428[0m 14.452 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 62.016 ms - 428[0m
+[0mPOST /api/transactions [33m428[0m 14.681 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 84.722 ms - 448[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.191 ms - 580[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131 [32m200[0m 16.029 ms - 447[0m
+[0mGET /api/categories?accountId=6afb73017dc0d51464bdd131 [32m200[0m 15.504 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb73017dc0d51464bdd131&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 20.288 ms - 1418[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead&id=6afb73007dc0d51464bdd127 [32m200[0m 26.087 ms - 423[0m
+[0mGET /api/transactions?accountId=6afb73017dc0d51464bdd131&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 20.458 ms - -[0m
+[0mGET /api/accounts/6afb73017dc0d51464bdd131/overview [32m200[0m 116.251 ms - 2846[0m
+[0mGET /api/transactions?accountId=6afb73017dc0d51464bdd131 [32m200[0m 20.224 ms - 1418[0m
+  ✓  10 [chromium-real-api] › tests\e2e\calendar-qa.real.spec.ts:70:9 › real stack in browser zone Europe/Berlin › calendar flows on the real stack (CAL-08, CAL-21, CAL-23..25) (12.7s)
+[0mPOST /api/auth/login [32m200[0m 97.705 ms - 694[0m
+[0mPOST /api/members [32m201[0m 11.458 ms - 221[0m
+[0mPOST /api/members [33m428[0m 20.629 ms - 636[0m
+[0mPOST /api/members [32m201[0m 45.598 ms - 202[0m
+[0mPOST /api/accounts [33m428[0m 13.072 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 113.387 ms - 450[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.980 ms - 580[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/month-view?month=2026-11 [32m200[0m 19.770 ms - 1045[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/overview [32m200[0m 91.453 ms - 1751[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/month-view?month=2026-12 [32m200[0m 24.632 ms - 1045[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/month-view?month=2026-11 [36m304[0m 25.635 ms - -[0m
+[0mPOST /api/auth/refresh [32m200[0m 33.920 ms - 580[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/overview [32m200[0m 90.892 ms - 1751[0m
+[0mPOST /api/member-incomes [33m428[0m 14.980 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 85.563 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 13.316 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 60.026 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.725 ms - 580[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/month-view?month=2026-11 [32m200[0m 20.786 ms - 1330[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/overview [32m200[0m 104.149 ms - 2916[0m
+[0mPOST /api/transactions [33m428[0m 24.714 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 76.143 ms - 448[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/month-view?month=2026-11 [32m200[0m 28.116 ms - 1354[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/month-view?month=2026-11 [32m200[0m 20.662 ms - 1354[0m
+[0mPOST /api/transactions [33m428[0m 15.821 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 69.494 ms - 428[0m
+[0mPOST /api/transactions [33m428[0m 16.622 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 63.231 ms - 448[0m
+[0mPOST /api/auth/refresh [32m200[0m 45.868 ms - 580[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6 [32m200[0m 16.888 ms - 450[0m
+[0mGET /api/categories?accountId=6afb730e7dc0d51464bdd2b6 [32m200[0m 16.202 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb730e7dc0d51464bdd2b6&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 18.919 ms - 1418[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead&id=6afb730d7dc0d51464bdd2ac [32m200[0m 23.526 ms - 626[0m
+[0mGET /api/transactions?accountId=6afb730e7dc0d51464bdd2b6&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 22.738 ms - -[0m
+[0mGET /api/accounts/6afb730e7dc0d51464bdd2b6/overview [32m200[0m 103.981 ms - 2852[0m
+[0mGET /api/transactions?accountId=6afb730e7dc0d51464bdd2b6 [32m200[0m 21.546 ms - 1418[0m
+  ✓  11 [chromium-real-api] › tests\e2e\calendar-qa.real.spec.ts:70:9 › real stack in browser zone America/New_York › calendar flows on the real stack (CAL-08, CAL-21, CAL-23..25) (12.7s)
+[0mPOST /api/auth/login [32m200[0m 90.523 ms - 694[0m
+[0mPOST /api/members [32m201[0m 12.342 ms - 221[0m
+[0mPOST /api/members [33m428[0m 11.728 ms - 637[0m
+[0mPOST /api/members [32m201[0m 34.478 ms - 205[0m
+[0mPOST /api/accounts [33m428[0m 14.607 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 79.576 ms - 453[0m
+[0mPOST /api/auth/refresh [32m200[0m 33.522 ms - 580[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/month-view?month=2026-11 [32m200[0m 19.131 ms - 1051[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/overview [32m200[0m 93.899 ms - 1757[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/month-view?month=2026-12 [32m200[0m 23.786 ms - 1051[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/month-view?month=2026-11 [36m304[0m 24.405 ms - -[0m
+[0mPOST /api/auth/refresh [32m200[0m 34.828 ms - 580[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/overview [32m200[0m 91.577 ms - 1757[0m
+[0mPOST /api/member-incomes [33m428[0m 18.438 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 65.606 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 15.524 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 61.776 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 25.993 ms - 580[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/month-view?month=2026-11 [32m200[0m 22.067 ms - 1336[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/overview [32m200[0m 96.290 ms - 2922[0m
+[0mPOST /api/transactions [33m428[0m 28.463 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 73.760 ms - 448[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/month-view?month=2026-11 [32m200[0m 28.459 ms - 1360[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/month-view?month=2026-11 [32m200[0m 19.649 ms - 1360[0m
+[0mPOST /api/transactions [33m428[0m 15.870 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 58.286 ms - 428[0m
+[0mPOST /api/transactions [33m428[0m 22.339 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 77.465 ms - 448[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.295 ms - 580[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d [32m200[0m 14.726 ms - 453[0m
+[0mGET /api/categories?accountId=6afb731a7dc0d51464bdd43d [32m200[0m 13.808 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb731a7dc0d51464bdd43d&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 17.892 ms - 1418[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead&id=6afb731a7dc0d51464bdd433 [32m200[0m 26.561 ms - 832[0m
+[0mGET /api/transactions?accountId=6afb731a7dc0d51464bdd43d&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 20.964 ms - -[0m
+[0mGET /api/accounts/6afb731a7dc0d51464bdd43d/overview [32m200[0m 108.801 ms - 2858[0m
+[0mGET /api/transactions?accountId=6afb731a7dc0d51464bdd43d [32m200[0m 23.831 ms - 1418[0m
+  ✓  12 [chromium-real-api] › tests\e2e\calendar-qa.real.spec.ts:70:9 › real stack in browser zone America/Los_Angeles › calendar flows on the real stack (CAL-08, CAL-21, CAL-23..25) (12.5s)
+[0mPOST /api/auth/login [32m200[0m 115.622 ms - 694[0m
+[0mPOST /api/members [32m201[0m 15.002 ms - 221[0m
+[0mPOST /api/members [33m428[0m 18.510 ms - 637[0m
+[0mPOST /api/members [32m201[0m 21.486 ms - 196[0m
+[0mPOST /api/accounts [33m428[0m 11.525 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 114.174 ms - 444[0m
+[0mPOST /api/auth/refresh [32m200[0m 31.546 ms - 580[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/month-view?month=2026-11 [32m200[0m 36.213 ms - 1033[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/overview [32m200[0m 162.323 ms - 1739[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/month-view?month=2026-12 [32m200[0m 25.525 ms - 1033[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/month-view?month=2026-11 [36m304[0m 24.109 ms - -[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.145 ms - 580[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/overview [32m200[0m 88.208 ms - 1739[0m
+[0mPOST /api/member-incomes [33m428[0m 16.142 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 63.488 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 12.122 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 65.401 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.284 ms - 580[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/month-view?month=2026-11 [32m200[0m 26.164 ms - 1318[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/overview [32m200[0m 132.393 ms - 2904[0m
+[0mPOST /api/transactions [33m428[0m 25.074 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 71.364 ms - 448[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/month-view?month=2026-11 [32m200[0m 26.494 ms - 1342[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/month-view?month=2026-11 [32m200[0m 19.271 ms - 1342[0m
+[0mPOST /api/transactions [33m428[0m 16.971 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 62.389 ms - 428[0m
+[0mPOST /api/transactions [33m428[0m 19.640 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 70.659 ms - 448[0m
+[0mPOST /api/auth/refresh [32m200[0m 30.587 ms - 580[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6 [32m200[0m 21.466 ms - 444[0m
+[0mGET /api/categories?accountId=6afb73277dc0d51464bdd5c6 [32m200[0m 31.478 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb73277dc0d51464bdd5c6&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 44.172 ms - 1418[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead&id=6afb73267dc0d51464bdd5bc [32m200[0m 47.594 ms - 1029[0m
+[0mGET /api/transactions?accountId=6afb73277dc0d51464bdd5c6&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 22.015 ms - -[0m
+[0mGET /api/accounts/6afb73277dc0d51464bdd5c6/overview [32m200[0m 106.057 ms - 2840[0m
+[0mGET /api/transactions?accountId=6afb73277dc0d51464bdd5c6 [32m200[0m 20.361 ms - 1418[0m
+  ✓  13 [chromium-real-api] › tests\e2e\calendar-qa.real.spec.ts:70:9 › real stack in browser zone Asia/Tokyo › calendar flows on the real stack (CAL-08, CAL-21, CAL-23..25) (12.9s)
+[0mPOST /api/auth/register [32m201[0m 127.920 ms - 810[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.632 ms - 641[0m
+[0mPOST /api/members [33m428[0m 17.338 ms - 636[0m
+[0mPOST /api/members [32m201[0m 36.981 ms - 331[0m
+[0mPOST /api/members [33m428[0m 13.137 ms - 636[0m
+[0mPOST /api/members [32m201[0m 31.428 ms - 184[0m
+[0mPOST /api/members [33m428[0m 12.039 ms - 636[0m
+[0mPOST /api/members [32m201[0m 31.865 ms - 186[0m
+[0mPOST /api/accounts [33m428[0m 14.546 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 96.236 ms - 500[0m
+[0mPUT /api/account-balances [33m428[0m 24.202 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 78.324 ms - 137[0m
+[0mPOST /api/member-incomes [33m428[0m 21.810 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 66.349 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 16.342 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 66.707 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 18.225 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 117.397 ms - 289[0m
+[0mPOST /api/categories [33m428[0m 13.050 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 72.979 ms - 190[0m
+[0mPOST /api/categories [33m428[0m 20.417 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 74.856 ms - 183[0m
+[0mPOST /api/category-budgets [33m428[0m 29.635 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 83.325 ms - 265[0m
+[0mPOST /api/category-budgets [33m428[0m 16.671 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 104.949 ms - 265[0m
+[0mGET /api/accounts/6afb73367dc0d51464bdd76e/overview [32m200[0m 132.020 ms - 4608[0m
+[0mGET /api/account-balances?accountId=6afb73367dc0d51464bdd76e [32m200[0m 18.975 ms - 139[0m
+[0mGET /api/member-incomes?accountId=6afb73367dc0d51464bdd76e [32m200[0m 18.321 ms - 881[0m
+[0mGET /api/contribution-rules?accountId=6afb73367dc0d51464bdd76e [32m200[0m 16.007 ms - 384[0m
+[0mGET /api/accounts/6afb73367dc0d51464bdd76e/month-view?month=2026-10 [32m200[0m 20.254 ms - 1292[0m
+[0mGET /api/accounts/6afb73367dc0d51464bdd76e/month-view?month=2026-11 [32m200[0m 27.104 ms - 1993[0m
+[0mGET /api/accounts/6afb73367dc0d51464bdd76e/month-view?month=2026-11 [32m200[0m 18.895 ms - 1993[0m
+  ✓  14 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:44:9 › real wizard and snapshot in Europe/Berlin › wizard stores balance, incomes and budgets in the UTC month of the clock; cents stay exact (CAL-22, CAL-20) (9.6s)
+[0mPOST /api/auth/register [32m201[0m 102.160 ms - 817[0m
+[0mPOST /api/members [33m428[0m 31.141 ms - 636[0m
+[0mPOST /api/members [32m201[0m 29.386 ms - 215[0m
+[0mPOST /api/accounts [33m428[0m 6.861 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 67.604 ms - 385[0m
+[0mPUT /api/account-balances [33m428[0m 30.501 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 63.185 ms - 136[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.393 ms - 644[0m
+[0mGET /api/accounts/6afb733d7dc0d51464bdd8a9/overview [32m200[0m 115.326 ms - 1288[0m
+[0mGET /api/accounts/summary?months=3 [32m200[0m 20.081 ms - 283[0m
+[0mGET /api/accounts/6afb733d7dc0d51464bdd8a9/month-view [32m200[0m 25.773 ms - 785[0m
+  ✓  15 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:203:9 › real wizard and snapshot in Europe/Berlin › an AccountSnapshot keeps its UTC month in the browser, separate from the calendar month (CAL-21) (4.9s)
+[0mPOST /api/auth/register [32m201[0m 100.449 ms - 820[0m
+[0mPOST /api/auth/refresh [32m200[0m 31.660 ms - 645[0m
+[0mPOST /api/members [33m428[0m 17.255 ms - 636[0m
+[0mPOST /api/members [32m201[0m 35.943 ms - 337[0m
+[0mPOST /api/members [33m428[0m 11.480 ms - 636[0m
+[0mPOST /api/members [32m201[0m 29.741 ms - 184[0m
+[0mPOST /api/members [33m428[0m 11.599 ms - 636[0m
+[0mPOST /api/members [32m201[0m 28.705 ms - 186[0m
+[0mPOST /api/accounts [33m428[0m 8.054 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 101.380 ms - 500[0m
+[0mPUT /api/account-balances [33m428[0m 24.889 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 52.532 ms - 137[0m
+[0mPOST /api/member-incomes [33m428[0m 19.444 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 57.021 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 22.562 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 74.979 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 14.124 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 85.383 ms - 289[0m
+[0mPOST /api/categories [33m428[0m 11.334 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 52.508 ms - 190[0m
+[0mPOST /api/categories [33m428[0m 18.569 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 68.549 ms - 183[0m
+[0mPOST /api/category-budgets [33m428[0m 17.840 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 86.423 ms - 265[0m
+[0mPOST /api/category-budgets [33m428[0m 28.862 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 92.374 ms - 265[0m
+[0mGET /api/accounts/6afb73447dc0d51464bdd936/overview [32m200[0m 114.495 ms - 4638[0m
+[0mGET /api/account-balances?accountId=6afb73447dc0d51464bdd936 [32m200[0m 16.047 ms - 139[0m
+[0mGET /api/member-incomes?accountId=6afb73447dc0d51464bdd936 [32m200[0m 15.129 ms - 881[0m
+[0mGET /api/contribution-rules?accountId=6afb73447dc0d51464bdd936 [32m200[0m 11.037 ms - 384[0m
+[0mGET /api/accounts/6afb73447dc0d51464bdd936/month-view?month=2026-10 [32m200[0m 24.122 ms - 1295[0m
+[0mGET /api/accounts/6afb73447dc0d51464bdd936/month-view?month=2026-11 [32m200[0m 20.719 ms - 1996[0m
+[0mGET /api/accounts/6afb73447dc0d51464bdd936/month-view?month=2026-11 [32m200[0m 18.090 ms - 1996[0m
+  ✓  16 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:44:9 › real wizard and snapshot in America/New_York › wizard stores balance, incomes and budgets in the UTC month of the clock; cents stay exact (CAL-22, CAL-20) (9.5s)
+[0mPOST /api/auth/register [32m201[0m 94.512 ms - 827[0m
+[0mPOST /api/members [33m428[0m 19.854 ms - 636[0m
+[0mPOST /api/members [32m201[0m 41.306 ms - 215[0m
+[0mPOST /api/accounts [33m428[0m 14.280 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 59.608 ms - 385[0m
+[0mPUT /api/account-balances [33m428[0m 27.688 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 44.856 ms - 136[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.576 ms - 648[0m
+[0mGET /api/accounts/6afb734b7dc0d51464bdda71/overview [32m200[0m 90.059 ms - 1288[0m
+[0mGET /api/accounts/summary?months=3 [32m200[0m 20.848 ms - 283[0m
+[0mGET /api/accounts/6afb734b7dc0d51464bdda71/month-view [32m200[0m 20.602 ms - 785[0m
+  ✓  17 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:203:9 › real wizard and snapshot in America/New_York › an AccountSnapshot keeps its UTC month in the browser, separate from the calendar month (CAL-21) (4.9s)
+[0mPOST /api/auth/register [32m201[0m 98.280 ms - 830[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.566 ms - 649[0m
+[0mPOST /api/members [33m428[0m 15.558 ms - 636[0m
+[0mPOST /api/members [32m201[0m 32.446 ms - 343[0m
+[0mPOST /api/members [33m428[0m 10.961 ms - 636[0m
+[0mPOST /api/members [32m201[0m 30.396 ms - 184[0m
+[0mPOST /api/members [33m428[0m 10.829 ms - 636[0m
+[0mPOST /api/members [32m201[0m 35.849 ms - 186[0m
+[0mPOST /api/accounts [33m428[0m 12.265 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 86.402 ms - 500[0m
+[0mPUT /api/account-balances [33m428[0m 24.384 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 49.502 ms - 137[0m
+[0mPOST /api/member-incomes [33m428[0m 19.095 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 64.233 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 12.442 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 69.638 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 18.153 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 57.517 ms - 289[0m
+[0mPOST /api/categories [33m428[0m 12.957 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 53.245 ms - 190[0m
+[0mPOST /api/categories [33m428[0m 9.461 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 55.304 ms - 183[0m
+[0mPOST /api/category-budgets [33m428[0m 16.540 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 70.185 ms - 265[0m
+[0mPOST /api/category-budgets [33m428[0m 18.393 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 96.653 ms - 265[0m
+[0mGET /api/accounts/6afb73527dc0d51464bddafe/overview [32m200[0m 114.968 ms - 4668[0m
+[0mGET /api/account-balances?accountId=6afb73527dc0d51464bddafe [32m200[0m 17.845 ms - 139[0m
+[0mGET /api/member-incomes?accountId=6afb73527dc0d51464bddafe [32m200[0m 16.695 ms - 881[0m
+[0mGET /api/contribution-rules?accountId=6afb73527dc0d51464bddafe [32m200[0m 30.515 ms - 384[0m
+[0mGET /api/accounts/6afb73527dc0d51464bddafe/month-view?month=2026-10 [32m200[0m 22.512 ms - 1298[0m
+[0mGET /api/accounts/6afb73527dc0d51464bddafe/month-view?month=2026-11 [32m200[0m 17.221 ms - 1999[0m
+[0mGET /api/accounts/6afb73527dc0d51464bddafe/month-view?month=2026-11 [32m200[0m 23.135 ms - 1999[0m
+  ✓  18 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:44:9 › real wizard and snapshot in America/Los_Angeles › wizard stores balance, incomes and budgets in the UTC month of the clock; cents stay exact (CAL-22, CAL-20) (9.5s)
+[0mPOST /api/auth/register [32m201[0m 116.745 ms - 837[0m
+[0mPOST /api/members [33m428[0m 19.532 ms - 636[0m
+[0mPOST /api/members [32m201[0m 25.742 ms - 215[0m
+[0mPOST /api/accounts [33m428[0m 13.890 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 83.086 ms - 385[0m
+[0mPUT /api/account-balances [33m428[0m 25.726 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 57.944 ms - 136[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.137 ms - 652[0m
+[0mGET /api/accounts/6afb735a7dc0d51464bddc39/overview [32m200[0m 85.988 ms - 1288[0m
+[0mGET /api/accounts/summary?months=3 [32m200[0m 18.281 ms - 283[0m
+[0mGET /api/accounts/6afb735a7dc0d51464bddc39/month-view [32m200[0m 27.686 ms - 785[0m
+  ✓  19 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:203:9 › real wizard and snapshot in America/Los_Angeles › an AccountSnapshot keeps its UTC month in the browser, separate from the calendar month (CAL-21) (4.9s)
+[0mPOST /api/auth/register [32m201[0m 126.389 ms - 800[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.284 ms - 637[0m
+[0mPOST /api/members [33m428[0m 16.192 ms - 636[0m
+[0mPOST /api/members [32m201[0m 34.184 ms - 325[0m
+[0mPOST /api/members [33m428[0m 11.510 ms - 636[0m
+[0mPOST /api/members [32m201[0m 32.403 ms - 184[0m
+[0mPOST /api/members [33m428[0m 12.459 ms - 636[0m
+[0mPOST /api/members [32m201[0m 30.426 ms - 186[0m
+[0mPOST /api/accounts [33m428[0m 14.607 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 118.471 ms - 500[0m
+[0mPUT /api/account-balances [33m428[0m 24.357 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 71.175 ms - 137[0m
+[0mPOST /api/member-incomes [33m428[0m 22.012 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 74.897 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 22.559 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 125.170 ms - 294[0m
+[0mPOST /api/member-incomes [33m428[0m 11.758 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 65.945 ms - 289[0m
+[0mPOST /api/categories [33m428[0m 15.463 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 62.942 ms - 190[0m
+[0mPOST /api/categories [33m428[0m 22.681 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 54.714 ms - 183[0m
+[0mPOST /api/category-budgets [33m428[0m 11.807 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 80.874 ms - 265[0m
+[0mPOST /api/category-budgets [33m428[0m 14.890 ms - 627[0m
+[0mPOST /api/category-budgets [32m201[0m 66.868 ms - 265[0m
+[0mGET /api/accounts/6afb73617dc0d51464bddcc6/overview [32m200[0m 115.790 ms - 4578[0m
+[0mGET /api/account-balances?accountId=6afb73617dc0d51464bddcc6 [32m200[0m 17.725 ms - 139[0m
+[0mGET /api/member-incomes?accountId=6afb73617dc0d51464bddcc6 [32m200[0m 14.397 ms - 881[0m
+[0mGET /api/contribution-rules?accountId=6afb73617dc0d51464bddcc6 [32m200[0m 20.868 ms - 384[0m
+[0mGET /api/accounts/6afb73617dc0d51464bddcc6/month-view?month=2026-10 [32m200[0m 21.038 ms - 1289[0m
+[0mGET /api/accounts/6afb73617dc0d51464bddcc6/month-view?month=2026-11 [32m200[0m 17.819 ms - 1990[0m
+[0mGET /api/accounts/6afb73617dc0d51464bddcc6/month-view?month=2026-11 [32m200[0m 21.944 ms - 1990[0m
+  ✓  20 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:44:9 › real wizard and snapshot in Asia/Tokyo › wizard stores balance, incomes and budgets in the UTC month of the clock; cents stay exact (CAL-22, CAL-20) (9.7s)
+[0mPOST /api/auth/register [32m201[0m 94.557 ms - 807[0m
+[0mPOST /api/members [33m428[0m 21.106 ms - 636[0m
+[0mPOST /api/members [32m201[0m 50.146 ms - 215[0m
+[0mPOST /api/accounts [33m428[0m 7.300 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 75.223 ms - 385[0m
+[0mPUT /api/account-balances [33m428[0m 29.048 ms - 684[0m
+[0mPUT /api/account-balances [32m200[0m 49.945 ms - 136[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.999 ms - 640[0m
+[0mGET /api/accounts/6afb73697dc0d51464bdde01/overview [32m200[0m 87.510 ms - 1288[0m
+[0mGET /api/accounts/summary?months=3 [32m200[0m 20.040 ms - 283[0m
+[0mGET /api/accounts/6afb73697dc0d51464bdde01/month-view [32m200[0m 18.014 ms - 785[0m
+  ✓  21 [chromium-real-api] › tests\e2e\calendar-wizard.real.spec.ts:203:9 › real wizard and snapshot in Asia/Tokyo › an AccountSnapshot keeps its UTC month in the browser, separate from the calendar month (CAL-21) (4.9s)
+[0mPOST /api/auth/login [32m200[0m 86.688 ms - 694[0m
+[0mPOST /api/members [32m201[0m 15.291 ms - 221[0m
+[0mPOST /api/accounts [33m428[0m 13.370 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 80.830 ms - 385[0m
+[0mPOST /api/auth/refresh [32m200[0m 32.236 ms - 580[0m
+[0mGET /api/accounts/6afb736d7dc0d51464bdde66 [32m200[0m 20.112 ms - 385[0m
+[0mGET /api/categories?accountId=6afb736d7dc0d51464bdde66 [32m200[0m 19.194 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb736d7dc0d51464bdde66&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 19.688 ms - 45[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [32m200[0m 31.053 ms - 1029[0m
+[0mGET /api/transactions?accountId=6afb736d7dc0d51464bdde66&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 17.384 ms - -[0m
+[0mGET /api/accounts/6afb736d7dc0d51464bdde66/overview [32m200[0m 97.108 ms - 1585[0m
+[0mPOST /api/transactions [33m428[0m 17.497 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 56.983 ms - 434[0m
+[0mPOST /api/auth/refresh [32m200[0m 26.387 ms - 580[0m
+[0mGET /api/accounts/6afb736d7dc0d51464bdde66 [32m200[0m 18.587 ms - 385[0m
+[0mGET /api/categories?accountId=6afb736d7dc0d51464bdde66 [36m304[0m 16.918 ms - -[0m
+[0mGET /api/transactions?accountId=6afb736d7dc0d51464bdde66&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 21.416 ms - 493[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [36m304[0m 25.594 ms - -[0m
+[0mGET /api/transactions?accountId=6afb736d7dc0d51464bdde66&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 18.522 ms - -[0m
+[0mGET /api/accounts/6afb736d7dc0d51464bdde66/overview [32m200[0m 97.737 ms - 1749[0m
+[0mGET /api/transactions?accountId=6afb736d7dc0d51464bdde66 [32m200[0m 17.021 ms - 493[0m
+  ✓  22 [chromium-real-api] › tests\e2e\calendar.real.spec.ts:27:9 › real API calendar roundtrip in America/Los_Angeles › BankDate and derived month survive create, reload and open without a PATCH (CAL-10, CAL-25) (5.6s)
+[0mPOST /api/auth/login [32m200[0m 97.527 ms - 694[0m
+[0mPOST /api/members [32m201[0m 16.374 ms - 221[0m
+[0mPOST /api/accounts [33m428[0m 13.516 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 92.482 ms - 385[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.869 ms - 580[0m
+[0mGET /api/accounts/6afb73737dc0d51464bddf1a [32m200[0m 14.306 ms - 385[0m
+[0mGET /api/categories?accountId=6afb73737dc0d51464bddf1a [32m200[0m 12.433 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb73737dc0d51464bddf1a&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 14.085 ms - 45[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [32m200[0m 26.630 ms - 1029[0m
+[0mGET /api/transactions?accountId=6afb73737dc0d51464bddf1a&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 17.453 ms - -[0m
+[0mGET /api/accounts/6afb73737dc0d51464bddf1a/overview [32m200[0m 96.473 ms - 1585[0m
+[0mPOST /api/transactions [33m428[0m 20.753 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 72.445 ms - 434[0m
+[0mPOST /api/auth/refresh [32m200[0m 29.571 ms - 580[0m
+[0mGET /api/accounts/6afb73737dc0d51464bddf1a [32m200[0m 18.671 ms - 385[0m
+[0mGET /api/categories?accountId=6afb73737dc0d51464bddf1a [36m304[0m 18.369 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73737dc0d51464bddf1a&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 21.717 ms - 493[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [36m304[0m 28.568 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73737dc0d51464bddf1a&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 21.960 ms - -[0m
+[0mGET /api/accounts/6afb73737dc0d51464bddf1a/overview [32m200[0m 106.264 ms - 1752[0m
+[0mGET /api/transactions?accountId=6afb73737dc0d51464bddf1a [32m200[0m 20.959 ms - 493[0m
+  ✓  23 [chromium-real-api] › tests\e2e\calendar.real.spec.ts:27:9 › real API calendar roundtrip in Asia/Tokyo › BankDate and derived month survive create, reload and open without a PATCH (CAL-10, CAL-25) (5.9s)
+[0mPOST /api/auth/login [32m200[0m 88.288 ms - 694[0m
+[0mPOST /api/members [32m201[0m 14.659 ms - 221[0m
+[0mPOST /api/accounts [33m428[0m 12.510 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 120.784 ms - 384[0m
+[0mPOST /api/auth/refresh [32m200[0m 26.294 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 105.623 ms - 1584[0m
+[0mPOST /api/auth/refresh [32m200[0m 33.704 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/master-data [32m200[0m 28.349 ms - 825[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 93.420 ms - 1584[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.951 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/month-view?month=2026-11 [32m200[0m 18.767 ms - 790[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 87.206 ms - 1584[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.532 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/planning?month=2026-11 [32m200[0m 21.570 ms - 816[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 86.020 ms - 1584[0m
+[0mPOST /api/auth/refresh [32m200[0m 25.107 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0 [32m200[0m 13.271 ms - 384[0m
+[0mGET /api/categories?accountId=6afb73797dc0d51464bddfd0 [32m200[0m 12.307 ms - 2[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 10.176 ms - 45[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [32m200[0m 23.584 ms - 1029[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 14.281 ms - -[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 101.906 ms - 1584[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 14.727 ms - -[0m
+[0mPOST /api/transactions [33m428[0m 14.774 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 61.555 ms - 431[0m
+[0mPOST /api/auth/refresh [32m200[0m 33.411 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0 [32m200[0m 12.364 ms - 384[0m
+[0mGET /api/categories?accountId=6afb73797dc0d51464bddfd0 [36m304[0m 9.800 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 17.454 ms - 490[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [36m304[0m 25.168 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 21.409 ms - -[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 92.613 ms - 1748[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 22.535 ms - -[0m
+[0mPATCH /api/transactions/6afb73807dc0d51464bde0d0 [33m428[0m 33.727 ms - 804[0m
+[0mPATCH /api/transactions/6afb73807dc0d51464bde0d0 [32m200[0m 77.689 ms - 451[0m
+[0mPOST /api/auth/refresh [32m200[0m 34.244 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0 [32m200[0m 14.070 ms - 384[0m
+[0mGET /api/categories?accountId=6afb73797dc0d51464bddfd0 [36m304[0m 12.829 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 17.436 ms - 510[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [36m304[0m 24.418 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 17.957 ms - -[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 95.710 ms - 1894[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 18.581 ms - -[0m
+[0mDELETE /api/transactions/6afb73807dc0d51464bde0d0 [33m428[0m 37.413 ms - 709[0m
+[0mDELETE /api/transactions/6afb73807dc0d51464bde0d0 [32m204[0m 82.729 ms - -[0m
+[0mPOST /api/auth/refresh [32m200[0m 32.193 ms - 580[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0 [32m200[0m 13.331 ms - 384[0m
+[0mGET /api/categories?accountId=6afb73797dc0d51464bddfd0 [36m304[0m 11.565 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [32m200[0m 9.409 ms - 45[0m
+[0mGET /api/members?id=b3fd4474201e41a00461aead [36m304[0m 20.959 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 18.920 ms - -[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0 [32m200[0m 17.655 ms - 45[0m
+[0mGET /api/accounts/6afb73797dc0d51464bddfd0/overview [32m200[0m 100.506 ms - 2047[0m
+[0mGET /api/transactions?accountId=6afb73797dc0d51464bddfd0&page=1&pageSize=50&sort=bookDateDesc [36m304[0m 21.067 ms - -[0m
+  ✓  24 [chromium-real-api] › tests\e2e\core.real.spec.ts:6:5 › real account, views and transaction create/edit/delete through the UI (12.6s)
+[0mPOST /api/auth/register [32m201[0m 118.399 ms - 773[0m
+[0mPOST /api/members [33m428[0m 21.117 ms - 636[0m
+[0mPOST /api/members [32m201[0m 63.978 ms - 208[0m
+[0mPOST /api/accounts [33m428[0m 14.602 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 105.714 ms - 378[0m
+[0mPOST /api/auth/refresh [32m200[0m 27.031 ms - 626[0m
+[0mGET /api/accounts/6afb73867dc0d51464bde1f4/master-data [32m200[0m 19.313 ms - 806[0m
+[0mGET /api/accounts/6afb73867dc0d51464bde1f4/overview [32m200[0m 84.412 ms - 1552[0m
+[0mPATCH /api/accounts/6afb73867dc0d51464bde1f4 [33m428[0m 38.083 ms - 697[0m
+[0mPATCH /api/accounts/6afb73867dc0d51464bde1f4 [32m200[0m 77.542 ms - 380[0m
+[0mGET /api/accounts/6afb73867dc0d51464bde1f4/master-data [32m200[0m 30.060 ms - 808[0m
+[0mGET /api/accounts/6afb73867dc0d51464bde1f4/overview [32m200[0m 107.623 ms - 1685[0m
+[0mPOST /api/members [33m428[0m 11.961 ms - 636[0m
+[0mPOST /api/members [32m201[0m 29.676 ms - 187[0m
+[0mPOST /api/accounts/6afb73867dc0d51464bde1f4/members [33m428[0m 36.212 ms - 707[0m
+[0mPOST /api/accounts/6afb73867dc0d51464bde1f4/members [32m200[0m 93.869 ms - 436[0m
+[0mGET /api/accounts/6afb73867dc0d51464bde1f4/master-data [32m200[0m 33.097 ms - 836[0m
+[0mPOST /api/categories [33m428[0m 16.410 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 61.296 ms - 196[0m
+[0mGET /api/accounts/6afb73867dc0d51464bde1f4/master-data [32m200[0m 20.921 ms - 1061[0m
+  ✓  25 [chromium-real-api] › tests\e2e\master-data-access.real.spec.ts:60:7 › P02 real master data owner: rendered actions, server policy and category create (11.1s)
+[0mPOST /api/auth/register [32m201[0m 123.245 ms - 777[0m
+[0mPOST /api/members [33m428[0m 21.387 ms - 636[0m
+[0mPOST /api/members [32m201[0m 42.714 ms - 209[0m
+[0mPOST /api/accounts [33m428[0m 16.159 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 129.377 ms - 379[0m
+[0mPOST /api/auth/register [32m201[0m 110.002 ms - 793[0m
+[0mPOST /api/members [33m428[0m 27.469 ms - 636[0m
+[0mPOST /api/members [32m201[0m 42.161 ms - 215[0m
+[0mPOST /api/auth/refresh [32m200[0m 30.707 ms - 628[0m
+[0mGET /api/accounts/6afb73917dc0d51464bde2f3/master-data [32m200[0m 22.621 ms - 842[0m
+[0mGET /api/accounts/6afb73917dc0d51464bde2f3/overview [32m200[0m 98.112 ms - 1703[0m
+[0mPATCH /api/accounts/6afb73917dc0d51464bde2f3 [33m403[0m 14.006 ms - 26[0m
+[0mPOST /api/categories [33m428[0m 15.461 ms - 619[0m
+[0mPOST /api/categories [32m201[0m 70.132 ms - 197[0m
+[0mGET /api/accounts/6afb73917dc0d51464bde2f3/master-data [32m200[0m 23.380 ms - 1068[0m
+  ✓  26 [chromium-real-api] › tests\e2e\master-data-access.real.spec.ts:60:7 › P02 real master data member: rendered actions, server policy and category create (9.0s)
+[0mPOST /api/auth/register [32m201[0m 88.547 ms - 797[0m
+[0mPOST /api/members [33m428[0m 21.588 ms - 636[0m
+[0mPOST /api/members [32m201[0m 42.193 ms - 209[0m
+[0mPOST /api/members [33m428[0m 19.540 ms - 636[0m
+[0mPOST /api/members [32m201[0m 41.877 ms - 179[0m
+[0mPOST /api/accounts [33m428[0m 16.056 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 100.709 ms - 435[0m
+[0mPOST /api/member-incomes [33m428[0m 21.515 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 88.202 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 22.051 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 47.712 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 25.366 ms - 636[0m
+[0mGET /api/accounts/6afb739b7dc0d51464bde38e/month-view?month=2026-11 [32m200[0m 19.806 ms - 1280[0m
+[0mGET /api/accounts/6afb739b7dc0d51464bde38e/overview [32m200[0m 99.796 ms - 2830[0m
+[0mPOST /api/transactions [33m428[0m 30.845 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 71.926 ms - 448[0m
+[0mGET /api/accounts/6afb739b7dc0d51464bde38e/month-view?month=2026-11 [32m200[0m 25.944 ms - 1304[0m
+[0mGET /api/accounts/6afb739b7dc0d51464bde38e/month-view?month=2026-11 [32m200[0m 28.208 ms - 1304[0m
+  ✓  27 [chromium-real-api] › tests\e2e\payment-drawer.real.spec.ts:29:9 › F-3 native payment click Europe/Berlin › real pointer reaches submit and commits one exact payment and event (8.6s)
+[0mPOST /api/auth/register [32m201[0m 95.428 ms - 807[0m
+[0mPOST /api/members [33m428[0m 15.435 ms - 636[0m
+[0mPOST /api/members [32m201[0m 37.473 ms - 209[0m
+[0mPOST /api/members [33m428[0m 16.520 ms - 636[0m
+[0mPOST /api/members [32m201[0m 31.514 ms - 179[0m
+[0mPOST /api/accounts [33m428[0m 13.652 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 83.978 ms - 435[0m
+[0mPOST /api/member-incomes [33m428[0m 18.770 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 66.942 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 17.936 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 97.917 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 30.120 ms - 640[0m
+[0mGET /api/accounts/6afb73a37dc0d51464bde44e/month-view?month=2026-11 [32m200[0m 18.563 ms - 1280[0m
+[0mGET /api/accounts/6afb73a37dc0d51464bde44e/overview [32m200[0m 87.049 ms - 2830[0m
+[0mPOST /api/transactions [33m428[0m 20.926 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 64.306 ms - 448[0m
+[0mGET /api/accounts/6afb73a37dc0d51464bde44e/month-view?month=2026-11 [32m200[0m 26.328 ms - 1304[0m
+[0mGET /api/accounts/6afb73a37dc0d51464bde44e/month-view?month=2026-11 [32m200[0m 17.881 ms - 1304[0m
+  ✓  28 [chromium-real-api] › tests\e2e\payment-drawer.real.spec.ts:29:9 › F-3 native payment click America/New_York › real pointer reaches submit and commits one exact payment and event (8.6s)
+[0mPOST /api/auth/register [32m201[0m 87.918 ms - 817[0m
+[0mPOST /api/members [33m428[0m 19.714 ms - 636[0m
+[0mPOST /api/members [32m201[0m 40.012 ms - 209[0m
+[0mPOST /api/members [33m428[0m 17.600 ms - 636[0m
+[0mPOST /api/members [32m201[0m 37.732 ms - 179[0m
+[0mPOST /api/accounts [33m428[0m 14.273 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 58.742 ms - 435[0m
+[0mPOST /api/member-incomes [33m428[0m 20.667 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 57.341 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 20.830 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 46.311 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 26.200 ms - 644[0m
+[0mGET /api/accounts/6afb73ac7dc0d51464bde50e/month-view?month=2026-11 [32m200[0m 24.379 ms - 1280[0m
+[0mGET /api/accounts/6afb73ac7dc0d51464bde50e/overview [32m200[0m 115.383 ms - 2830[0m
+[0mPOST /api/transactions [33m428[0m 20.418 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 69.175 ms - 448[0m
+[0mGET /api/accounts/6afb73ac7dc0d51464bde50e/month-view?month=2026-11 [32m200[0m 25.128 ms - 1304[0m
+[0mGET /api/accounts/6afb73ac7dc0d51464bde50e/month-view?month=2026-11 [32m200[0m 48.069 ms - 1304[0m
+  ✓  29 [chromium-real-api] › tests\e2e\payment-drawer.real.spec.ts:29:9 › F-3 native payment click America/Los_Angeles › real pointer reaches submit and commits one exact payment and event (8.5s)
+[0mPOST /api/auth/register [32m201[0m 113.111 ms - 787[0m
+[0mPOST /api/members [33m428[0m 12.437 ms - 636[0m
+[0mPOST /api/members [32m201[0m 46.820 ms - 209[0m
+[0mPOST /api/members [33m428[0m 13.126 ms - 636[0m
+[0mPOST /api/members [32m201[0m 23.965 ms - 179[0m
+[0mPOST /api/accounts [33m428[0m 12.273 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 62.631 ms - 435[0m
+[0mPOST /api/member-incomes [33m428[0m 21.711 ms - 624[0m
+[0mPOST /api/member-incomes [32m201[0m 50.595 ms - 294[0m
+[0mPOST /api/contribution-rules [33m428[0m 20.383 ms - 629[0m
+[0mPOST /api/contribution-rules [32m201[0m 55.919 ms - 387[0m
+[0mPOST /api/auth/refresh [32m200[0m 31.324 ms - 632[0m
+[0mGET /api/accounts/6afb73b47dc0d51464bde5ce/month-view?month=2026-11 [32m200[0m 22.307 ms - 1280[0m
+[0mGET /api/accounts/6afb73b47dc0d51464bde5ce/overview [32m200[0m 105.974 ms - 2830[0m
+[0mPOST /api/transactions [33m428[0m 24.644 ms - 623[0m
+[0mPOST /api/transactions [32m201[0m 66.695 ms - 448[0m
+[0mGET /api/accounts/6afb73b47dc0d51464bde5ce/month-view?month=2026-11 [32m200[0m 24.609 ms - 1304[0m
+[0mGET /api/accounts/6afb73b47dc0d51464bde5ce/month-view?month=2026-11 [32m200[0m 37.389 ms - 1304[0m
+  ✓  30 [chromium-real-api] › tests\e2e\payment-drawer.real.spec.ts:29:9 › F-3 native payment click Asia/Tokyo › real pointer reaches submit and commits one exact payment and event (8.6s)
+[0mPOST /api/auth/register [32m201[0m 97.370 ms - 800[0m
+[0mPOST /api/members [33m428[0m 17.258 ms - 636[0m
+[0mPOST /api/members [32m201[0m 28.801 ms - 207[0m
+[0mPOST /api/accounts [33m428[0m 7.800 ms - 617[0m
+[0mPOST /api/accounts [32m201[0m 96.993 ms - 377[0m
+[0mPOST /api/recurrences [33m428[0m 17.690 ms - 629[0m
+[0mPOST /api/recurrences [32m201[0m 64.126 ms - 427[0m
+[0mGET /api/accounts/6afb73bc7dc0d51464bde683/activity?code=recurrence.deleted [32m200[0m 36.110 ms - 369[0m
+[0mPOST /api/auth/refresh [32m200[0m 25.677 ms - 637[0m
+[0mGET /api/accounts/6afb73bc7dc0d51464bde683/activity?limit=20&code=recurrence.deleted [32m200[0m 40.109 ms - 369[0m
+[0mGET /api/accounts/6afb73bc7dc0d51464bde683/overview [32m200[0m 91.413 ms - 1858[0m
+  ✓  31 [chromium-real-api] › tests\e2e\recurrence-activity.real.spec.ts:12:5 › E07 real read contract fixture cannot alias a still-live legacy recurrence; not a recurrence-domain delete (4.7s)
+[0mPOST /api/auth/refresh [32m200[0m 27.307 ms - 580[0m
+[0mGET /api/accounts/summary?months=6 [32m200[0m 21.303 ms - 2711[0m
+[0mPOST /api/auth/refresh [32m200[0m 28.725 ms - 580[0m
+[0mGET /api/accounts/summary?months=6 [36m304[0m 19.433 ms - -[0m
+[0mPOST /api/auth/logout [32m204[0m 15.139 ms - -[0m
+[0mPOST /api/auth/refresh [33m401[0m 6.946 ms - 33[0m
+  ✓  32 [chromium-real-api] › tests\e2e\session.real.spec.ts:4:5 › restores the real session and loads accounts after a reload (2.1s)
+
+  32 passed (5.0m)
+
+Quality: test:lifecycle
+
+> tobu-finance@0.0.0 test:lifecycle
+> node scripts/verify-phase3.mjs --runtime-only
+
+API configuration ready; existing values and keys preserved.
+Demo v1 ready; fixed reference month 2026-04. Accounts/password: docs/development.md
+Database setup: OK
+API configuration ready; existing values and keys preserved.
+Database setup: OK
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Running 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Waiting 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Healthy 
+Database check: OK
+
+22:22:09 - Starting compilation in watch mode...
+
+
+22:22:12 - Found 0 errors. Watching for file changes.
+Restarting 'C:\\Users\\hoffm\\Documents\\DevProjects\\tobu-finance\\apps\\api\\src\\server.ts'
+API on :63475
+[0mGET /ready [32m200[0m 27.750 ms - 67[0m
+[0mGET /ready [32m200[0m 20.759 ms - 67[0m
+❯ Building...
+✔ Building...
+Initial chunk files | Names                      |  Raw size
+styles.css          | styles                     | 118.85 kB | 
+main.js             | main                       |  97.47 kB | 
+chunk-3OVU5JLN.js   | -                          |  40.54 kB | 
+chunk-QIDPKJIE.js   | -                          |  37.25 kB | 
+chunk-HFK3AW6B.js   | -                          |  10.00 kB | 
+chunk-WKUE4ZOJ.js   | -                          |   3.92 kB | 
+chunk-FMJIR7GC.js   | -                          |   3.25 kB | 
+chunk-653SOEEV.js   | -                          |   1.51 kB | 
+chunk-ZHRVRFHZ.js   | -                          | 212 bytes | 
+
+                    | Initial total              | 313.01 kB
+
+Lazy chunk files    | Names                      |  Raw size
+chunk-HDOOAEU2.js   | planning-page-component    | 245.25 kB | 
+chunk-7XAL2RC4.js   | transactions-page          | 181.41 kB | 
+chunk-BA5VP3KT.js   | month-view                 | 175.12 kB | 
+chunk-RQJQLSXO.js   | master-data-page-component | 146.16 kB | 
+chunk-7E6PHCRG.js   | auth-routes                | 103.49 kB | 
+chunk-E7MN566I.js   | accounts-routes            |  81.35 kB | 
+chunk-A2P5MGIX.js   | wizard-routes              |  75.81 kB | 
+chunk-WKOQ7STA.js   | account-activity           |  44.83 kB | 
+chunk-PGPWU7SY.js   | calculation-routes         |  36.29 kB | 
+chunk-D7PINZVM.js   | -                          |  15.35 kB | 
+chunk-3D2RV6PM.js   | -                          |  13.05 kB | 
+chunk-ADKZJGWD.js   | -                          |   7.65 kB | 
+chunk-MH3EZFJ5.js   | notfound                   |   6.68 kB | 
+chunk-24OCULYT.js   | transactions-page-routes   |   1.50 kB | 
+chunk-GSZPMF7P.js   | -                          |   1.13 kB | 
+...and 2 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [10.108 seconds] - 2026-11-16T21:22:31.810Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+22:22:32 [vite] (client) Re-optimizing dependencies because vite config has changed
+  ➜  Local:   http://127.0.0.1:63476/
+ToBu ready: http://localhost:63476 | API http://127.0.0.1:63475 | DB tobu_finance_dev (docker)
+[0mPOST /api/auth/login [32m200[0m 117.668 ms - 683[0m
+MongoDB stopped. The persistent volume is retained.
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Starting 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Started 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Waiting 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Healthy 
+Database check: OK
+
+22:22:48 - Starting compilation in watch mode...
+
+
+22:22:51 - Found 0 errors. Watching for file changes.
+Restarting 'C:\\Users\\hoffm\\Documents\\DevProjects\\tobu-finance\\apps\\api\\src\\server.ts'
+API on :63475
+[0mGET /ready [32m200[0m 19.110 ms - 67[0m
+[0mGET /ready [32m200[0m 12.740 ms - 67[0m
+❯ Building...
+✔ Building...
+Initial chunk files | Names                      |  Raw size
+styles.css          | styles                     | 118.85 kB | 
+main.js             | main                       |  97.47 kB | 
+chunk-3OVU5JLN.js   | -                          |  40.54 kB | 
+chunk-QIDPKJIE.js   | -                          |  37.25 kB | 
+chunk-HFK3AW6B.js   | -                          |  10.00 kB | 
+chunk-WKUE4ZOJ.js   | -                          |   3.92 kB | 
+chunk-FMJIR7GC.js   | -                          |   3.25 kB | 
+chunk-653SOEEV.js   | -                          |   1.51 kB | 
+chunk-ZHRVRFHZ.js   | -                          | 212 bytes | 
+
+                    | Initial total              | 313.01 kB
+
+Lazy chunk files    | Names                      |  Raw size
+chunk-HDOOAEU2.js   | planning-page-component    | 245.25 kB | 
+chunk-7XAL2RC4.js   | transactions-page          | 181.41 kB | 
+chunk-BA5VP3KT.js   | month-view                 | 175.12 kB | 
+chunk-RQJQLSXO.js   | master-data-page-component | 146.16 kB | 
+chunk-7E6PHCRG.js   | auth-routes                | 103.49 kB | 
+chunk-E7MN566I.js   | accounts-routes            |  81.35 kB | 
+chunk-A2P5MGIX.js   | wizard-routes              |  75.81 kB | 
+chunk-WKOQ7STA.js   | account-activity           |  44.83 kB | 
+chunk-PGPWU7SY.js   | calculation-routes         |  36.29 kB | 
+chunk-D7PINZVM.js   | -                          |  15.35 kB | 
+chunk-3D2RV6PM.js   | -                          |  13.05 kB | 
+chunk-ADKZJGWD.js   | -                          |   7.65 kB | 
+chunk-MH3EZFJ5.js   | notfound                   |   6.68 kB | 
+chunk-24OCULYT.js   | transactions-page-routes   |   1.50 kB | 
+chunk-GSZPMF7P.js   | -                          |   1.13 kB | 
+...and 2 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [10.181 seconds] - 2026-11-16T21:23:10.394Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://127.0.0.1:63476/
+ToBu ready: http://localhost:63476 | API http://127.0.0.1:63475 | DB tobu_finance_dev (docker)
+LIFECYCLE VERIFICATION PASSED
+Still confirm manually: terminal Ctrl+C, API/Web hot reload, VS Code debug and persistence of a UI-created transaction. See docs/migration/phase-3-verification.md.
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Stopping 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Stopped 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Removing 
+ Container tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07-mongo-1 Removed 
+ Network tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07_default Removing 
+ Volume tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07_mongo-data Removing 
+ Volume tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07_mongo-data Removed 
+ Network tobu-gate3-86729a5ce3414bdaaf0b652a76c9ba07_default Removed 
+
+Quality: package:artifact
+
+> tobu-finance@0.0.0 package:artifact
+> node scripts/package-artifact.mjs
+
+Release prepared in dist/release. Install with npm ci --omit=dev; start with npm start.
+
+Quality: test:artifact
+
+> tobu-finance@0.0.0 test:artifact
+> node scripts/test-artifact.mjs
+
+npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+npm warn deprecated @angular/platform-browser-dynamic@21.2.0: @angular/platform-browser-dynamic is deprecated. Use `@angular/platform-browser` instead.
+npm warn deprecated @angular/animations@21.2.0: @angular/animations is deprecated. Use `animate.enter` and `animate.leave` instead. For more information see: https://v22.angular.dev/guide/animations.
+
+added 263 packages in 30s
+Database init: OK
+{ applied: [], pending: [] }
+Built web + API proxy on http://localhost:61188
+API on :61187
+[0mGET /ready [32m200[0m 19.179 ms - 67[0m
+[0mGET /health [32m200[0m 0.397 ms - 11[0m
+[0mGET /ready [32m200[0m 9.748 ms - 67[0m
+[0mGET /docs/ [32m200[0m 1.756 ms - 3073[0m
+[0mGET /openapi.json [32m200[0m 4.502 ms - 437050[0m
+[0mPOST /api/auth/register [32m201[0m 114.338 ms - 684[0m
+[0mGET /api/accounts [32m200[0m 13.610 ms - 2[0m
+ARTIFACT VERIFICATION PASSED: isolated production install, compiled API, proxy, auth, OpenAPI, baseline and shutdown
+GATE 5 AUTOMATED VERIFICATION PASSED

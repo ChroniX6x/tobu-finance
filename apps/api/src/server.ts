@@ -37,6 +37,7 @@ import accountActivityRouter from './routes/account-activity.js';
 import monthViewRouter from './routes/month-view.js';
 import masterDataRouter from './routes/master-data.js';
 import planningRouter from './routes/planning.js';
+import recurrenceAvailabilityRouter, { recurrenceAvailabilityGate } from './routes/recurrence-availability.js';
 
 async function bootstrap() {
     const app = express();
@@ -101,6 +102,8 @@ async function bootstrap() {
     app.use('/api/members', members);
 
     // Wichtig: Spezifische account-Routen VOR dem generischen Router!
+    app.use('/api/accounts/:accountId/recurrences', recurrenceAvailabilityGate);
+    app.use('/api/accounts', recurrenceAvailabilityRouter);
     app.use('/api/accounts', accountsSummaryRouter);
     app.use('/api/accounts', accountOverviewRouter);
     app.use('/api/accounts', accountActivityRouter);

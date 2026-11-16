@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "lint"
+  ],
+  "started": "2026-11-16T20:45:22.393Z",
+  "finished": "2026-11-16T20:45:30.968Z",
+  "code": 0,
+  "env": {},
+  "head": "257e7ad11245a537e6850eb9a1369635c784ace6",
+  "dirty": true
+}

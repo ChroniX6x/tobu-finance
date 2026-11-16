@@ -18,6 +18,7 @@ import { AccountMasterDataResponseSchema } from './master-data.js';
 import { ActivityPageSchema, ActivityQuerySchema } from './activity.js';
 import { QueryAccountsSummary } from './accounts-summary.js';
 import { QueryMonthView, QueryPlanning, QueryMemberIncomes, QueryCategoryBudgets, QueryContributionRules } from './read-queries.js';
+import { RecurrenceAvailabilitySchema } from './recurrence-mvp.js';
 export interface Endpoint {
     method: string;
     path: string;
@@ -43,6 +44,7 @@ const crud = (path: string, response: z.ZodType, create: z.ZodType, patch: z.Zod
     endpoint('delete', path + '/:id', undefined, undefined, undefined, 204)
 ];
 export const endpoints: Endpoint[] = [
+    endpoint('get', '/api/accounts/:accountId/recurrence-availability', RecurrenceAvailabilitySchema),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),

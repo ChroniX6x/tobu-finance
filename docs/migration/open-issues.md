@@ -1,5 +1,13 @@
 # Offene Punkte der Transformation
 
+## REC-NAME-001: Temporären MVP-Namen bei Legacy-Ablösung entfernen
+
+**Offen; Nutzervereinbarung16.11.2026.** `packages/contracts/src/recurrence-mvp.ts` trennt derzeit die neuen Buchungsvorlagenverträge von den Legacy-Verträgen in `recurrences.ts`. Der Zusatz `mvp` ist vorübergehend und soll nicht als dauerhafter Modulname bleiben.
+
+**Fällig:** im Slice, der die Legacy-Recurrences tatsächlich entfernt, spätestens vor der abschließenden V28-Übergabe. Nach Entfernung der alten Verträge das neue Modul auf `packages/contracts/src/recurrences.ts` und den Importpfad auf `@tobu/contracts/recurrences` umstellen. Zugehörige Test-/Beispieldateien, Consumerimporte, Generatorreferenzen, temporäre Export-/Metadatennamen und aktuelle Dokumentation gemeinsam prüfen und konsistent anpassen. Bereits bestehende Consumer und OpenAPI-Verträge berücksichtigen; keine blinde Änderung öffentlicher Namen. Historische Runs und ihre Nachweise unverändert lassen.
+
+**Abschlusskriterium:** Legacy-Verträge entfernt, alle aktiven Consumer auf den endgültigen Vertrag umgestellt, keine unbeabsichtigten `recurrence-mvp`-Referenzen oder dauerhafte parallele Vertragsquelle; Contracts/Generator, Typen und betroffene Regressionen bestanden sowie erforderlicher Abschlussgate belegt. Im aktuellen P03 wird nur dieser Folgepunkt dokumentiert, nichts umbenannt oder entfernt; [P03-Abnahme](../agents/runs/P03.md) bleibt abgeschlossen. Keine zusätzliche Implementierungs- oder Commitfreigabe.
+
 **Aktueller Nachtrag16.11.2026 – P02 abgeschlossen:** [A-P02/Q-P02 PASS mit unabhängigem Schlussreview](../agents/runs/P02.md), lokaler dirty Arbeitsbaum auf052fd94,17/17Vollgate,204Integration/32Realbrowser. EX07/A17, API001, Stammdaten-UI001 und die fälligen F5/F7/F8-/Members-/Self-/Referenz-/Autoritätsentzugsnachweise sind im P02-Bestandsumfang geschlossen. Member.userId-Index ist additiv implementiert und isoliert Up/Down/Recovery-geprüft, nicht auf Nutzdaten angewendet. AUTH-001/002/004/005 gelten im vorhandenen Routenumfang als geprüft; individuelle Rechte/Einladungen, historische Bereinigung, zukünftige Domainrouten, CI/Dependencies und produktive Betriebsfreigaben bleiben separat. Ältere offene P02-Angaben unten sind historische Stände. Kein P03-/Deployment-GO.
 
 **Reviewnachtrag14.11.2026:** Refresh-/Proof-Koordination und Activity-Theme-Tokens korrigiert; [Änderungen und aktuelle Belege](../agents/runs/E09-review-fixes.md).29/29Angular- und5/5gezielte Mockbrowsertests PASS; zusätzlicher Real-API-Nachlauf wegen fehlendem Docker/Compose vor Teststart BLOCKED und vor entsprechender Integrations-/Releaseabnahme nachzuholen. Das frühere17/17E09-Gate gehört unverändert zu27c21d4, kein neuer Vollgate-PASS für diese Änderungen.

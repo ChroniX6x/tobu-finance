@@ -6,6 +6,130 @@ info:
   description: Generated from @tobu/contracts. Runtime Zod refinements and
     database-dependent rules also apply. Global admin does not imply account
     access; full authorization enforcement remains a separate tracked task.
+x-tobu-planned-recurrences:
+  implemented: false
+  operations:
+    - method: get
+      path: /api/accounts/:accountId/recurrences
+      role: member
+      query: RecurrenceListQuery
+      response: RecurrenceList
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/preview
+      role: member
+      request: RecurrenceConfig
+      response: RecurrencePreviewList
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences
+      role: member
+      request: RecurrenceCreate
+      response: RecurrenceMutationResult
+      status: 201
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId
+      role: member
+      response: RecurrenceDetail
+      status: 200
+    - method: patch
+      path: /api/accounts/:accountId/recurrences/:recurrenceId
+      role: member
+      request: RecurrenceUpdate
+      response: RecurrenceMutationResult
+      status: 200
+    - method: delete
+      path: /api/accounts/:accountId/recurrences/:recurrenceId
+      role: owner
+      request: RecurrenceDelete
+      status: 204
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/history
+      role: member
+      query: RecurrenceHistoryQuery
+      response: RecurrenceHistory
+      status: 200
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/revisions
+      role: member
+      query: RecurrencePageQuery
+      response: RecurrenceRevisions
+      status: 200
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/revisions/:revisionId
+      role: member
+      response: RecurrenceRevision
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/activate
+      role: member
+      request: RecurrenceLifecycle
+      response: RecurrenceMutationResult
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/deactivate
+      role: member
+      request: RecurrenceDeactivate
+      response: RecurrenceMutationResult
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/ensure-current
+      role: member
+      request: RecurrenceEnsure
+      response: RecurrenceEnsureResult
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/skip
+      role: member
+      request: RecurrenceSkip
+      response: RecurrenceMutationResult
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/unskip
+      role: member
+      request: RecurrenceUnskip
+      response: RecurrenceMutationResult
+      status: 200
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates
+      role: member
+      query: RecurrenceCandidatesQuery
+      response: RecurrenceCandidates
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link
+      role: member
+      request: RecurrenceLink
+      response: RecurrenceMutationResult
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/reassign
+      role: member
+      request: RecurrenceReassign
+      response: RecurrenceMutationResult
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/unlink
+      role: member
+      request: RecurrenceUnlink
+      response: RecurrenceMutationResult
+      status: 200
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/delete-preview
+      role: owner
+      response: RecurrenceDeletePreview
+      status: 200
+    - method: get
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard-preview
+      role: owner
+      response: RecurrenceDiscardPreview
+      status: 200
+    - method: post
+      path: /api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard
+      role: owner
+      request: RecurrenceDiscard
+      response: RecurrenceMutationResult
+      status: 200
 components:
   schemas:
     ActivityItem:
@@ -2741,6 +2865,4181 @@ components:
       type: string
       format: date-time
       pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+    RecurrenceConfig:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+        expectedAmountMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        categoryId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        source:
+          type: string
+          enum:
+            - shared
+            - private
+        paidByMemberId:
+          default: null
+          anyOf:
+            - type: string
+              pattern: ^[a-f\d]{24}$
+            - type: "null"
+        startMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        intervalMonths:
+          type: integer
+          minimum: 1
+          maximum: 600
+        dayOfMonth:
+          default: null
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 31
+            - type: "null"
+        notes:
+          default: null
+          anyOf:
+            - type: string
+              maxLength: 1000
+            - type: "null"
+      required:
+        - title
+        - type
+        - expectedAmountMinor
+        - categoryId
+        - source
+        - startMonth
+        - intervalMonths
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceRoot:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        accountId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        isActive:
+          type: boolean
+        mutationVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        nextRevisionOrdinal:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        currentRevision:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            ordinal:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            config:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                type:
+                  type: string
+                  enum:
+                    - income
+                    - expense
+                expectedAmountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                categoryId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                source:
+                  type: string
+                  enum:
+                    - shared
+                    - private
+                paidByMemberId:
+                  default: null
+                  anyOf:
+                    - type: string
+                      pattern: ^[a-f\d]{24}$
+                    - type: "null"
+                startMonth:
+                  type: string
+                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                intervalMonths:
+                  type: integer
+                  minimum: 1
+                  maximum: 600
+                dayOfMonth:
+                  default: null
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 31
+                    - type: "null"
+                notes:
+                  default: null
+                  anyOf:
+                    - type: string
+                      maxLength: 1000
+                    - type: "null"
+              required:
+                - title
+                - type
+                - expectedAmountMinor
+                - categoryId
+                - source
+                - startMonth
+                - intervalMonths
+              additionalProperties: false
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+            actorUserId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            discardedAt:
+              anyOf:
+                - type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                - type: "null"
+          required:
+            - id
+            - accountId
+            - recurrenceId
+            - ordinal
+            - config
+            - createdAt
+            - actorUserId
+            - discardedAt
+          additionalProperties: false
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+      required:
+        - id
+        - accountId
+        - isActive
+        - mutationVersion
+        - nextRevisionOrdinal
+        - currentRevision
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceRevision:
+      type: object
+      properties:
+        id:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        accountId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        recurrenceId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        ordinal:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        config:
+          type: object
+          properties:
+            title:
+              type: string
+              minLength: 1
+              maxLength: 80
+            type:
+              type: string
+              enum:
+                - income
+                - expense
+            expectedAmountMinor:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            categoryId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            source:
+              type: string
+              enum:
+                - shared
+                - private
+            paidByMemberId:
+              default: null
+              anyOf:
+                - type: string
+                  pattern: ^[a-f\d]{24}$
+                - type: "null"
+            startMonth:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            intervalMonths:
+              type: integer
+              minimum: 1
+              maximum: 600
+            dayOfMonth:
+              default: null
+              anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 31
+                - type: "null"
+            notes:
+              default: null
+              anyOf:
+                - type: string
+                  maxLength: 1000
+                - type: "null"
+          required:
+            - title
+            - type
+            - expectedAmountMinor
+            - categoryId
+            - source
+            - startMonth
+            - intervalMonths
+          additionalProperties: false
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+        actorUserId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        discardedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+            - type: "null"
+      required:
+        - id
+        - accountId
+        - recurrenceId
+        - ordinal
+        - config
+        - createdAt
+        - actorUserId
+        - discardedAt
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceOccurrence:
+      anyOf:
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            occurrenceKey:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            sourceRevisionId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            resolution:
+              type: string
+              const: generated
+            parent:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                categoryId:
+                  anyOf:
+                    - type: string
+                      pattern: ^[a-f\d]{24}$
+                    - type: "null"
+                isFromSharedAccount:
+                  type: boolean
+                paidByMemberId:
+                  anyOf:
+                    - type: string
+                      pattern: ^[a-f\d]{24}$
+                    - type: "null"
+                id:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                accountId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                status:
+                  type: string
+                  enum:
+                    - pending
+                    - booked
+                type:
+                  type: string
+                  enum:
+                    - income
+                    - expense
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                bookDate:
+                  anyOf:
+                    - type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                    - type: "null"
+                month:
+                  type: string
+                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                provenance:
+                  anyOf:
+                    - type: object
+                      properties:
+                        origin:
+                          type: string
+                          const: manual
+                        generatedFrom:
+                          type: "null"
+                        currentAssignment:
+                          anyOf:
+                            - type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                sourceRevisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                                - occurrenceKey
+                                - sourceRevisionId
+                              additionalProperties: false
+                            - type: "null"
+                      required:
+                        - origin
+                        - generatedFrom
+                        - currentAssignment
+                      additionalProperties: false
+                    - type: object
+                      properties:
+                        origin:
+                          type: string
+                          const: generated
+                        generatedFrom:
+                          type: object
+                          properties:
+                            recurrenceId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                            occurrenceKey:
+                              type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                            sourceRevisionId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                          required:
+                            - recurrenceId
+                            - occurrenceKey
+                            - sourceRevisionId
+                          additionalProperties: false
+                        currentAssignment:
+                          anyOf:
+                            - type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                sourceRevisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                                - occurrenceKey
+                                - sourceRevisionId
+                              additionalProperties: false
+                            - type: "null"
+                      required:
+                        - origin
+                        - generatedFrom
+                        - currentAssignment
+                      additionalProperties: false
+              required:
+                - title
+                - categoryId
+                - isFromSharedAccount
+                - paidByMemberId
+                - id
+                - accountId
+                - status
+                - type
+                - amountMinor
+                - bookDate
+                - month
+                - provenance
+              additionalProperties: false
+          required:
+            - id
+            - accountId
+            - recurrenceId
+            - occurrenceKey
+            - sourceRevisionId
+            - resolution
+            - parent
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            occurrenceKey:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            sourceRevisionId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            resolution:
+              type: string
+              const: manualLinked
+            parent:
+              type: object
+              properties:
+                title:
+                  type: string
+                  minLength: 2
+                  maxLength: 80
+                categoryId:
+                  anyOf:
+                    - type: string
+                      pattern: ^[a-f\d]{24}$
+                    - type: "null"
+                isFromSharedAccount:
+                  type: boolean
+                paidByMemberId:
+                  anyOf:
+                    - type: string
+                      pattern: ^[a-f\d]{24}$
+                    - type: "null"
+                id:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                accountId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                status:
+                  type: string
+                  enum:
+                    - pending
+                    - booked
+                type:
+                  type: string
+                  enum:
+                    - income
+                    - expense
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                bookDate:
+                  anyOf:
+                    - type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                    - type: "null"
+                month:
+                  type: string
+                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                provenance:
+                  anyOf:
+                    - type: object
+                      properties:
+                        origin:
+                          type: string
+                          const: manual
+                        generatedFrom:
+                          type: "null"
+                        currentAssignment:
+                          anyOf:
+                            - type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                sourceRevisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                                - occurrenceKey
+                                - sourceRevisionId
+                              additionalProperties: false
+                            - type: "null"
+                      required:
+                        - origin
+                        - generatedFrom
+                        - currentAssignment
+                      additionalProperties: false
+                    - type: object
+                      properties:
+                        origin:
+                          type: string
+                          const: generated
+                        generatedFrom:
+                          type: object
+                          properties:
+                            recurrenceId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                            occurrenceKey:
+                              type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                            sourceRevisionId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                          required:
+                            - recurrenceId
+                            - occurrenceKey
+                            - sourceRevisionId
+                          additionalProperties: false
+                        currentAssignment:
+                          anyOf:
+                            - type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                sourceRevisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                                - occurrenceKey
+                                - sourceRevisionId
+                              additionalProperties: false
+                            - type: "null"
+                      required:
+                        - origin
+                        - generatedFrom
+                        - currentAssignment
+                      additionalProperties: false
+              required:
+                - title
+                - categoryId
+                - isFromSharedAccount
+                - paidByMemberId
+                - id
+                - accountId
+                - status
+                - type
+                - amountMinor
+                - bookDate
+                - month
+                - provenance
+              additionalProperties: false
+          required:
+            - id
+            - accountId
+            - recurrenceId
+            - occurrenceKey
+            - sourceRevisionId
+            - resolution
+            - parent
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            occurrenceKey:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            sourceRevisionId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            resolution:
+              type: string
+              const: skipped
+            parent:
+              type: "null"
+          required:
+            - id
+            - accountId
+            - recurrenceId
+            - occurrenceKey
+            - sourceRevisionId
+            - resolution
+            - parent
+          additionalProperties: false
+        - type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            occurrenceKey:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            sourceRevisionId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            resolution:
+              type: string
+              const: intentionallyReleased
+            parent:
+              type: "null"
+          required:
+            - id
+            - accountId
+            - recurrenceId
+            - occurrenceKey
+            - sourceRevisionId
+            - resolution
+            - parent
+          additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceProvenance:
+      anyOf:
+        - type: object
+          properties:
+            origin:
+              type: string
+              const: manual
+            generatedFrom:
+              type: "null"
+            currentAssignment:
+              anyOf:
+                - type: object
+                  properties:
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                  required:
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                  additionalProperties: false
+                - type: "null"
+          required:
+            - origin
+            - generatedFrom
+            - currentAssignment
+          additionalProperties: false
+        - type: object
+          properties:
+            origin:
+              type: string
+              const: generated
+            generatedFrom:
+              type: object
+              properties:
+                recurrenceId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                occurrenceKey:
+                  type: string
+                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                sourceRevisionId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+              required:
+                - recurrenceId
+                - occurrenceKey
+                - sourceRevisionId
+              additionalProperties: false
+            currentAssignment:
+              anyOf:
+                - type: object
+                  properties:
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                  required:
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                  additionalProperties: false
+                - type: "null"
+          required:
+            - origin
+            - generatedFrom
+            - currentAssignment
+          additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceParent:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 2
+          maxLength: 80
+        categoryId:
+          anyOf:
+            - type: string
+              pattern: ^[a-f\d]{24}$
+            - type: "null"
+        isFromSharedAccount:
+          type: boolean
+        paidByMemberId:
+          anyOf:
+            - type: string
+              pattern: ^[a-f\d]{24}$
+            - type: "null"
+        id:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        accountId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        status:
+          type: string
+          enum:
+            - pending
+            - booked
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+        amountMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        bookDate:
+          anyOf:
+            - type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+            - type: "null"
+        month:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+        provenance:
+          anyOf:
+            - type: object
+              properties:
+                origin:
+                  type: string
+                  const: manual
+                generatedFrom:
+                  type: "null"
+                currentAssignment:
+                  anyOf:
+                    - type: object
+                      properties:
+                        recurrenceId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        occurrenceKey:
+                          type: string
+                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                        sourceRevisionId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                      required:
+                        - recurrenceId
+                        - occurrenceKey
+                        - sourceRevisionId
+                      additionalProperties: false
+                    - type: "null"
+              required:
+                - origin
+                - generatedFrom
+                - currentAssignment
+              additionalProperties: false
+            - type: object
+              properties:
+                origin:
+                  type: string
+                  const: generated
+                generatedFrom:
+                  type: object
+                  properties:
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                  required:
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                  additionalProperties: false
+                currentAssignment:
+                  anyOf:
+                    - type: object
+                      properties:
+                        recurrenceId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        occurrenceKey:
+                          type: string
+                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                        sourceRevisionId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                      required:
+                        - recurrenceId
+                        - occurrenceKey
+                        - sourceRevisionId
+                      additionalProperties: false
+                    - type: "null"
+              required:
+                - origin
+                - generatedFrom
+                - currentAssignment
+              additionalProperties: false
+      required:
+        - title
+        - categoryId
+        - isFromSharedAccount
+        - paidByMemberId
+        - id
+        - accountId
+        - status
+        - type
+        - amountMinor
+        - bookDate
+        - month
+        - provenance
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrencePreview:
+      type: object
+      properties:
+        occurrenceKey:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        dayOfMonth:
+          anyOf:
+            - type: integer
+              minimum: 1
+              maximum: 31
+            - type: "null"
+        expectedAmountMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        state:
+          type: string
+          enum:
+            - planned
+            - skipped
+      required:
+        - occurrenceKey
+        - dayOfMonth
+        - expectedAmountMinor
+        - state
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceListQuery:
+      type: object
+      properties:
+        q:
+          type: string
+          minLength: 1
+          maxLength: 200
+        status:
+          default: active
+          type: string
+          enum:
+            - active
+            - all
+            - inactive
+        categoryId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+        source:
+          type: string
+          enum:
+            - shared
+            - private
+        paidByMemberId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        sort:
+          default: nextDue
+          type: string
+          enum:
+            - nextDue
+            - title
+            - amount
+            - category
+            - updated
+            - pending
+        cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+        limit:
+          default: 20
+          type: integer
+          minimum: 1
+          maximum: 100
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceListItem:
+      type: object
+      properties:
+        recurrence:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            isActive:
+              type: boolean
+            mutationVersion:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            nextRevisionOrdinal:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            currentRevision:
+              type: object
+              properties:
+                id:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                accountId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                recurrenceId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                ordinal:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                config:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 80
+                    type:
+                      type: string
+                      enum:
+                        - income
+                        - expense
+                    expectedAmountMinor:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    categoryId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    source:
+                      type: string
+                      enum:
+                        - shared
+                        - private
+                    paidByMemberId:
+                      default: null
+                      anyOf:
+                        - type: string
+                          pattern: ^[a-f\d]{24}$
+                        - type: "null"
+                    startMonth:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    intervalMonths:
+                      type: integer
+                      minimum: 1
+                      maximum: 600
+                    dayOfMonth:
+                      default: null
+                      anyOf:
+                        - type: integer
+                          minimum: 1
+                          maximum: 31
+                        - type: "null"
+                    notes:
+                      default: null
+                      anyOf:
+                        - type: string
+                          maxLength: 1000
+                        - type: "null"
+                  required:
+                    - title
+                    - type
+                    - expectedAmountMinor
+                    - categoryId
+                    - source
+                    - startMonth
+                    - intervalMonths
+                  additionalProperties: false
+                createdAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                actorUserId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                discardedAt:
+                  anyOf:
+                    - type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                    - type: "null"
+              required:
+                - id
+                - accountId
+                - recurrenceId
+                - ordinal
+                - config
+                - createdAt
+                - actorUserId
+                - discardedAt
+              additionalProperties: false
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+            updatedAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+          required:
+            - id
+            - accountId
+            - isActive
+            - mutationVersion
+            - nextRevisionOrdinal
+            - currentRevision
+            - createdAt
+            - updatedAt
+          additionalProperties: false
+        pendingCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        nextDue:
+          anyOf:
+            - type: object
+              properties:
+                occurrenceKey:
+                  type: string
+                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                dayOfMonth:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 31
+                    - type: "null"
+                expectedAmountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                state:
+                  type: string
+                  enum:
+                    - planned
+                    - skipped
+              required:
+                - occurrenceKey
+                - dayOfMonth
+                - expectedAmountMinor
+                - state
+              additionalProperties: false
+            - type: "null"
+      required:
+        - recurrence
+        - pendingCount
+        - nextDue
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceList:
+      type: object
+      properties:
+        callerRole:
+          type: string
+          enum:
+            - owner
+            - member
+        items:
+          maxItems: 100
+          type: array
+          items:
+            type: object
+            properties:
+              recurrence:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  isActive:
+                    type: boolean
+                  mutationVersion:
+                    type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
+                  nextRevisionOrdinal:
+                    type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
+                  currentRevision:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      accountId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      recurrenceId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      ordinal:
+                        type: integer
+                        minimum: 1
+                        maximum: 9007199254740991
+                      config:
+                        type: object
+                        properties:
+                          title:
+                            type: string
+                            minLength: 1
+                            maxLength: 80
+                          type:
+                            type: string
+                            enum:
+                              - income
+                              - expense
+                          expectedAmountMinor:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          categoryId:
+                            type: string
+                            pattern: ^[a-f\d]{24}$
+                          source:
+                            type: string
+                            enum:
+                              - shared
+                              - private
+                          paidByMemberId:
+                            default: null
+                            anyOf:
+                              - type: string
+                                pattern: ^[a-f\d]{24}$
+                              - type: "null"
+                          startMonth:
+                            type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                          intervalMonths:
+                            type: integer
+                            minimum: 1
+                            maximum: 600
+                          dayOfMonth:
+                            default: null
+                            anyOf:
+                              - type: integer
+                                minimum: 1
+                                maximum: 31
+                              - type: "null"
+                          notes:
+                            default: null
+                            anyOf:
+                              - type: string
+                                maxLength: 1000
+                              - type: "null"
+                        required:
+                          - title
+                          - type
+                          - expectedAmountMinor
+                          - categoryId
+                          - source
+                          - startMonth
+                          - intervalMonths
+                        additionalProperties: false
+                      createdAt:
+                        type: string
+                        format: date-time
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                      actorUserId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      discardedAt:
+                        anyOf:
+                          - type: string
+                            format: date-time
+                            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                          - type: "null"
+                    required:
+                      - id
+                      - accountId
+                      - recurrenceId
+                      - ordinal
+                      - config
+                      - createdAt
+                      - actorUserId
+                      - discardedAt
+                    additionalProperties: false
+                  createdAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                  updatedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                required:
+                  - id
+                  - accountId
+                  - isActive
+                  - mutationVersion
+                  - nextRevisionOrdinal
+                  - currentRevision
+                  - createdAt
+                  - updatedAt
+                additionalProperties: false
+              pendingCount:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              nextDue:
+                anyOf:
+                  - type: object
+                    properties:
+                      occurrenceKey:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                      dayOfMonth:
+                        anyOf:
+                          - type: integer
+                            minimum: 1
+                            maximum: 31
+                          - type: "null"
+                      expectedAmountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      state:
+                        type: string
+                        enum:
+                          - planned
+                          - skipped
+                    required:
+                      - occurrenceKey
+                      - dayOfMonth
+                      - expectedAmountMinor
+                      - state
+                    additionalProperties: false
+                  - type: "null"
+            required:
+              - recurrence
+              - pendingCount
+              - nextDue
+            additionalProperties: false
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - callerRole
+        - items
+        - nextCursor
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDetail:
+      type: object
+      properties:
+        recurrence:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            isActive:
+              type: boolean
+            mutationVersion:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            nextRevisionOrdinal:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            currentRevision:
+              type: object
+              properties:
+                id:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                accountId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                recurrenceId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                ordinal:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                config:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 80
+                    type:
+                      type: string
+                      enum:
+                        - income
+                        - expense
+                    expectedAmountMinor:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    categoryId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    source:
+                      type: string
+                      enum:
+                        - shared
+                        - private
+                    paidByMemberId:
+                      default: null
+                      anyOf:
+                        - type: string
+                          pattern: ^[a-f\d]{24}$
+                        - type: "null"
+                    startMonth:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    intervalMonths:
+                      type: integer
+                      minimum: 1
+                      maximum: 600
+                    dayOfMonth:
+                      default: null
+                      anyOf:
+                        - type: integer
+                          minimum: 1
+                          maximum: 31
+                        - type: "null"
+                    notes:
+                      default: null
+                      anyOf:
+                        - type: string
+                          maxLength: 1000
+                        - type: "null"
+                  required:
+                    - title
+                    - type
+                    - expectedAmountMinor
+                    - categoryId
+                    - source
+                    - startMonth
+                    - intervalMonths
+                  additionalProperties: false
+                createdAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                actorUserId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                discardedAt:
+                  anyOf:
+                    - type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                    - type: "null"
+              required:
+                - id
+                - accountId
+                - recurrenceId
+                - ordinal
+                - config
+                - createdAt
+                - actorUserId
+                - discardedAt
+              additionalProperties: false
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+            updatedAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+          required:
+            - id
+            - accountId
+            - isActive
+            - mutationVersion
+            - nextRevisionOrdinal
+            - currentRevision
+            - createdAt
+            - updatedAt
+          additionalProperties: false
+        callerRole:
+          type: string
+          enum:
+            - owner
+            - member
+        pendingCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        nextDue:
+          anyOf:
+            - type: object
+              properties:
+                occurrenceKey:
+                  type: string
+                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                dayOfMonth:
+                  anyOf:
+                    - type: integer
+                      minimum: 1
+                      maximum: 31
+                    - type: "null"
+                expectedAmountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                state:
+                  type: string
+                  enum:
+                    - planned
+                    - skipped
+              required:
+                - occurrenceKey
+                - dayOfMonth
+                - expectedAmountMinor
+                - state
+              additionalProperties: false
+            - type: "null"
+        recent:
+          maxItems: 5
+          type: array
+          items:
+            anyOf:
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: generated
+                  parent:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      categoryId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      isFromSharedAccount:
+                        type: boolean
+                      paidByMemberId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      id:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      accountId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      status:
+                        type: string
+                        enum:
+                          - pending
+                          - booked
+                      type:
+                        type: string
+                        enum:
+                          - income
+                          - expense
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      bookDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                          - type: "null"
+                      month:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      provenance:
+                        anyOf:
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: manual
+                              generatedFrom:
+                                type: "null"
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: generated
+                              generatedFrom:
+                                type: object
+                                properties:
+                                  recurrenceId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                  occurrenceKey:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  sourceRevisionId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                required:
+                                  - recurrenceId
+                                  - occurrenceKey
+                                  - sourceRevisionId
+                                additionalProperties: false
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                    required:
+                      - title
+                      - categoryId
+                      - isFromSharedAccount
+                      - paidByMemberId
+                      - id
+                      - accountId
+                      - status
+                      - type
+                      - amountMinor
+                      - bookDate
+                      - month
+                      - provenance
+                    additionalProperties: false
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: manualLinked
+                  parent:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      categoryId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      isFromSharedAccount:
+                        type: boolean
+                      paidByMemberId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      id:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      accountId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      status:
+                        type: string
+                        enum:
+                          - pending
+                          - booked
+                      type:
+                        type: string
+                        enum:
+                          - income
+                          - expense
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      bookDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                          - type: "null"
+                      month:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      provenance:
+                        anyOf:
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: manual
+                              generatedFrom:
+                                type: "null"
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: generated
+                              generatedFrom:
+                                type: object
+                                properties:
+                                  recurrenceId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                  occurrenceKey:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  sourceRevisionId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                required:
+                                  - recurrenceId
+                                  - occurrenceKey
+                                  - sourceRevisionId
+                                additionalProperties: false
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                    required:
+                      - title
+                      - categoryId
+                      - isFromSharedAccount
+                      - paidByMemberId
+                      - id
+                      - accountId
+                      - status
+                      - type
+                      - amountMinor
+                      - bookDate
+                      - month
+                      - provenance
+                    additionalProperties: false
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: skipped
+                  parent:
+                    type: "null"
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: intentionallyReleased
+                  parent:
+                    type: "null"
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+        upcoming:
+          maxItems: 3
+          type: array
+          items:
+            type: object
+            properties:
+              occurrenceKey:
+                type: string
+                pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+              dayOfMonth:
+                anyOf:
+                  - type: integer
+                    minimum: 1
+                    maximum: 31
+                  - type: "null"
+              expectedAmountMinor:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              state:
+                type: string
+                enum:
+                  - planned
+                  - skipped
+            required:
+              - occurrenceKey
+              - dayOfMonth
+              - expectedAmountMinor
+              - state
+            additionalProperties: false
+      required:
+        - recurrence
+        - callerRole
+        - pendingCount
+        - nextDue
+        - recent
+        - upcoming
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceHistory:
+      type: object
+      properties:
+        items:
+          maxItems: 100
+          type: array
+          items:
+            anyOf:
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: generated
+                  parent:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      categoryId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      isFromSharedAccount:
+                        type: boolean
+                      paidByMemberId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      id:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      accountId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      status:
+                        type: string
+                        enum:
+                          - pending
+                          - booked
+                      type:
+                        type: string
+                        enum:
+                          - income
+                          - expense
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      bookDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                          - type: "null"
+                      month:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      provenance:
+                        anyOf:
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: manual
+                              generatedFrom:
+                                type: "null"
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: generated
+                              generatedFrom:
+                                type: object
+                                properties:
+                                  recurrenceId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                  occurrenceKey:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  sourceRevisionId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                required:
+                                  - recurrenceId
+                                  - occurrenceKey
+                                  - sourceRevisionId
+                                additionalProperties: false
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                    required:
+                      - title
+                      - categoryId
+                      - isFromSharedAccount
+                      - paidByMemberId
+                      - id
+                      - accountId
+                      - status
+                      - type
+                      - amountMinor
+                      - bookDate
+                      - month
+                      - provenance
+                    additionalProperties: false
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: manualLinked
+                  parent:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      categoryId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      isFromSharedAccount:
+                        type: boolean
+                      paidByMemberId:
+                        anyOf:
+                          - type: string
+                            pattern: ^[a-f\d]{24}$
+                          - type: "null"
+                      id:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      accountId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      status:
+                        type: string
+                        enum:
+                          - pending
+                          - booked
+                      type:
+                        type: string
+                        enum:
+                          - income
+                          - expense
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      bookDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                          - type: "null"
+                      month:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      provenance:
+                        anyOf:
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: manual
+                              generatedFrom:
+                                type: "null"
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                          - type: object
+                            properties:
+                              origin:
+                                type: string
+                                const: generated
+                              generatedFrom:
+                                type: object
+                                properties:
+                                  recurrenceId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                  occurrenceKey:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  sourceRevisionId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                required:
+                                  - recurrenceId
+                                  - occurrenceKey
+                                  - sourceRevisionId
+                                additionalProperties: false
+                              currentAssignment:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                      sourceRevisionId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                      - sourceRevisionId
+                                    additionalProperties: false
+                                  - type: "null"
+                            required:
+                              - origin
+                              - generatedFrom
+                              - currentAssignment
+                            additionalProperties: false
+                    required:
+                      - title
+                      - categoryId
+                      - isFromSharedAccount
+                      - paidByMemberId
+                      - id
+                      - accountId
+                      - status
+                      - type
+                      - amountMinor
+                      - bookDate
+                      - month
+                      - provenance
+                    additionalProperties: false
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: skipped
+                  parent:
+                    type: "null"
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+              - type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  accountId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  sourceRevisionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  resolution:
+                    type: string
+                    const: intentionallyReleased
+                  parent:
+                    type: "null"
+                required:
+                  - id
+                  - accountId
+                  - recurrenceId
+                  - occurrenceKey
+                  - sourceRevisionId
+                  - resolution
+                  - parent
+                additionalProperties: false
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceRevisions:
+      type: object
+      properties:
+        items:
+          maxItems: 100
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              accountId:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              recurrenceId:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              ordinal:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              config:
+                type: object
+                properties:
+                  title:
+                    type: string
+                    minLength: 1
+                    maxLength: 80
+                  type:
+                    type: string
+                    enum:
+                      - income
+                      - expense
+                  expectedAmountMinor:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  categoryId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  source:
+                    type: string
+                    enum:
+                      - shared
+                      - private
+                  paidByMemberId:
+                    default: null
+                    anyOf:
+                      - type: string
+                        pattern: ^[a-f\d]{24}$
+                      - type: "null"
+                  startMonth:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  intervalMonths:
+                    type: integer
+                    minimum: 1
+                    maximum: 600
+                  dayOfMonth:
+                    default: null
+                    anyOf:
+                      - type: integer
+                        minimum: 1
+                        maximum: 31
+                      - type: "null"
+                  notes:
+                    default: null
+                    anyOf:
+                      - type: string
+                        maxLength: 1000
+                      - type: "null"
+                required:
+                  - title
+                  - type
+                  - expectedAmountMinor
+                  - categoryId
+                  - source
+                  - startMonth
+                  - intervalMonths
+                additionalProperties: false
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+              actorUserId:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              discardedAt:
+                anyOf:
+                  - type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                  - type: "null"
+            required:
+              - id
+              - accountId
+              - recurrenceId
+              - ordinal
+              - config
+              - createdAt
+              - actorUserId
+              - discardedAt
+            additionalProperties: false
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceCandidates:
+      type: object
+      properties:
+        items:
+          maxItems: 100
+          type: array
+          items:
+            type: object
+            properties:
+              title:
+                type: string
+                minLength: 2
+                maxLength: 80
+              categoryId:
+                anyOf:
+                  - type: string
+                    pattern: ^[a-f\d]{24}$
+                  - type: "null"
+              isFromSharedAccount:
+                type: boolean
+              paidByMemberId:
+                anyOf:
+                  - type: string
+                    pattern: ^[a-f\d]{24}$
+                  - type: "null"
+              id:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              accountId:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              status:
+                type: string
+                enum:
+                  - pending
+                  - booked
+              type:
+                type: string
+                enum:
+                  - income
+                  - expense
+              amountMinor:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              bookDate:
+                anyOf:
+                  - type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                  - type: "null"
+              month:
+                type: string
+                pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+              provenance:
+                anyOf:
+                  - type: object
+                    properties:
+                      origin:
+                        type: string
+                        const: manual
+                      generatedFrom:
+                        type: "null"
+                      currentAssignment:
+                        anyOf:
+                          - type: object
+                            properties:
+                              recurrenceId:
+                                type: string
+                                pattern: ^[a-f\d]{24}$
+                              occurrenceKey:
+                                type: string
+                                pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                              sourceRevisionId:
+                                type: string
+                                pattern: ^[a-f\d]{24}$
+                            required:
+                              - recurrenceId
+                              - occurrenceKey
+                              - sourceRevisionId
+                            additionalProperties: false
+                          - type: "null"
+                    required:
+                      - origin
+                      - generatedFrom
+                      - currentAssignment
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      origin:
+                        type: string
+                        const: generated
+                      generatedFrom:
+                        type: object
+                        properties:
+                          recurrenceId:
+                            type: string
+                            pattern: ^[a-f\d]{24}$
+                          occurrenceKey:
+                            type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                          sourceRevisionId:
+                            type: string
+                            pattern: ^[a-f\d]{24}$
+                        required:
+                          - recurrenceId
+                          - occurrenceKey
+                          - sourceRevisionId
+                        additionalProperties: false
+                      currentAssignment:
+                        anyOf:
+                          - type: object
+                            properties:
+                              recurrenceId:
+                                type: string
+                                pattern: ^[a-f\d]{24}$
+                              occurrenceKey:
+                                type: string
+                                pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                              sourceRevisionId:
+                                type: string
+                                pattern: ^[a-f\d]{24}$
+                            required:
+                              - recurrenceId
+                              - occurrenceKey
+                              - sourceRevisionId
+                            additionalProperties: false
+                          - type: "null"
+                    required:
+                      - origin
+                      - generatedFrom
+                      - currentAssignment
+                    additionalProperties: false
+            required:
+              - title
+              - categoryId
+              - isFromSharedAccount
+              - paidByMemberId
+              - id
+              - accountId
+              - status
+              - type
+              - amountMinor
+              - bookDate
+              - month
+              - provenance
+            additionalProperties: false
+        nextCursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrencePageQuery:
+      type: object
+      properties:
+        cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+        limit:
+          default: 20
+          type: integer
+          minimum: 1
+          maximum: 100
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceHistoryQuery:
+      type: object
+      properties:
+        cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+        limit:
+          default: 20
+          type: integer
+          minimum: 1
+          maximum: 100
+        fromMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        toMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        status:
+          type: string
+          enum:
+            - pending
+            - booked
+            - skipped
+            - released
+        source:
+          type: string
+          enum:
+            - generated
+            - manualLinked
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceCandidatesQuery:
+      type: object
+      properties:
+        cursor:
+          anyOf:
+            - type: string
+              minLength: 1
+              maxLength: 512
+            - type: "null"
+        limit:
+          default: 20
+          type: integer
+          minimum: 1
+          maximum: 100
+        q:
+          type: string
+          minLength: 1
+          maxLength: 200
+        fromMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        toMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        status:
+          type: string
+          enum:
+            - pending
+            - booked
+        amountMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrencePreviewList:
+      type: object
+      properties:
+        items:
+          maxItems: 4
+          type: array
+          items:
+            type: object
+            properties:
+              occurrenceKey:
+                type: string
+                pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+              dayOfMonth:
+                anyOf:
+                  - type: integer
+                    minimum: 1
+                    maximum: 31
+                  - type: "null"
+              expectedAmountMinor:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              state:
+                type: string
+                enum:
+                  - planned
+                  - skipped
+            required:
+              - occurrenceKey
+              - dayOfMonth
+              - expectedAmountMinor
+              - state
+            additionalProperties: false
+      required:
+        - items
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceBook:
+      type: object
+      properties:
+        categoryId:
+          anyOf:
+            - type: string
+              pattern: ^[a-f\d]{24}$
+            - type: "null"
+        title:
+          type: string
+          minLength: 2
+          maxLength: 80
+        notes:
+          anyOf:
+            - type: string
+              maxLength: 1000
+            - type: "null"
+        type:
+          type: string
+          enum:
+            - income
+            - expense
+        amountMinor:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        month:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        bookDate:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+        status:
+          type: string
+          const: booked
+        isFromSharedAccount:
+          type: boolean
+        paidByMemberId:
+          anyOf:
+            - type: string
+              pattern: ^[a-f\d]{24}$
+            - type: "null"
+        useActualAmountForFuture:
+          default: false
+          type: boolean
+        expectedRecurrenceVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - amountMinor
+        - bookDate
+        - status
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceCreate:
+      type: object
+      properties:
+        config:
+          type: object
+          properties:
+            title:
+              type: string
+              minLength: 1
+              maxLength: 80
+            type:
+              type: string
+              enum:
+                - income
+                - expense
+            expectedAmountMinor:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            categoryId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            source:
+              type: string
+              enum:
+                - shared
+                - private
+            paidByMemberId:
+              default: null
+              anyOf:
+                - type: string
+                  pattern: ^[a-f\d]{24}$
+                - type: "null"
+            startMonth:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            intervalMonths:
+              type: integer
+              minimum: 1
+              maximum: 600
+            dayOfMonth:
+              default: null
+              anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 31
+                - type: "null"
+            notes:
+              default: null
+              anyOf:
+                - type: string
+                  maxLength: 1000
+                - type: "null"
+          required:
+            - title
+            - type
+            - expectedAmountMinor
+            - categoryId
+            - source
+            - startMonth
+            - intervalMonths
+          additionalProperties: false
+        currentChoice:
+          type: string
+          enum:
+            - create
+            - skip
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - config
+        - commandId
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceUpdate:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        config:
+          type: object
+          properties:
+            title:
+              type: string
+              minLength: 1
+              maxLength: 80
+            type:
+              type: string
+              enum:
+                - income
+                - expense
+            expectedAmountMinor:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            categoryId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            source:
+              type: string
+              enum:
+                - shared
+                - private
+            paidByMemberId:
+              anyOf:
+                - type: string
+                  pattern: ^[a-f\d]{24}$
+                - type: "null"
+            startMonth:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            intervalMonths:
+              type: integer
+              minimum: 1
+              maximum: 600
+            dayOfMonth:
+              anyOf:
+                - type: integer
+                  minimum: 1
+                  maximum: 31
+                - type: "null"
+            notes:
+              anyOf:
+                - type: string
+                  maxLength: 1000
+                - type: "null"
+          additionalProperties: false
+        currentChoice:
+          type: string
+          enum:
+            - create
+            - skip
+      required:
+        - expectedVersion
+        - commandId
+        - config
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceLifecycle:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        currentChoice:
+          type: string
+          enum:
+            - create
+            - skip
+      required:
+        - expectedVersion
+        - commandId
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDeactivate:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - expectedVersion
+        - commandId
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceSkip:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        confirmPendingRemoval:
+          type: boolean
+      required:
+        - expectedVersion
+        - commandId
+        - confirmPendingRemoval
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceUnskip:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        currentChoice:
+          type: string
+          enum:
+            - generate
+            - release
+      required:
+        - expectedVersion
+        - commandId
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceLink:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        transactionId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        confirmPendingRemoval:
+          type: boolean
+      required:
+        - expectedVersion
+        - commandId
+        - transactionId
+        - confirmPendingRemoval
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceReassign:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        target:
+          type: object
+          properties:
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            occurrenceKey:
+              type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+            expectedVersion:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+          required:
+            - recurrenceId
+            - occurrenceKey
+            - expectedVersion
+          additionalProperties: false
+        currentChoice:
+          type: string
+          enum:
+            - generate
+            - release
+        confirmPendingRemoval:
+          type: boolean
+      required:
+        - expectedVersion
+        - commandId
+        - target
+        - confirmPendingRemoval
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceUnlink:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        currentChoice:
+          type: string
+          enum:
+            - generate
+            - release
+      required:
+        - expectedVersion
+        - commandId
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDelete:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        confirm:
+          type: boolean
+          const: true
+      required:
+        - expectedVersion
+        - confirm
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDiscard:
+      type: object
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        confirmPendingRemoval:
+          type: boolean
+        currentChoice:
+          type: string
+          enum:
+            - create
+            - skip
+      required:
+        - expectedVersion
+        - commandId
+        - confirmPendingRemoval
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceEnsure:
+      type: object
+      properties: {}
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceMutationResult:
+      type: object
+      properties:
+        recurrence:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            accountId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            isActive:
+              type: boolean
+            mutationVersion:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            nextRevisionOrdinal:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            currentRevision:
+              type: object
+              properties:
+                id:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                accountId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                recurrenceId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                ordinal:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                config:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                      minLength: 1
+                      maxLength: 80
+                    type:
+                      type: string
+                      enum:
+                        - income
+                        - expense
+                    expectedAmountMinor:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    categoryId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    source:
+                      type: string
+                      enum:
+                        - shared
+                        - private
+                    paidByMemberId:
+                      default: null
+                      anyOf:
+                        - type: string
+                          pattern: ^[a-f\d]{24}$
+                        - type: "null"
+                    startMonth:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    intervalMonths:
+                      type: integer
+                      minimum: 1
+                      maximum: 600
+                    dayOfMonth:
+                      default: null
+                      anyOf:
+                        - type: integer
+                          minimum: 1
+                          maximum: 31
+                        - type: "null"
+                    notes:
+                      default: null
+                      anyOf:
+                        - type: string
+                          maxLength: 1000
+                        - type: "null"
+                  required:
+                    - title
+                    - type
+                    - expectedAmountMinor
+                    - categoryId
+                    - source
+                    - startMonth
+                    - intervalMonths
+                  additionalProperties: false
+                createdAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                actorUserId:
+                  type: string
+                  pattern: ^[a-f\d]{24}$
+                discardedAt:
+                  anyOf:
+                    - type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                    - type: "null"
+              required:
+                - id
+                - accountId
+                - recurrenceId
+                - ordinal
+                - config
+                - createdAt
+                - actorUserId
+                - discardedAt
+              additionalProperties: false
+            createdAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+            updatedAt:
+              type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+          required:
+            - id
+            - accountId
+            - isActive
+            - mutationVersion
+            - nextRevisionOrdinal
+            - currentRevision
+            - createdAt
+            - updatedAt
+          additionalProperties: false
+        occurrence:
+          anyOf:
+            - anyOf:
+                - type: object
+                  properties:
+                    id:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    accountId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    resolution:
+                      type: string
+                      const: generated
+                    parent:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          minLength: 2
+                          maxLength: 80
+                        categoryId:
+                          anyOf:
+                            - type: string
+                              pattern: ^[a-f\d]{24}$
+                            - type: "null"
+                        isFromSharedAccount:
+                          type: boolean
+                        paidByMemberId:
+                          anyOf:
+                            - type: string
+                              pattern: ^[a-f\d]{24}$
+                            - type: "null"
+                        id:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        accountId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        status:
+                          type: string
+                          enum:
+                            - pending
+                            - booked
+                        type:
+                          type: string
+                          enum:
+                            - income
+                            - expense
+                        amountMinor:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        bookDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                            - type: "null"
+                        month:
+                          type: string
+                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                        provenance:
+                          anyOf:
+                            - type: object
+                              properties:
+                                origin:
+                                  type: string
+                                  const: manual
+                                generatedFrom:
+                                  type: "null"
+                                currentAssignment:
+                                  anyOf:
+                                    - type: object
+                                      properties:
+                                        recurrenceId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                        occurrenceKey:
+                                          type: string
+                                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                        sourceRevisionId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                      required:
+                                        - recurrenceId
+                                        - occurrenceKey
+                                        - sourceRevisionId
+                                      additionalProperties: false
+                                    - type: "null"
+                              required:
+                                - origin
+                                - generatedFrom
+                                - currentAssignment
+                              additionalProperties: false
+                            - type: object
+                              properties:
+                                origin:
+                                  type: string
+                                  const: generated
+                                generatedFrom:
+                                  type: object
+                                  properties:
+                                    recurrenceId:
+                                      type: string
+                                      pattern: ^[a-f\d]{24}$
+                                    occurrenceKey:
+                                      type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                    sourceRevisionId:
+                                      type: string
+                                      pattern: ^[a-f\d]{24}$
+                                  required:
+                                    - recurrenceId
+                                    - occurrenceKey
+                                    - sourceRevisionId
+                                  additionalProperties: false
+                                currentAssignment:
+                                  anyOf:
+                                    - type: object
+                                      properties:
+                                        recurrenceId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                        occurrenceKey:
+                                          type: string
+                                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                        sourceRevisionId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                      required:
+                                        - recurrenceId
+                                        - occurrenceKey
+                                        - sourceRevisionId
+                                      additionalProperties: false
+                                    - type: "null"
+                              required:
+                                - origin
+                                - generatedFrom
+                                - currentAssignment
+                              additionalProperties: false
+                      required:
+                        - title
+                        - categoryId
+                        - isFromSharedAccount
+                        - paidByMemberId
+                        - id
+                        - accountId
+                        - status
+                        - type
+                        - amountMinor
+                        - bookDate
+                        - month
+                        - provenance
+                      additionalProperties: false
+                  required:
+                    - id
+                    - accountId
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                    - resolution
+                    - parent
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    id:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    accountId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    resolution:
+                      type: string
+                      const: manualLinked
+                    parent:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                          minLength: 2
+                          maxLength: 80
+                        categoryId:
+                          anyOf:
+                            - type: string
+                              pattern: ^[a-f\d]{24}$
+                            - type: "null"
+                        isFromSharedAccount:
+                          type: boolean
+                        paidByMemberId:
+                          anyOf:
+                            - type: string
+                              pattern: ^[a-f\d]{24}$
+                            - type: "null"
+                        id:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        accountId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        status:
+                          type: string
+                          enum:
+                            - pending
+                            - booked
+                        type:
+                          type: string
+                          enum:
+                            - income
+                            - expense
+                        amountMinor:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        bookDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                            - type: "null"
+                        month:
+                          type: string
+                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                        provenance:
+                          anyOf:
+                            - type: object
+                              properties:
+                                origin:
+                                  type: string
+                                  const: manual
+                                generatedFrom:
+                                  type: "null"
+                                currentAssignment:
+                                  anyOf:
+                                    - type: object
+                                      properties:
+                                        recurrenceId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                        occurrenceKey:
+                                          type: string
+                                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                        sourceRevisionId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                      required:
+                                        - recurrenceId
+                                        - occurrenceKey
+                                        - sourceRevisionId
+                                      additionalProperties: false
+                                    - type: "null"
+                              required:
+                                - origin
+                                - generatedFrom
+                                - currentAssignment
+                              additionalProperties: false
+                            - type: object
+                              properties:
+                                origin:
+                                  type: string
+                                  const: generated
+                                generatedFrom:
+                                  type: object
+                                  properties:
+                                    recurrenceId:
+                                      type: string
+                                      pattern: ^[a-f\d]{24}$
+                                    occurrenceKey:
+                                      type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                    sourceRevisionId:
+                                      type: string
+                                      pattern: ^[a-f\d]{24}$
+                                  required:
+                                    - recurrenceId
+                                    - occurrenceKey
+                                    - sourceRevisionId
+                                  additionalProperties: false
+                                currentAssignment:
+                                  anyOf:
+                                    - type: object
+                                      properties:
+                                        recurrenceId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                        occurrenceKey:
+                                          type: string
+                                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                        sourceRevisionId:
+                                          type: string
+                                          pattern: ^[a-f\d]{24}$
+                                      required:
+                                        - recurrenceId
+                                        - occurrenceKey
+                                        - sourceRevisionId
+                                      additionalProperties: false
+                                    - type: "null"
+                              required:
+                                - origin
+                                - generatedFrom
+                                - currentAssignment
+                              additionalProperties: false
+                      required:
+                        - title
+                        - categoryId
+                        - isFromSharedAccount
+                        - paidByMemberId
+                        - id
+                        - accountId
+                        - status
+                        - type
+                        - amountMinor
+                        - bookDate
+                        - month
+                        - provenance
+                      additionalProperties: false
+                  required:
+                    - id
+                    - accountId
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                    - resolution
+                    - parent
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    id:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    accountId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    resolution:
+                      type: string
+                      const: skipped
+                    parent:
+                      type: "null"
+                  required:
+                    - id
+                    - accountId
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                    - resolution
+                    - parent
+                  additionalProperties: false
+                - type: object
+                  properties:
+                    id:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    accountId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    recurrenceId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    occurrenceKey:
+                      type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                    sourceRevisionId:
+                      type: string
+                      pattern: ^[a-f\d]{24}$
+                    resolution:
+                      type: string
+                      const: intentionallyReleased
+                    parent:
+                      type: "null"
+                  required:
+                    - id
+                    - accountId
+                    - recurrenceId
+                    - occurrenceKey
+                    - sourceRevisionId
+                    - resolution
+                    - parent
+                  additionalProperties: false
+            - type: "null"
+        changed:
+          type: boolean
+      required:
+        - recurrence
+        - occurrence
+        - changed
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDeletePreview:
+      type: object
+      properties:
+        recurrenceId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        generatedPendingCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        editedPendingIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-f\d]{24}$
+        skipCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        bookedCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        manualLinkedCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        protectedReferenceCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        canDelete:
+          type: boolean
+      required:
+        - recurrenceId
+        - expectedVersion
+        - generatedPendingCount
+        - editedPendingIds
+        - skipCount
+        - bookedCount
+        - manualLinkedCount
+        - protectedReferenceCount
+        - canDelete
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDiscardPreview:
+      type: object
+      properties:
+        recurrenceId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        generatedPendingCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        editedPendingIds:
+          type: array
+          items:
+            type: string
+            pattern: ^[a-f\d]{24}$
+        skipCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        bookedCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        manualLinkedCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        protectedReferenceCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        discardedRevisionId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        previousRevisionId:
+          anyOf:
+            - type: string
+              pattern: ^[a-f\d]{24}$
+            - type: "null"
+        canDiscard:
+          type: boolean
+        requiresCurrentChoice:
+          type: boolean
+      required:
+        - recurrenceId
+        - expectedVersion
+        - generatedPendingCount
+        - editedPendingIds
+        - skipCount
+        - bookedCount
+        - manualLinkedCount
+        - protectedReferenceCount
+        - discardedRevisionId
+        - previousRevisionId
+        - canDiscard
+        - requiresCurrentChoice
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceEnsureResult:
+      type: object
+      properties:
+        accountId:
+          type: string
+          pattern: ^[a-f\d]{24}$
+        currentMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        outcomes:
+          type: array
+          items:
+            anyOf:
+              - type: object
+                properties:
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  result:
+                    type: string
+                    const: created
+                  transactionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                required:
+                  - recurrenceId
+                  - occurrenceKey
+                  - result
+                  - transactionId
+                additionalProperties: false
+              - type: object
+                properties:
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  result:
+                    type: string
+                    const: existing
+                  transactionId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                required:
+                  - recurrenceId
+                  - occurrenceKey
+                  - result
+                  - transactionId
+                additionalProperties: false
+              - type: object
+                properties:
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  result:
+                    type: string
+                    const: skipped
+                  transactionId:
+                    type: "null"
+                required:
+                  - recurrenceId
+                  - occurrenceKey
+                  - result
+                  - transactionId
+                additionalProperties: false
+              - type: object
+                properties:
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  result:
+                    type: string
+                    const: released
+                  transactionId:
+                    type: "null"
+                required:
+                  - recurrenceId
+                  - occurrenceKey
+                  - result
+                  - transactionId
+                additionalProperties: false
+              - type: object
+                properties:
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  result:
+                    type: string
+                    const: blocked
+                  transactionId:
+                    type: "null"
+                  code:
+                    type: string
+                    enum:
+                      - INVALID_REFERENCE
+                      - INVALID_STATE
+                      - VERSION_STALE
+                required:
+                  - recurrenceId
+                  - occurrenceKey
+                  - result
+                  - transactionId
+                  - code
+                additionalProperties: false
+              - type: object
+                properties:
+                  recurrenceId:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  occurrenceKey:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  result:
+                    type: string
+                    const: error
+                  transactionId:
+                    type: "null"
+                  code:
+                    type: string
+                    enum:
+                      - COMMIT_UNKNOWN
+                      - MAINTENANCE
+                required:
+                  - recurrenceId
+                  - occurrenceKey
+                  - result
+                  - transactionId
+                  - code
+                additionalProperties: false
+      required:
+        - accountId
+        - currentMonth
+        - outcomes
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceError:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+            - RECURRENCE_NOT_AVAILABLE
+            - UNAUTHENTICATED
+            - FORBIDDEN
+            - NOT_FOUND
+            - VERSION_STALE
+            - INVALID_REFERENCE
+            - INVALID_STATE
+            - CURRENT_CHOICE_REQUIRED
+            - FINANCIAL_REFERENCE_BLOCKS_DELETE
+            - REVISION_IN_USE
+            - COMMIT_UNKNOWN
+            - MAINTENANCE
+        message:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+        - code
+        - message
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceAccountZone:
+      type: object
+      properties:
+        effectiveZone:
+          type: string
+        pendingZone:
+          anyOf:
+            - type: string
+            - type: "null"
+        effectiveAtUTC:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+            - type: "null"
+        accountVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+      required:
+        - effectiveZone
+        - pendingZone
+        - effectiveAtUTC
+        - accountVersion
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceZoneUpdate:
+      type: object
+      properties:
+        timeZone:
+          type: string
+        expectedVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        commandId:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      required:
+        - timeZone
+        - expectedVersion
+        - commandId
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
   responses:
     ApiError:
       description: Existing validation, authentication or domain error;
@@ -2793,6 +7092,56 @@ components:
       scheme: bearer
       bearerFormat: JWT
 paths:
+  /api/accounts/{accountId}/recurrence-availability:
+    get:
+      operationId: get_api_accounts_accountId_recurrence_availability
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  implemented:
+                    type: boolean
+                    const: false
+                  enabled:
+                    type: boolean
+                    const: false
+                  autoEnsureEnabled:
+                    type: boolean
+                    const: false
+                required:
+                  - implemented
+                  - enabled
+                  - autoEnsureEnabled
+                additionalProperties: false
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+        "410":
+          $ref: "#/components/responses/ApiError"
+        "422":
+          $ref: "#/components/responses/ApiError"
+        "503":
+          $ref: "#/components/responses/ApiError"
   /api/accounts/summary:
     get:
       operationId: get_api_accounts_summary

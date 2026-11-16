@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { z } from 'zod';
+import { recurrenceMvpSchemas as schemas, recurrenceMvpOperations as operations, RecurrenceAvailabilitySchema } from '../dist/recurrence-mvp.js';
+import { endpoints } from '../dist/endpoints.js';
+import { mvpExamples as examples, config, ids, parent, provenance, occurrence, root } from './recurrence-mvp-examples.mjs';
+
+test('P03 every planned request/response schema has an independent JSON example and exports to OpenAPI', () => {
+    assert.deepEqual(Object.keys(examples).sort(), Object.keys(schemas).sort());
+    for (const [name, schema] of Object.entries(schemas)) {
+        assert.doesNotThrow(() => schema.parse(JSON.parse(JSON.stringify(examples[name]))), name);
+        assert.doesNotThrow(() => z.toJSONSchema(schema), name);
+    }
+});
+test('P03 config: shared/private/guest, safe cents, interval 1..600, optional day, explicit nulls', () => {
+    for (const intervalMonths of [1, 2, 3, 5, 6, 12, 600]) for (const dayOfMonth of [null, 1, 29, 30, 31]) assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, intervalMonths, dayOfMonth }).success, true);
+    for (const intervalMonths of [0, -1, 1.5, 601, '1', null, true, Infinity, NaN]) assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, intervalMonths }).success, false);
+    for (const amount of [-1, 0.1, '100', Infinity, Number.MAX_SAFE_INTEGER + 1]) assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, expectedAmountMinor: amount }).success, false);
+    assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, source: 'private', paidByMemberId: ids.member }).success, true);
+    assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, source: 'private', paidByMemberId: null }).success, false);
+    assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, paidByMemberId: ids.member }).success, false);
+    assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, dayOfMonth: 32 }).success, false);
+});
+test('P03 strict writes reject actor/account/provenance/clock/version spoofing at every command boundary', () => {
+    for (const operation of operations.filter((op) => op.request)) {
+        const schema = schemas[operation.request];
+        for (const key of ['accountId', 'actor', 'trigger', 'sourceRevisionId', 'occurrenceKey', 'origin', 'now', 'effectiveAtUTC'])
+            assert.equal(schema.safeParse({ ...examples[operation.request], [key]: null }).success, false, `${operation.request}.${key}`);
+    }
+    for (const value of [0, -1, 1.5, '1', Number.MAX_SAFE_INTEGER + 1]) assert.equal(schemas.RecurrenceUpdate.safeParse({ ...examples.RecurrenceUpdate, expectedVersion: value }).success, false);
+    assert.equal(schemas.RecurrenceUpdate.safeParse({ ...examples.RecurrenceUpdate, config: {} }).success, false);
+    assert.deepEqual(schemas.RecurrenceUpdate.parse(examples.RecurrenceUpdate).config, { expectedAmountMinor: 12500 }, 'partial patch must not inject defaults that clear a stored private payer/day/notes');
+    assert.equal(schemas.RecurrenceUnlink.safeParse({ ...examples.RecurrenceUnlink, currentChoice: 'automatic' }).success, false);
+    assert.equal(schemas.RecurrenceDelete.safeParse({ expectedVersion: 1, confirm: false }).success, false);
+});
+test('P03 BankDate is a carrier; late payment keeps October provenance and November financial month', () => {
+    const booked = { ...parent, status: 'booked', amountMinor: 123, bookDate: '2026-11-01T00:00:00.000Z', month: '2026-11-01T00:00:00.000Z' };
+    assert.equal(schemas.RecurrenceParent.parse(booked).provenance.generatedFrom.occurrenceKey, '2026-10');
+    assert.equal(schemas.RecurrenceParent.safeParse({ ...booked, month: '2026-10-01T00:00:00.000Z' }).success, false);
+    for (const bookDate of ['2026-11-01', '2026-11-01T23:00:00.000Z', '2026-02-30T00:00:00.000Z']) assert.equal(schemas.RecurrenceParent.safeParse({ ...booked, bookDate }).success, false);
+    assert.equal(schemas.RecurrenceParent.safeParse({ ...booked, month: 'invalid' }).success, false);
+    assert.equal(schemas.RecurrenceParent.safeParse({ ...parent, bookDate: booked.bookDate, month: booked.month }).success, true, 'pending with date remains compatible');
+});
+test('P03 sparse slots, immutable generator and active assignment remain distinct; discarded IDs cannot be current', () => {
+    for (const resolution of ['skipped', 'intentionallyReleased']) assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, resolution, parent: null }).success, true);
+    assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, parent: { ...parent, accountId: ids.user } }).success, false);
+    assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, resolution: 'skipped' }).success, false);
+    const changedLink = { ...provenance, currentAssignment: { ...provenance.currentAssignment, occurrenceKey: '2026-11' } };
+    assert.equal(schemas.RecurrenceProvenance.parse(changedLink).generatedFrom.occurrenceKey, '2026-10');
+    assert.equal(schemas.RecurrenceRoot.safeParse({ ...root, currentRevision: { ...root.currentRevision, discardedAt: '2026-11-01T12:00:00.000Z' } }).success, false);
+    assert.equal(schemas.RecurrenceRoot.safeParse({ ...root, nextRevisionOrdinal: 1 }).success, false);
+    assert.equal(schemas.RecurrenceDeletePreview.safeParse({ ...examples.RecurrenceDeletePreview, manualLinkedCount: 1 }).success, false, 'manual pending also blocks delete');
+});
+test('P03 IANA boundary projection is paired, and availability cannot claim implemented writers', () => {
+    assert.equal(schemas.RecurrenceAccountZone.safeParse({ ...examples.RecurrenceAccountZone, pendingZone: null }).success, false);
+    assert.equal(schemas.RecurrenceZoneUpdate.safeParse({ ...examples.RecurrenceZoneUpdate, timeZone: '+01:00' }).success, false);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, autoEnsureEnabled: false }).success, true);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, autoEnsureEnabled: true }).success, false);
+});
+test('P03 planned operations are unique, typed, correctly role-bound and absent from live endpoint registry', () => {
+    assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);
+    for (const op of operations) {
+        assert.equal(
+            endpoints.some((live) => live.method === op.method && live.path === op.path),
+            false
+        );
+        if (op.request) assert.ok(schemas[op.request]);
+        if (op.query) assert.ok(schemas[op.query]);
+        if (op.response) assert.ok(schemas[op.response]);
+        const ownerOnly = op.method === 'delete' || /delete-preview|discard/.test(op.path);
+        assert.equal(op.role, ownerOnly ? 'owner' : 'member');
+    }
+});
+
+test('P03 actual candidate fields, provenance truth, CURRENT outcomes and inactive list are enforced', () => {
+    const candidate = { ...parent, title: 'Andere Zahlung', categoryId: ids.occurrence, isFromSharedAccount: false, paidByMemberId: ids.member, amountMinor: 1799 };
+    assert.deepEqual(schemas.RecurrenceCandidates.parse({ items: [candidate], nextCursor: null }).items[0], candidate);
+    for (const patch of [{ title: '' }, { isFromSharedAccount: 'false' }, { categoryId: 'foreign' }, { paidByMemberId: 7 }]) assert.equal(schemas.RecurrenceParent.safeParse({ ...candidate, ...patch }).success, false);
+    const manual = { ...parent, provenance: { origin: 'manual', generatedFrom: null, currentAssignment: provenance.currentAssignment } };
+    assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, parent: manual }).success, false);
+    assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, resolution: 'manualLinked', parent: manual }).success, true);
+    const reassigned = { ...parent, provenance: { ...provenance, generatedFrom: { ...provenance.generatedFrom, occurrenceKey: '2026-09' } } };
+    assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, resolution: 'manualLinked', parent: reassigned }).success, true);
+    assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, parent: reassigned }).success, false);
+    const ensure = examples.RecurrenceEnsureResult;
+    assert.equal(schemas.RecurrenceEnsureResult.safeParse({ ...ensure, currentMonth: '2026-11' }).success, false);
+    assert.equal(schemas.RecurrenceEnsureResult.safeParse({ ...ensure, outcomes: [...ensure.outcomes, ...ensure.outcomes] }).success, false);
+    assert.equal(schemas.RecurrenceEnsureResult.safeParse({ ...ensure, outcomes: [{ ...ensure.outcomes[0], result: 'skipped' }] }).success, false);
+    assert.equal(schemas.RecurrenceListItem.safeParse({ ...examples.RecurrenceListItem, recurrence: { ...root, isActive: false } }).success, false);
+    assert.equal(schemas.RecurrenceBook.safeParse({ ...examples.RecurrenceBook, expectedRecurrenceVersion: undefined }).success, false);
+    assert.equal(schemas.RecurrenceBook.safeParse({ ...examples.RecurrenceBook, bookDate: '2026-11-01' }).success, false);
+});

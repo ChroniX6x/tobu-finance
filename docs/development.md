@@ -152,3 +152,8 @@ Der Umfang der Quellcode-/Formatprüfungen sowie offene Punkte stehen im [Phase-
 ## Strukturänderungen der Datenbank
 
 Transaktionale Migrationen bleiben der Standard. Index-, Validator-, Collection- und größere Datenumbauten verwenden den bestätigten strukturellen Modus mit geprüftem Backup und Wiederherstellungsjournal. Siehe [Agent-Anleitung](database/migration-authoring.md) und [Betrieb/Recovery](database/structural-migrations.md). `dev` migriert oder restauriert niemals automatisch. Lokale Archive liegen unter `backups/migrations/`; Docker-Daten bleiben im bisherigen persistenten Volume.
+# P03: Buchungsvorlagen bleiben deaktiviert
+
+Der autorisierte GET `/api/accounts/:accountId/recurrence-availability` meldet derzeit drei feste False-Werte (`implemented`, `enabled`, `autoEnsureEnabled`). Der neue accountgescopte Recurrence-Namespace ist serverseitig gesperrt. Es gibt keinen Env-Schalter zur Aktivierung; spätere Umsetzung und Abnahme bleiben erforderlich. Legacy-Routen behalten ihre P02-Berechtigungsregeln. [Verträge und Grenzen](architecture/recurrence-contract.md).
+
+Gezielte neue Proben nach `npm run build:api`: `node --test packages/contracts/tests/recurrence-mvp.test.mjs apps/api/tests/unit/recurrence-features.test.mjs` sowie `node --test apps/api/tests/integration/p03-contract-gate.test.mjs`. Letzterer braucht Docker und erzeugt/bereinigt ausschließlich einen eigenen temporären ReplicaSet mit Test-DB. Bei fehlender Infrastruktur abbrechen; keine Entwicklungsdatenbank als Ersatz verwenden. Es gibt keine P03-Datenmigration oder Datenrecovery.

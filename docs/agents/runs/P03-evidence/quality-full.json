@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "quality:full"
+  ],
+  "started": "2026-11-16T20:49:52.068Z",
+  "finished": "2026-11-16T21:24:36.896Z",
+  "code": 0,
+  "env": {
+    "TOBU_INTEGRATION_CONCURRENCY": "1"
+  },
+  "head": "257e7ad11245a537e6850eb9a1369635c784ace6",
+  "dirty": true
+}
