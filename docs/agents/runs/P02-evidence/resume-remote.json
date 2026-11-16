@@ -1,0 +1,29 @@
+{
+  "checkedAt": "2026-11-15",
+  "head": "052fd94cd5519dbc4ae48f89318635a4a34ab9e2",
+  "ci": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "workflow_runs": []
+    },
+    "isError": false
+  },
+  "openUserPrs": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Action completed."
+      }
+    ],
+    "structuredContent": {
+      "pull_requests": []
+    },
+    "isError": false
+  },
+  "scope": "Read-only connected GitHub checks. No PR-triggered runs for HEAD; no open user PRs. No CI PASS claimed for local dirty changes."
+}

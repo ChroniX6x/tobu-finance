@@ -1,0 +1,87 @@
+{
+  "recordedAt": "2026-11-16T01:39:58.543Z",
+  "head": "052fd94cd5519dbc4ae48f89318635a4a34ab9e2",
+  "branch": "feature/recurrences",
+  "dirty": true,
+  "sourceFiles": 812,
+  "sourceHashChanges": 0,
+  "currentSourceHashesRechecked": true,
+  "officialQualitySha256": "e6bae123e76796e3816564efbe1c81181ac7313c797ead5a9a1a7b7c761120ad",
+  "officialChecks": [
+    {
+      "command": "npm run check:workspace",
+      "status": "passed"
+    },
+    {
+      "command": "npm run format:check",
+      "status": "passed"
+    },
+    {
+      "command": "npm run lint",
+      "status": "passed"
+    },
+    {
+      "command": "npm run typecheck",
+      "status": "passed"
+    },
+    {
+      "command": "npm run check:contracts",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:contracts",
+      "status": "passed"
+    },
+    {
+      "command": "npm run build",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:tooling",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:api",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:web",
+      "status": "passed"
+    },
+    {
+      "command": "npm run e2e",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:replica",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:integration",
+      "status": "passed"
+    },
+    {
+      "command": "npm run e2e:real",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:lifecycle",
+      "status": "passed"
+    },
+    {
+      "command": "npm run package:artifact",
+      "status": "passed"
+    },
+    {
+      "command": "npm run test:artifact",
+      "status": "passed"
+    }
+  ],
+  "started": "2026-11-16T01:01:29.996Z",
+  "finished": "2026-11-16T01:34:51.546Z",
+  "historicalUserQualityPreserved": true,
+  "currentStatus": "M apps/api/tests/integration/actor-context.test.mjs\n M apps/api/tests/integration/month-intervals.test.mjs\n M apps/api/tests/integration/recurrence-activity-migration.test.mjs\n M apps/web/src/app/accounts/account-management/master-data/account-master-section.component.ts\n M apps/web/src/app/accounts/account-management/master-data/category-editor-sidebar.component.ts\n M apps/web/src/app/accounts/account-management/master-data/member-editor-sidebar.component.ts\n M apps/web/tests/e2e/master-data-access.real.spec.ts\n M docs/agents/date-event-followups.md\n M docs/agents/runs/P02.md\n M docs/architecture/activity-rollout.md\n M docs/architecture/contracts.md\n M docs/migration/open-issues.md\n?? docs/agents/runs/P02-evidence/.gitignore\n?? docs/agents/runs/P02-evidence/format-resume.mjs\n?? docs/agents/runs/P02-evidence/independent-final-review.md\n?? docs/agents/runs/P02-evidence/master-data-category-before.png\n?? docs/agents/runs/P02-evidence/master-data-member-mobile.png\n?? docs/agents/runs/P02-evidence/master-data-member.png\n?? docs/agents/runs/P02-evidence/master-data-owner-mobile.png\n?? docs/agents/runs/P02-evidence/master-data-owner.png\n?? docs/agents/runs/P02-evidence/quality-resume-interrupted.json\n?? docs/agents/runs/P02-evidence/quality-resume-interrupted.log\n?? docs/agents/runs/P02-evidence/quality-resume-mock-fail.json\n?? docs/agents/runs/P02-evidence/quality-resume-mock-fail.log\n?? docs/agents/runs/P02-evidence/quality-resume-visual-interrupted.log\n?? docs/agents/runs/P02-evidence/quality-resume.json\n?? docs/agents/runs/P02-evidence/quality-resume.log\n?? docs/agents/runs/P02-evidence/quality.json\n?? docs/agents/runs/P02-evidence/resume-browser-dom-fail.log\n?? docs/agents/runs/P02-evidence/resume-browser-fixture-fail.log\n?? docs/agents/runs/P02-evidence/resume-browser-motion-pass.log\n?? docs/agents/runs/P02-evidence/resume-browser-render-before.log\n?? docs/agents/runs/P02-evidence/resume-browser-ui-before.log\n?? docs/agents/runs/P02-evidence/resume-browser.log\n?? docs/agents/runs/P02-evidence/resume-browser.mjs\n?? docs/agents/runs/P02-evidence/resume-final-check.log\n?? docs/agents/runs/P02-evidence/resume-final-proof.json\n?? docs/agents/runs/P02-evidence/resume-format.log\n?? docs/agents/runs/P02-evidence/resume-full-gate.mjs\n?? docs/agents/runs/P02-evidence/resume-mock-target.log\n?? docs/agents/runs/P02-evidence/resume-onboarding.json\n?? docs/agents/runs/P02-evidence/resume-onboarding.mjs\n?? docs/agents/runs/P02-evidence/resume-proof.mjs\n?? docs/agents/runs/P02-evidence/resume-quality-before.json\n?? docs/agents/runs/P02-evidence/resume-remote.json\n?? docs/agents/runs/P02-evidence/resume-source-end.json\n?? docs/agents/runs/P02-evidence/resume-source-interrupted-start.json\n?? docs/agents/runs/P02-evidence/resume-source-mock-end.json\n?? docs/agents/runs/P02-evidence/resume-source-mock-start.json\n?? docs/agents/runs/P02-evidence/resume-source-start.json\n?? docs/agents/runs/P02-evidence/resume-source-visual-start.json\n?? docs/agents/runs/P02-evidence/resume-target-backup-config-fail.log\n?? docs/agents/runs/P02-evidence/resume-target-host.log\n?? docs/agents/runs/P02-evidence/resume-target.log\n?? docs/agents/runs/P02-evidence/resume-target.mjs\n?? docs/agents/runs/P02-evidence/resume-test-containers.log\n?? docs/agents/runs/P02-evidence/resume-ui-runtime-before.json\n?? docs/agents/runs/P02-evidence/source-snapshot.mjs",
+  "cumulativeP02Paths": "apps/api/docs/openapi.yaml\napps/api/src/database/migration-catalog.ts\napps/api/src/database/migrations/20261114221747317-member-user-lookup-index.ts\napps/api/src/middleware/validate.ts\napps/api/src/models/Member.ts\napps/api/src/routes/contribution-rules.ts\napps/api/src/routes/master-data.ts\napps/api/src/routes/recurrences.ts\napps/api/src/routes/transactions.ts\napps/api/tests/fixtures/activity-stack.mjs\napps/api/tests/fixtures/p02-historical-server.mjs\napps/api/tests/fixtures/p02-race-server.mjs\napps/api/tests/fixtures/recurrence-migration-child.mjs\napps/api/tests/integration/account-access.test.mjs\napps/api/tests/integration/actor-context.test.mjs\napps/api/tests/integration/database.test.mjs\napps/api/tests/integration/member-user-index.test.mjs\napps/api/tests/integration/month-intervals.test.mjs\napps/api/tests/integration/p02-historical-regression.test.mjs\napps/api/tests/integration/p02-member-races.test.mjs\napps/api/tests/integration/p02.test.mjs\napps/api/tests/integration/recurrence-activity-migration.test.mjs\napps/api/tests/unit/baseline.test.mjs\napps/web/src/app/accounts/account-management/master-data/account-master-section.component.ts\napps/web/src/app/accounts/account-management/master-data/category-editor-sidebar.component.ts\napps/web/src/app/accounts/account-management/master-data/master-data-page.component.ts\napps/web/src/app/accounts/account-management/master-data/member-editor-sidebar.component.ts\napps/web/src/app/accounts/account-management/master-data/member-master-section.component.ts\napps/web/src/app/accounts/account-management/master-data/state/master-data-page.state.spec.ts\napps/web/src/app/accounts/account-management/master-data/state/master-data-page.state.ts\napps/web/src/app/accounts/account-management/planning/contribution-rule-editor-sidebar.component.ts\napps/web/tests/e2e/master-data-access.real.spec.ts\napps/web/tests/e2e/master-data-access.spec.ts\npackages/contracts/src/contribution-rules.ts\npackages/contracts/src/master-data.ts\npackages/contracts/src/transactions.ts\npackages/contracts/tests/calendar.test.mjs\npackages/contracts/tests/p02.test.mjs\nscripts/check-workspace.mjs\nscripts/test-artifact.mjs",
+  "continuationPaths": "apps/api/tests/integration/actor-context.test.mjs\napps/api/tests/integration/month-intervals.test.mjs\napps/api/tests/integration/recurrence-activity-migration.test.mjs\napps/web/src/app/accounts/account-management/master-data/account-master-section.component.ts\napps/web/src/app/accounts/account-management/master-data/category-editor-sidebar.component.ts\napps/web/src/app/accounts/account-management/master-data/member-editor-sidebar.component.ts\napps/web/tests/e2e/master-data-access.real.spec.ts\ndocs/agents/date-event-followups.md\ndocs/agents/runs/P02.md\ndocs/architecture/activity-rollout.md\ndocs/architecture/contracts.md\ndocs/migration/open-issues.md",
+  "scope": "Local dirty-tree P02 acceptance only. No commit, remote CI, merge, production migration, deployment or P03 approval."
+}

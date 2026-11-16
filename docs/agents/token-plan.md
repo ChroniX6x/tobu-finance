@@ -2,6 +2,8 @@
 
 Stand: 03.11.2026. Arbeitsplan für den Nutzer; keine Feature-Implementierung und kein Schritt-GO. Die externen Dokumente wurden für diese Planung gezielt ausgewertet, nicht vollständig fachlich auditiert. Umsetzungsstatus muss am jeweiligen Code-SHA geprüft werden.
 
+**Aktuelle allgemeine Arbeitsregeln16.11.2026:** Jeder Agent berücksichtigt bei jedem Auftrag automatisch die [P02-Retrospektive](runs/P02-retrospektive.md) und den allgemeinen Einstieg in `AGENTS.md`: kurze Vorabpläne nur für echte Implementierungen/Fixes (keine reinen Dokumentationsaufträge), Prozessabstimmung vor weiteren kostspieligen Schleifen sowie die dort festgehaltenen Verbesserungen für gezielte Lektüre, Tests und Nachweise. Einmal je Agentenkontext lesen und danach geprüften Kontext wiederverwenden. [Vorabplanregel und Vorlage](leitfaden-vorlagen.md#21-kurzer-vorabplan-für-implementierungen-und-fixes).
+
 ## Aktueller Übergabestand: E09 abgeschlossen (13.11.2026)
 
 **Verbindliche Folgepflichten:** [Date-/Event-Restpunktliste mit Fälligkeiten und Abschlusskriterien](date-event-followups.md). Bereits behobene H08-Teilbefunde sind dort von den noch offenen P02-/P04-/Domain-/Betriebspflichten getrennt. Ältere Schrittangaben unten sind historische Berichtsstände.

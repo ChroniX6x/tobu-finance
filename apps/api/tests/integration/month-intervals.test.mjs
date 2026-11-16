@@ -167,7 +167,7 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
             assert.equal((await utc.call('PATCH', `${path}/${created.json._id}`, { toMonth: null })).json.toMonth, null, 'explicit null opens the range');
             for (const bad of ['2027-04-02T00:00:00.000Z', '2027-04-01T00:00:00Z', '2027-13', '2027-04-01T01:00:00.000+01:00']) {
                 const before = await stored(collection, created.json._id);
-                assert.equal((await utc.call('PATCH', `${path}/${created.json._id}`, { fromMonth: bad })).status, 400, bad);
+                assert.equal((await utc.call('PATCH', `${path}/${created.json._id}`, { fromMonth: bad })).status, path === '/api/contribution-rules' ? 422 : 400, bad);
                 assert.deepEqual(await stored(collection, created.json._id), before, 'rejected input writes nothing');
             }
         }

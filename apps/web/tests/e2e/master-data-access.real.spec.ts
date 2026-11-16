@@ -9,12 +9,68 @@ import {
 } from "./helpers/real-api";
 
 test.use({ storageState: { cookies: [], origins: [] } });
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  console.log(
+    "P02 DOM diagnostic",
+    JSON.stringify(
+      await page.evaluate(() => {
+        const describe = (element: Element) => ({
+          tag: element.tagName,
+          class: element.className,
+          style: element.getAttribute("style"),
+          display: getComputedStyle(element).display,
+          visibility: getComputedStyle(element).visibility,
+          rect: element.getBoundingClientRect().toJSON(),
+          parents: Array.from(
+            (function* () {
+              let parent = element.parentElement;
+              while (parent) {
+                yield parent;
+                parent = parent.parentElement;
+              }
+            })(),
+          )
+            .slice(0, 9)
+            .map((parent) => ({
+              tag: parent.tagName,
+              class: parent.className,
+              style: parent.getAttribute("style"),
+              visibility: getComputedStyle(parent).visibility,
+            })),
+        });
+        return {
+          pages: Array.from(
+            document.querySelectorAll("tbf-master-data-page"),
+          ).map(describe),
+          sections: Array.from(
+            document.querySelectorAll(
+              "tbf-category-master-section, tbf-account-master-section",
+            ),
+          ).map(describe),
+          panels: Array.from(
+            document.querySelectorAll("p-accordion-panel, p-motion"),
+          ).map(describe),
+        };
+      }),
+    ),
+  );
+});
 for (const role of ["owner", "member"] as const) {
   test(`P02 real master data ${role}: rendered actions, server policy and category create`, async ({
     page,
   }) => {
+    const angularErrors: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error" && /NG\d{4,5}/.test(message.text()))
+        angularErrors.push(message.text());
+    });
     const user = await registerRealUser(page, `P02 ${role}`);
-    const { account } = await createRealAccount(page, user, `P02 ${role}`);
+    const { account, owner } = await createRealAccount(
+      page,
+      user,
+      `P02 ${role}`,
+    );
     const uri = new URL(process.env["TEST_MONGODB_URI"]!);
     expect(["localhost", "127.0.0.1", "[::1]"]).toContain(uri.hostname);
     expect(uri.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
@@ -47,18 +103,19 @@ for (const role of ["owner", "member"] as const) {
           .updateOne(
             { _id: new ObjectId(account._id) },
             {
-              $set: { "members.0.role": "member" },
-              $push: {
-                members: {
-                  memberId: new ObjectId(ownerMember._id),
-                  role: "owner",
-                },
+              $set: {
+                members: [
+                  { memberId: new ObjectId(owner._id), role: "member" },
+                  { memberId: new ObjectId(ownerMember._id), role: "owner" },
+                ],
               },
             },
           );
       }
       const master = page.waitForResponse(
-        (response) => response.url().endsWith("/master-data") && response.ok(),
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/accounts/${account._id}/master-data` && response.ok(),
       );
       await page.goto(`/accounts/${account._id}/manage/master-data`);
       expect((await (await master).json()).account.callerRole).toBe(role);
@@ -84,7 +141,19 @@ for (const role of ["owner", "member"] as const) {
           .click();
         await expect(page.locator("#mem-name")).toBeVisible();
         await expect(page.getByRole("combobox")).toBeVisible();
-        await page.getByRole("button", { name: /Abbrechen$/ }).click();
+        await page.locator("#mem-name").fill("P02 guest member");
+        const memberAdded = page.waitForResponse(
+          (response) =>
+            new URL(response.url()).pathname ===
+              `/api/accounts/${account._id}/members` &&
+            response.request().method() === "POST" &&
+            response.status() !== 428,
+        );
+        await page.getByRole("button", { name: /Hinzufügen$/ }).click();
+        expect((await memberAdded).status()).toBe(200);
+        await expect(
+          page.getByText("P02 guest member", { exact: true }),
+        ).toBeVisible();
       } else {
         await expect(
           section.getByRole("button", { name: /Bearbeiten$/ }),
@@ -118,7 +187,11 @@ for (const role of ["owner", "member"] as const) {
         expect(denied.status()).toBe(403);
         expect(await snapshot()).toBe(before);
       }
-      await page.getByRole("button", { name: /Kategorie hinzufügen$/ }).click();
+      const createCategory = page.getByRole("button", {
+        name: /Kategorie hinzufügen$/,
+      });
+      await expect(createCategory).toHaveCount(1);
+      await createCategory.click();
       await page.locator("#cat-name").fill(`P02 ${role} category`);
       const category = page.waitForResponse(
         (response) =>
@@ -136,6 +209,36 @@ for (const role of ["owner", "member"] as const) {
         path: resolve(output, `master-data-${role}.png`),
         fullPage: true,
       });
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(section).toBeVisible();
+      await expect(
+        section.getByRole("button", { name: /Bearbeiten$/ }),
+      ).toHaveCount(role === "owner" ? 1 : 0);
+      const categoriesHeader = page
+        .locator("p-accordion-header")
+        .filter({ hasText: "Kategorien" });
+      await expect(categoriesHeader).toHaveAttribute("aria-expanded", "false");
+      await categoriesHeader.focus();
+      await categoriesHeader.press("Enter");
+      await expect(categoriesHeader).toHaveAttribute("aria-expanded", "true");
+      const categoryButton = page.getByRole("button", {
+        name: /Kategorie hinzufügen$/,
+      });
+      await categoryButton.focus();
+      await categoryButton.press("Enter");
+      await expect(page.locator("#cat-name")).toBeVisible();
+      await page.getByRole("button", { name: /Abbrechen$/ }).click();
+      await expect(page.locator(".p-drawer:visible")).toHaveCount(0);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        ),
+      ).toBe(true);
+      await page.screenshot({
+        path: resolve(output, `master-data-${role}-mobile.png`),
+        fullPage: true,
+      });
+      expect(angularErrors).toEqual([]);
     } finally {
       await client.close();
     }

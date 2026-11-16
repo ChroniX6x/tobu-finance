@@ -1,5 +1,16 @@
 # ToBu Finance: instructions for coding agents
 
+## Efficient task workflow – applies to every agent and task
+
+At the start of a task, apply the current user workflow and lessons in the [P02 retrospective](docs/agents/runs/P02-retrospektive.md). Read them once per agent context, reuse the verified context, and recheck only changed rules. The user does not need to repeat these preferences.
+
+- **Short plan only for implementation/fix tasks:** before code, test or configuration implementation/fixes, write and link `docs/agents/runs/<ID>-plan.md` (or a descriptive task name). Briefly state the solution, steps, exact files and reasons, checks and blockers. Reuse/update that plan on continuation. **Documentation-only tasks require no plan document.** Mixed implementation/documentation tasks include their documentation changes in the plan. See [the rule and template](docs/agents/leitfaden-vorlagen.md#21-kurzer-vorabplan-für-implementierungen-und-fixes).
+- **Small, targeted preparation:** inspect HEAD/dirty state, relevant existing work and the current run together. Read required sources in bounded outputs; reuse hashes/references instead of repeated full reads, truncated dumps or duplicate reports. Scale the work to the task.
+- **Finish the impact check before expensive verification:** trace changed contracts through consumers, fixtures, status expectations and historical migration targets. Distinguish product defects, outdated assertions, fixture errors and infrastructure failures. Reuse existing runners and check their prerequisites.
+- **Verify the actual behavior early:** for UI changes, exercise the real save flow and rendered result, relevant roles/account changes, mobile/keyboard behavior and images. Complete targeted regressions, changed types/format and required independent review before the final gate. Check that edits succeeded before starting dependent tests.
+- **Avoid repeated broad runs:** batch related fixes, keep one evidence location and report concise results/new findings. Do not rerun successful unchanged checks without a reason; mandatory quality, isolation and safety checks remain required. Do not invent token/time savings or create commits merely to obtain a clean SHA.
+- **Required process checkpoint:** before another costly loop when further loops are foreseeable, and at the latest after two unsuccessful fixes for the same cause or a second failed/interrupted full gate in the task, save evidence, explain the diagnosis and recommend a revised approach with an alternative. Ask the user for that process decision and wait; do not launch further expensive tests or implementation loops meanwhile. This is not another blanket GO request. Existing authorization, phase boundaries and commit restrictions remain in force.
+
 ## Token-conscious feature work
 
 For booking templates, Date/Month consolidation and AccountActivity, use [the execution guide](docs/agents/token-plan.md). Keep prompts and handovers small; read the current step and required references completely. The feature plan §61 requires one explicit GO per step and a separate A/Q report followed by STOP. Full initial onboarding, safety checks, required tests and independent reviews remain mandatory. This documentation is not an implementation GO.

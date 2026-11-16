@@ -7,6 +7,7 @@ import {
   signal,
 } from "@angular/core";
 import { Store, select } from "@ngxs/store";
+import { FormsModule } from "@angular/forms";
 import {
   form,
   FormField,
@@ -43,6 +44,7 @@ interface MemberFormModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DrawerModule,
+    FormsModule,
     ButtonModule,
     InputTextModule,
     SelectModule,
@@ -52,6 +54,7 @@ interface MemberFormModel {
   ],
   template: `
     <p-drawer
+      appendTo="body"
       [visible]="isOpen()"
       [header]="isCreate() ? 'Mitglied hinzufügen' : 'Mitglied bearbeiten'"
       position="right"

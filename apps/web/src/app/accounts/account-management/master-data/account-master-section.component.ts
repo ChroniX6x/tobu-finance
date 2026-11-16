@@ -8,6 +8,7 @@ import {
   signal,
 } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
+import { FormsModule } from "@angular/forms";
 import { Store, select } from "@ngxs/store";
 import {
   form,
@@ -47,6 +48,7 @@ interface AccountEditFormModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
+    FormsModule,
     FormField,
     ButtonModule,
     InputTextModule,

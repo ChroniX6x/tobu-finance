@@ -217,7 +217,7 @@ test('E07 additive event-validator migration, retained history, actual Tools res
         assert.deepEqual(await save(), original);
         assert.deepEqual(
             (await r.plan()).applied,
-            migrations.map((entry) => entry.id)
+            [...base, current].map((entry) => entry.id)
         );
     });
 });

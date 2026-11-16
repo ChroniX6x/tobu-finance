@@ -1,0 +1,16 @@
+{
+  "kind": "interruption metadata, NOT official quality runner report",
+  "head": "052fd94cd5519dbc4ae48f89318635a4a34ab9e2",
+  "dirty": true,
+  "started": "2026-11-15T20:27:23.480Z",
+  "stoppedBefore": "2026-11-15T20:39:18Z",
+  "completedGroups": 10,
+  "interruptedGroup": "e2e",
+  "remainingGroups": ["e2e completion", "test:replica", "test:integration", "e2e:real", "test:lifecycle", "package:artifact", "test:artifact"],
+  "reason": "Independent reviewer confirmed the newly added mobile browser probe must open the collapsed categories accordion. Controlled Ctrl+C before editing that source; no product change.",
+  "exit": 1,
+  "officialReport": "Runner was interrupted before finally output. test-results/quality.json remains historical 2026-11-14 FAIL; it is not a result of this attempt.",
+  "sourceStart": "resume-source-interrupted-start.json",
+  "log": "quality-resume-interrupted.log",
+  "status": "NOT-PASS"
+}

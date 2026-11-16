@@ -1,0 +1,26 @@
+[
+  {
+    "test": "master-data-access.real-P0-07e6b--policy-and-category-create-chromium-real-api",
+    "error": "ERROR RuntimeError: NG01352: If ngModel is used within a form tag, either the name attribute must be set or the form\n    control must be defined as 'standalone' in ngModelOptions.\n\n    Example 1: <input [(ngModel)]=\"person.firstName\" name=\"first\">\n    Example 2: <input [(ngModel)]=\"person.firstName\" [ngModelOptions]=\"{standalone: true}\">\n"
+  },
+  {
+    "test": "master-data-access.real-P0-07e6b--policy-and-category-create-chromium-real-api",
+    "error": "ERROR RuntimeError: NG01352: If ngModel is used within a form tag, either the name attribute must be set or the form\n    control must be defined as 'standalone' in ngModelOptions.\n\n    Example 1: <input [(ngModel)]=\"person.firstName\" name=\"first\">\n    Example 2: <input [(ngModel)]=\"person.firstName\" [ngModelOptions]=\"{standalone: true}\">\n"
+  },
+  {
+    "test": "master-data-access.real-P0-07e6b--policy-and-category-create-chromium-real-api",
+    "error": "ERROR RuntimeError: NG01352: If ngModel is used within a form tag, either the name attribute must be set or the form\n    control must be defined as 'standalone' in ngModelOptions.\n\n    Example 1: <input [(ngModel)]=\"person.firstName\" name=\"first\">\n    Example 2: <input [(ngModel)]=\"person.firstName\" [ngModelOptions]=\"{standalone: true}\">\n"
+  },
+  {
+    "test": "master-data-access.real-P0-6d416--policy-and-category-create-chromium-real-api",
+    "error": "ERROR RuntimeError: NG01352: If ngModel is used within a form tag, either the name attribute must be set or the form\n    control must be defined as 'standalone' in ngModelOptions.\n\n    Example 1: <input [(ngModel)]=\"person.firstName\" name=\"first\">\n    Example 2: <input [(ngModel)]=\"person.firstName\" [ngModelOptions]=\"{standalone: true}\">\n"
+  },
+  {
+    "test": "master-data-access.real-P0-6d416--policy-and-category-create-chromium-real-api",
+    "error": "ERROR RuntimeError: NG01352: If ngModel is used within a form tag, either the name attribute must be set or the form\n    control must be defined as 'standalone' in ngModelOptions.\n\n    Example 1: <input [(ngModel)]=\"person.firstName\" name=\"first\">\n    Example 2: <input [(ngModel)]=\"person.firstName\" [ngModelOptions]=\"{standalone: true}\">\n"
+  },
+  {
+    "test": "master-data-access.real-P0-6d416--policy-and-category-create-chromium-real-api",
+    "error": "ERROR RuntimeError: NG01352: If ngModel is used within a form tag, either the name attribute must be set or the form\n    control must be defined as 'standalone' in ngModelOptions.\n\n    Example 1: <input [(ngModel)]=\"person.firstName\" name=\"first\">\n    Example 2: <input [(ngModel)]=\"person.firstName\" [ngModelOptions]=\"{standalone: true}\">\n"
+  }
+]

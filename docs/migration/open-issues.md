@@ -1,5 +1,7 @@
 # Offene Punkte der Transformation
 
+**Aktueller Nachtrag16.11.2026 – P02 abgeschlossen:** [A-P02/Q-P02 PASS mit unabhängigem Schlussreview](../agents/runs/P02.md), lokaler dirty Arbeitsbaum auf052fd94,17/17Vollgate,204Integration/32Realbrowser. EX07/A17, API001, Stammdaten-UI001 und die fälligen F5/F7/F8-/Members-/Self-/Referenz-/Autoritätsentzugsnachweise sind im P02-Bestandsumfang geschlossen. Member.userId-Index ist additiv implementiert und isoliert Up/Down/Recovery-geprüft, nicht auf Nutzdaten angewendet. AUTH-001/002/004/005 gelten im vorhandenen Routenumfang als geprüft; individuelle Rechte/Einladungen, historische Bereinigung, zukünftige Domainrouten, CI/Dependencies und produktive Betriebsfreigaben bleiben separat. Ältere offene P02-Angaben unten sind historische Stände. Kein P03-/Deployment-GO.
+
 **Reviewnachtrag14.11.2026:** Refresh-/Proof-Koordination und Activity-Theme-Tokens korrigiert; [Änderungen und aktuelle Belege](../agents/runs/E09-review-fixes.md).29/29Angular- und5/5gezielte Mockbrowsertests PASS; zusätzlicher Real-API-Nachlauf wegen fehlendem Docker/Compose vor Teststart BLOCKED und vor entsprechender Integrations-/Releaseabnahme nachzuholen. Das frühere17/17E09-Gate gehört unverändert zu27c21d4, kein neuer Vollgate-PASS für diese Änderungen.
 
 **Verbindlicher Einstieg für Date/Month und Events:** [Restpunktliste mit Fälligkeit und Abschlusskriterium](../agents/date-event-followups.md). Abgenommene Implementierungsphasen bleiben abgeschlossen; die aufgeführten Folgepflichten müssen vor dem jeweils genannten Gate tatsächlich gelöst werden. Historische Absätze sind kein aktueller Defektkatalog.
@@ -90,11 +92,11 @@ Keine vollständige Schließung von F8/AUTH/P02: verbleibende Informationsorakel
 
 ## UI-001: Konto-Verwaltung für Nicht-Owner
 
-Status: **offen**. Die Stammdaten-Seite zeigt Nicht-Ownern weiter Konto-, Mitglieder- und Rollenaktionen; der Server antwortet seit E02 mit 403 `OWNER_REQUIRED` und die UI zeigt nur den Fehlertoast. Aktionen für Nicht-Owner ausblenden oder deaktivieren und die Rolle des Nutzers aus dem Konto lesen (kein Eingriff in E02).
+Status: **im P02-Stammdatenumfang geschlossen**. Serverabgeleitete Kontorolle, Load-/Account-ID-/Ownerguards, geschlossene Editorzustände und SameLeaf-Kontowechsel sind durch State-/Mock-/Realbrowserfälle geprüft. Ownerformulare speichern tatsächlich; Drawer-Masken und NG01352 sind eng korrigiert. Member-Accountmutation403/0Writes, Kategorieanlage weiterhin erlaubt; Desktop/390px/Keyboard und0Angular-NG-Fehler belegt. [Aktuelle Abnahme](../agents/runs/P02.md). Kein appweites Layout-/Screenreader-PASS.
 
 ## API-001: Beitragsregeln mit falsch geformter `distribution` antworten 500
 
-Status: **offen** (vor P02, F-7). Das Schema erlaubt `distribution: unknown`; ein passendes Schema aber unpassende Form (z. B. `{mode:'perMember', amounts:[…]}`) führt zu HTTP 500 `INTERNAL` statt 422. Betrifft `POST`/`PATCH /api/contribution-rules`. Kein Sicherheitsproblem, aber Robustheitslücke.
+Status: **in P02 geschlossen**. Gemeinsamer präziser Distributionvertrag für drei Modi, legale Null-Echos, Summe100/eindeutige Member und serverseitige Accountreferenzen; ungültige POST/PATCH-Formen exakt422 ohne Fach-/Eventwrites. Gespeicherte Legacy-Fachform wird beim Patch ebenfalls geprüft. [Aktuelle echte API-/Contractabnahme](../agents/runs/P02.md). Andere Ressourcen behalten ihre bestehenden400-Verträge.
 
 ## AUTH-006: Owner-Aktionen der Buchungsvorlagen
 

@@ -1,5 +1,7 @@
 # Gemeinsame HTTP-Verträge
 
+**P02:** Generische Transaction-POST/PATCH-Bodies sind strikt: `recurrenceId`, Occurrence-/Revisions-/Originfelder und andere unbekannte Felder ergeben400 vor Writes. Lesbare Legacy-Herkunft bleibt im Response; normale Edits erhalten ihre bestehende Zuordnung. Beitragsregel-POST/PATCH verwendet den gemeinsamen `ContributionDistributionSchema` für `perMember`, `customSplit` (eindeutige Member, Summe100) und `proRataIncome`; ungültige Bodyformen ergeben hier gezielt422, alle Memberreferenzen werden zusätzlich serverseitig accountgebunden geprüft. Stammdaten projizieren `account.callerRole` aus der tatsächlichen Kontoautorisierung für die UI. Die Legacy-Recurrence-Route setzt fehlendes `activeFrom` über Clock und kanonischen Kalenderhelper auf den UTC-Monatsanker; keine Bestandsumschreibung. [Abnahme und Grenzen](../agents/runs/P02.md).
+
 **E07:**44 Eventcodes einschließlich12 Recurrence-/Occurrence-Primitiven; keine neuen öffentlichen Schreib-DTOs oder Domainrouten. [Emitmatrix, enger Writer-/Scopeadapter und zweigeteilte Testgrenze](recurrence-activity-primitives.md).
 
 **E06 Read-Vertrag:** Account-Activity mit JWT/Member-ACL, Kontextcursor, Filtern und sicherer Legacy-/Subject-Projektion; identisch geschützte20er-Overview-Vorschau. [Vertrag und Fehler/Betriebsgrenzen](activity-read.md).

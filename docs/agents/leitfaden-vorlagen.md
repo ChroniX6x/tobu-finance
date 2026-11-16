@@ -35,12 +35,44 @@ C:\Users\hoffm\Documents\DevProjects\tobu-finance-agent-docs
 1. **Einmal je neuem Chat/Agentenkontext initialisieren:** `leitfaden-vorlagen.md`, Repo-`AGENTS.md` und relevante Projektregeln lesen. Den **gesamten aktuellen** Plan 01 mit seiner Norm-/Verweiskette gemäß 01 §61.2 einmal lesen (nicht in die Antwort kopieren). Die übrigen Originale und belegten Vorgänger-Runs gezielt erschließen. Branch, HEAD, Dirty-Zustand, offenes PR-/CI-/Migrationsrisiko und Quellenzugriff prüfen. Nur im tatsächlich genehmigten, geschützten Arbeitskontext arbeiten; nicht automatisch checkout/reset/stash.
 2. **Dann auf ausdrückliche Freigabe warten.** Standardmäßig sagt der Nutzer allein **`GO P00`**, danach `GO P01`, `GO D04`, `GO V08` usw. Die ID aktiviert den **vollständigen Originalschritt** inklusive Ergänzungen, Tests, A-/Q-Gates und seiner Abhängigkeiten; kein weiterer Langprompt ist erforderlich.
 3. **Vor jedem GO-Umsetzungsschritt einmal gebündelt prüfen:** letzten relevanten Run mit offenem Vorgängerstatus; tatsächliche H08-/Date- und E00–E09-/Event-Gates, Blocker, Belege/SHA und Auswirkungen des aktuellen Diffs. Wenn nachgewiesen unverändert, kurz referenzieren; **nicht** alle Vorgängertests wiederholen. Bei betroffenen Kalender-/Event-/Auth-Schnittstellen Belege gezielt neu validieren und erforderliche Regressionstests ausführen. Fehlendes H08-/E09-PASS oder inkompatible integrierte SHAs = Blocker, kein fingiertes PASS.
-4. **Nur den freigegebenen Schritt implementieren und abnehmen.** Relevante Originalabschnitte in 01 und bedarfsgerechte Abschnitte in 02–05 sowie betroffene Codedateien lesen. Keine weitere Phase, kein neuer Fachumfang, kein stilles Plattform-Fixing außerhalb des GO. Bei fachlichem STOP: dokumentieren und warten.
+4. **Nur den freigegebenen Schritt umsetzen und abnehmen.** Bei Implementierungs-/Fixaufgaben nach der erforderlichen Lektüre und vor der ersten Umsetzungsänderung den kurzen Plan nach §2.1 in `docs/agents/runs` ablegen und im Chat verlinken; bei reinen Dokumentationsaufträgen entfällt dieser Plan. Relevante Originalabschnitte in 01 und bedarfsgerechte Abschnitte in 02–05 sowie betroffene Codedateien lesen. Keine weitere Phase, kein neuer Fachumfang, kein stilles Plattform-Fixing außerhalb des GO. Bei fachlichem STOP: dokumentieren und warten.
 5. **Nach dem Schritt** echte A-/Q-Status separat bewerten, Tests/Fixtures/Exit-Codes/SHA und offene Findings in `docs/agents/runs` nach bestehendem Muster belegen; im Chat kurz berichten und **immer STOP**. Eine empfohlene Folge-ID ist niemals ein GO.
 
 **Wichtig:** Nur die Eingabeaufforderung wird verkürzt, nicht der Arbeitsumfang des fachlichen Plans. Falls der Chat seinen Kontext verliert, nicht blind nur `GO <ID>` senden: zuerst die Neuinitialisierung aus §6 verwenden.
 
+### 2.1 Kurzer Vorabplan für Implementierungen und Fixes
+
+**Präzisierter Nutzerwunsch16.11.2026:** Ein kurzer, verständlicher Vorabplan ist nur für echte Implementierungs-/Fixaufgaben Pflicht: neue Funktionen, Verhaltensänderungen oder technische Fehlerbehebungen an Code, Tests oder Konfiguration. **Reine Dokumentations-/Textaufträge benötigen kein Plandokument.** Bei gemischten Aufträgen auch die zugehörigen Dokumentationsänderungen in der Dateiliste aufführen. Zuerst lesend den tatsächlichen Stand und die relevanten Quellen prüfen, danach den Plan schreiben und verlinken, erst dann implementieren. Das Schreiben des Vorabplans selbst gehört zur Vorbereitung.
+
+**Ablage:** `docs/agents/runs/<ID>-plan.md`; ohne Schritt-ID einen kurzen beschreibenden Auftragsnamen verwenden. Der spätere Runbericht verlinkt diesen Plan. Keine zweite Fortschrittsdatenbank und keine Kopie des gesamten Fachplans anlegen. Eine Wiederaufnahme oder einzelne Korrekturschleife innerhalb derselben Aufgabe verwendet den vorhandenen Plan weiter, statt weitere Plandokumente zu erzeugen.
+
+**Inhalt:** Möglichst etwa150–300Wörter plus Dateitabelle; bei kleinen Aufgaben entsprechend kürzer. Ziel und vorgesehene Lösung in wenigen Sätzen, anschließend wenige konkrete Schritte. Alle voraussichtlich zu erstellenden, zu ändernden oder zu löschenden Dateien mit genauem Repositorypfad und jeweiligem Grund nennen – einschließlich betroffener Tests, Dokumentation und generierter Dateien. Unklare Ziele als solche kennzeichnen, keine erfundenen Dateipfade als geprüft ausgeben. Relevante Prüfungen und bekannte offene Entscheidungen kurz nennen.
+
+```markdown
+# <ID/Auftrag> – Vorabplan
+
+Ausgang: <Branch/SHA/Dirty und relevante Voraussetzung kurz>
+Ziel und Lösungsweg: <Problem, erwartetes Ergebnis und vorgesehene Lösung>
+
+## Schritte
+1. <Konkreter Arbeitsschritt>
+2. <Konkreter Arbeitsschritt>
+3. <Prüfung und Übergabe>
+
+## Geplante Dateien
+| Datei | Geplante Änderung | Warum erforderlich |
+| --- | --- | --- |
+| <genauer Repositorypfad> | <neu/ändern/löschen; konkrete Änderung> | <Bezug zum Problem> |
+
+Prüfungen: <gezielte Regressionen und vorgeschriebene Abschlussgates>
+Offen/Blocker: <konkret oder keine bekannt>
+```
+
+**Pflege und Freigabe:** Ändert sich der Lösungsweg oder wird eine weitere Datei notwendig, den Plan vor der betreffenden Änderung mit dem Grund ergänzen; wesentliche Abweichungen kurz im Chat nennen. Die Dateiliste ist eine begründete Planung, kein Verbot notwendiger Folgekorrekturen. Umfangserweiterungen und offene Fachentscheidungen bleiben an die bestehenden Freigabe-/STOP-Regeln gebunden. Bei vorhandenem GO innerhalb dessen Umfang nach dem Verlinken weiterarbeiten; keine zusätzliche pauschale Planfreigabe verlangen. Nachträglich erstellte Pläne niemals als ursprünglichen Vorabnachweis ausgeben.
+
 ## 3. Tokenoptimierung mit unveränderten Qualitätsanforderungen
+
+**Automatische Anwendung auf jeden Auftrag:** Jeder Agent berücksichtigt die [P02-Retrospektive und aktuellen Nutzerwünsche](runs/P02-retrospektive.md) ohne erneute Erinnerung. Die allgemeine Einstiegsregel steht in `AGENTS.md`; einmal je Agentenkontext lesen, danach geprüften Kontext wiederverwenden und Änderungen gezielt nachlesen. Beide Wünsche gelten zusammen: Vorabplan nur für Implementierungen/Fixes und bewusste Prozessabstimmung vor weiteren kostspieligen Schleifen. Sämtliche dort beschriebenen Verbesserungen bei Bestandsaufnahme, Wirkungsmatrix, Fixtures/Runnern, echter UI-Prüfung, Gatevorbereitung und knappen Nachweisen bleiben zu beachten. Auch Dokumentationsaufträge werden gezielt und tokensparend bearbeitet, ohne dafür einen Plan oder Anwendungstests zu erzeugen; erforderliche Dokumentprüfungen bleiben angemessen.
 
 ### 3.1 Kontext und Dokumente
 
@@ -65,6 +97,8 @@ C:\Users\hoffm\Documents\DevProjects\tobu-finance-agent-docs
 - Bilder sind **visuelle Beispiele**, kein vollständiger Funktionskatalog. Normativ: 05 §§0A–0F/§2 und jüngere Beschlüsse. Create/Edit = volle verbleibende Hauptinhaltsbreite, innen zweispaltig Desktop, mobil einspaltig. **Keine** Löschen-Aktion oder Aktivstatus-Schalter im Formular, keine aus Bildern erfundenen Icon-/Farb-Datenfelder. Fehlende Bilder = offenes visuelles Gate, kein stilles UI-PASS.
 
 ## 4. Reihenfolge und harte Grenzen
+
+**Prozesskontrollpunkt nach P02 (Nutzerwunsch16.11.2026):** Wenn weitere kostspielige Schleifen absehbar sind, spätestens nach zwei erfolglosen Korrekturschleifen zur selben Ursache oder einem zweiten fehlgeschlagenen/abgebrochenen Vollgate im Schritt, vor dem nächsten teuren Versuch bewusst pausieren. Stand und Belege sichern, Ursache/Versuche und einen empfohlenen verbesserten Ablauf kurz vorlegen, den Nutzer um die konkrete Prozessentscheidung bitten und die Antwort abwarten. Keine weiteren teuren Test-/Implementierungsschleifen bis dahin. Das ist keine erneute pauschale GO-Frage und keine Erlaubnis, Pflichtgates zu reduzieren. [P02-Retrospektive mit Ursachen und Ablauf](runs/P02-retrospektive.md).
 
 **Reguläre Reihenfolge (jeweils getrenntes GO):**
 
