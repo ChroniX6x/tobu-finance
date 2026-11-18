@@ -1,6 +1,10 @@
 import { Router } from 'express';
 import { Types, type ClientSession } from 'mongoose';
 import { createHash } from 'node:crypto';
+import Event from '../models/Event.js';
+import { ChangeAccountTimeZoneSchema, AccountTimeZoneSchema, AccountZoneActivityParamsSchema, DEFAULT_ACCOUNT_TIME_ZONE } from '@tobu/contracts/account-time-zone';
+import { accountCalendar, accountResponse, planAccountTimeZone, claimAccountCalendar } from '../services/account-time-zone.js';
+import { now as clockNow } from '../lib/clock.js';
 import Account from '../models/Account.js';
 import Category from '../models/Category.js';
 import Transaction from '../models/Transaction.js';
@@ -17,7 +21,7 @@ import { QueryAccounts, CreateAccount, UpdateAccount, QueryAccountExpanded, AddM
 import ContributionRule from '../models/ContributionRule.js';
 
 import { monthRangeFromISO } from '../lib/month.js';
-import { activityRoute, creationReply, changedPatch, lockMemberRevision, reject } from '../services/activity-route.js';
+import { activityRoute, creationReply, changedPatch, lockMemberRevision, reject, requireMutationProof } from '../services/activity-route.js';
 import { creationId } from '../services/creation-proof.js';
 import { lockActivityUser, type ActivityIntent } from '../services/activity-writer.js';
 import { callerAccountIds, requireAccountAccess } from '../auth/account-access.js';
@@ -33,7 +37,8 @@ r.get('/', validateQuery(QueryAccounts), async (req, res) => {
     const q: any = { _id: { $in: await callerAccountIds(req) } };
     if (memberId) q['members.memberId'] = new Types.ObjectId(memberId);
     const items = await Account.find(q).lean();
-    res.json(items);
+    const instant = clockNow();
+    res.json(items.map((item) => ({ ...item, calendar: accountCalendar(item, instant) })));
 });
 
 /** GET /api/accounts/:id -> single account by id */
@@ -43,7 +48,7 @@ r.get('/:id', async (req, res) => {
     if (!(await requireAccountAccess(req, res, id))) return;
     const acc = await Account.findById(id).lean();
     if (!acc) return res.sendStatus(404);
-    res.json(acc);
+    res.json({ ...acc, calendar: accountCalendar(acc, clockNow()) });
 });
 
 /** GET /api/accounts/:id/expanded?include=...&from=YYYY-MM&to=YYYY-MM&status=booked|pending */
@@ -143,7 +148,7 @@ r.get('/:id/expanded', validateQuery(QueryAccountExpanded), async (req, res) => 
     const results = await Promise.all(Object.values(tasks));
     const keys = Object.keys(tasks);
 
-    const expanded: any = { account: acc };
+    const expanded: any = { account: { ...acc, calendar: accountCalendar(acc, clockNow()) } };
     keys.forEach((k, i) => (expanded[k] = results[i]));
 
     res.json(expanded);
@@ -169,51 +174,61 @@ async function blockers(accountId: unknown, memberId: unknown, session: ClientSe
     if (await Recurrence.exists({ accountId, createdByMemberId: memberId }).session(session)) reject(409, 'MEMBER_REFERENCED');
 }
 
-r.post('/', validateBody(CreateAccount), async (req, res) => {
-    const b = CreateAccount.parse(req.body);
-    const id = creationId(req, res, 'account', b);
-    if (!id) return;
-    return activityRoute(
-        req,
-        res,
-        async (session, emit) => {
-            if (await Account.exists({ _id: id }).session(session)) {
-                const existingContext = await resolveAccountContext(req, id, session);
-                if (!existingContext) reject(404, 'NOT_FOUND');
-                await emit(existingContext, `account:create:${id}`, [{ code: 'account.created', subject: { kind: 'account', id: String(id) }, params: { currency: b.currency ?? 'EUR' } }], async () => {
-                    reject(409, 'CREATION_ID_CONFLICT');
+r.post(
+    '/',
+    (req, res, next) => {
+        if (req.body && Object.prototype.hasOwnProperty.call(req.body, 'timeZone') && !AccountTimeZoneSchema.safeParse(req.body.timeZone).success) return res.status(422).json({ error: 'INVALID_TIME_ZONE' });
+        next();
+    },
+    validateBody(CreateAccount),
+    async (req, res) => {
+        const b = CreateAccount.parse(req.body);
+        const id = creationId(req, res, 'account', b);
+        if (!id) return;
+        return activityRoute(
+            req,
+            res,
+            async (session, emit) => {
+                if (await Account.exists({ _id: id }).session(session)) {
+                    const existingContext = await resolveAccountContext(req, id, session);
+                    if (!existingContext) reject(404, 'NOT_FOUND');
+                    await emit(existingContext, `account:create:${id}`, [{ code: 'account.created', subject: { kind: 'account', id: String(id) }, params: { currency: b.currency ?? 'EUR' } }], async () => {
+                        reject(409, 'CREATION_ID_CONFLICT');
+                    });
+                    return creationReply(accountResponse(await Account.findById(id).session(session).lean(), clockNow()));
+                }
+                const requested = (b.members ?? []).map((m) => ({ ...m, memberId: m.memberId.toLowerCase() }));
+                if (new Set(requested.map((m) => m.memberId)).size !== requested.length) reject(422, 'DUPLICATE_MEMBER');
+                await assertAssignable(
+                    req,
+                    requested.map((m) => m.memberId),
+                    session
+                );
+                const linked = await Member.find({ userId: req.user!.sub }).session(session);
+                const requestedOwn = requested.filter((m) => linked.some((own) => String(own._id) === m.memberId));
+                if (requestedOwn.length > 1) reject(422, 'AMBIGUOUS_SELF_MEMBER');
+                const self = requestedOwn.length ? linked.find((m) => String(m._id) === requestedOwn[0]!.memberId) : linked.length === 1 ? linked[0] : undefined;
+                if (!self && linked.length > 1) reject(422, 'AMBIGUOUS_SELF_MEMBER');
+                const selfId = self?._id ?? new Types.ObjectId(createHash('sha256').update(`self-member:${req.user!.sub}`).digest('hex').slice(0, 24));
+                const creator = await User.findById(req.user!.sub, { name: 1, email: 1 }).session(session);
+                // Preserve the requested display order; identity, never position, determines the self-owner.
+                const members = requested.map((m) => ({ memberId: m.memberId, role: m.memberId === String(selfId) ? 'owner' : (m.role ?? 'member') }));
+                if (!members.some((m) => m.memberId === String(selfId))) members.push({ memberId: String(selfId), role: 'owner' });
+                const context = accountCreateContext(req, String(id), String(selfId));
+                await emit(context, `account:create:${id}`, [{ code: 'account.created', subject: { kind: 'account', id: String(id) }, params: { currency: b.currency ?? 'EUR' } }], async () => {
+                    if (!self) await Member.create([{ _id: selfId, userId: req.user!.sub, createdByUserId: req.user!.sub, name: creator?.name ?? creator?.email ?? null }], { session });
+                    for (const memberId of [...new Set(members.map((m) => m.memberId))].sort()) await lockMemberRevision(memberId, session);
+                    const { timeZone, ...body } = b;
+                    await Account.create([{ ...body, effectiveZone: timeZone ?? DEFAULT_ACCOUNT_TIME_ZONE, _id: id, members }], { session });
+                    return true;
                 });
-                return creationReply(await Account.findById(id).session(session));
-            }
-            const requested = (b.members ?? []).map((m) => ({ ...m, memberId: m.memberId.toLowerCase() }));
-            if (new Set(requested.map((m) => m.memberId)).size !== requested.length) reject(422, 'DUPLICATE_MEMBER');
-            await assertAssignable(
-                req,
-                requested.map((m) => m.memberId),
-                session
-            );
-            const linked = await Member.find({ userId: req.user!.sub }).session(session);
-            const requestedOwn = requested.filter((m) => linked.some((own) => String(own._id) === m.memberId));
-            if (requestedOwn.length > 1) reject(422, 'AMBIGUOUS_SELF_MEMBER');
-            const self = requestedOwn.length ? linked.find((m) => String(m._id) === requestedOwn[0]!.memberId) : linked.length === 1 ? linked[0] : undefined;
-            if (!self && linked.length > 1) reject(422, 'AMBIGUOUS_SELF_MEMBER');
-            const selfId = self?._id ?? new Types.ObjectId(createHash('sha256').update(`self-member:${req.user!.sub}`).digest('hex').slice(0, 24));
-            const creator = await User.findById(req.user!.sub, { name: 1, email: 1 }).session(session);
-            // Preserve the requested display order; identity, never position, determines the self-owner.
-            const members = requested.map((m) => ({ memberId: m.memberId, role: m.memberId === String(selfId) ? 'owner' : (m.role ?? 'member') }));
-            if (!members.some((m) => m.memberId === String(selfId))) members.push({ memberId: String(selfId), role: 'owner' });
-            const context = accountCreateContext(req, String(id), String(selfId));
-            await emit(context, `account:create:${id}`, [{ code: 'account.created', subject: { kind: 'account', id: String(id) }, params: { currency: b.currency ?? 'EUR' } }], async () => {
-                if (!self) await Member.create([{ _id: selfId, userId: req.user!.sub, createdByUserId: req.user!.sub, name: creator?.name ?? creator?.email ?? null }], { session });
-                for (const memberId of [...new Set(members.map((m) => m.memberId))].sort()) await lockMemberRevision(memberId, session);
-                await Account.create([{ ...b, _id: id, members }], { session });
-                return true;
-            });
-            return creationReply(await Account.findById(id).session(session));
-        },
-        async (readSession) => creationReply(await Account.findById(id).session(readSession))
-    );
-});
+                const created = await Account.findById(id).session(session);
+                return creationReply(created ? { ...created.toObject(), calendar: accountCalendar(created.toObject(), clockNow()) } : null);
+            },
+            async (readSession) => creationReply(accountResponse(await Account.findById(id).session(readSession).lean(), clockNow()))
+        );
+    }
+);
 
 /** Derive membership activity in deterministic member-id order; do not overload added for a role change. */
 function membershipIntents(before: { memberId: unknown; role: string }[], after: { memberId: unknown; role: string }[]): ActivityIntent[] {
@@ -274,7 +289,7 @@ async function changeAccount(req: Parameters<typeof resolveAccountContext>[0], r
         const patch = changedPatch(prev.toObject(), Object.fromEntries(Object.keys(settings).map((key) => [key, normalized[key]])));
         const intents = membershipIntents(before, next);
         if (Object.keys(patch).length) intents.unshift({ code: 'account.settings.updated', subject: { kind: 'account', id: String(prev._id) }, params: { changedFields: Object.keys(patch) as ('name' | 'currency' | 'settings')[] } });
-        if (!intents.length) return { status: 200, body: prev };
+        if (!intents.length) return { status: 200, body: accountResponse(prev.toObject(), clockNow()) };
         const version = Number(prev.get('__v') ?? 0);
         if (!Number.isSafeInteger(version) || version < 0 || version === Number.MAX_SAFE_INTEGER) reject(409, 'ACCOUNT_REVISION_INVALID');
         await emit(context, `account:change:${prev._id}:${prev.get('__v')}`, intents, async () => {
@@ -283,9 +298,74 @@ async function changeAccount(req: Parameters<typeof resolveAccountContext>[0], r
             await Account.updateOne({ _id: prev._id }, { $set: { ...patch, members: next, __v: version + 1 } }, { session });
             return true;
         });
-        return { status: 200, body: await Account.findById(prev._id).session(session) };
+        return { status: 200, body: accountResponse(await Account.findById(prev._id).session(session).lean(), clockNow()) };
     });
 }
+r.post('/:id/time-zone', async (req, res) => {
+    const permitted = await requireOwnerContext(req, res, req.params.id);
+    if (!permitted) return;
+    const parsed = ChangeAccountTimeZoneSchema.safeParse(req.body);
+    if (!parsed.success) return res.status(422).json({ error: 'INVALID_TIME_ZONE_REQUEST' });
+    const body = parsed.data;
+    const instant = clockNow();
+    const identity = `account:timezone:${permitted.account.accountId}:${permitted.actor.userId}:${body.expectedVersion}:${body.commandId}:${createHash('sha256').update(JSON.stringify(body)).digest('hex')}`;
+    const read = async (session: ClientSession) => {
+        const account = await Account.findById(permitted.account.accountId).session(session);
+        if (!account) reject(404, 'NOT_FOUND');
+        return { status: 200, body: accountCalendar(account.toObject(), instant) };
+    };
+    return activityRoute(
+        req,
+        res,
+        async (session, emit) => {
+            const context = await resolveAccountContext(req, permitted.account.accountId, session);
+            if (!context) reject(404, 'NOT_FOUND');
+            if (context.account.role !== 'owner') reject(403, 'OWNER_REQUIRED');
+            const prior = await Event.findOne({ accountId: context.account.accountId, commandId: createHash('sha256').update(identity).digest('hex'), code: 'account.timezone.changed' })
+                .session(session)
+                .lean();
+            if (prior) {
+                await emit(context, identity, [{ code: 'account.timezone.changed', subject: { kind: 'account', id: context.account.accountId }, params: AccountZoneActivityParamsSchema.parse(prior.params) }], async () => {
+                    reject(409, 'ACCOUNT_VERSION_STALE');
+                });
+                return read(session);
+            }
+            const account = await Account.findById(context.account.accountId).session(session);
+            if (!account) reject(404, 'NOT_FOUND');
+            const plan = planAccountTimeZone(account.toObject(), instant, body.timeZone);
+            if (plan.previous.zone.accountVersion !== body.expectedVersion) reject(409, 'ACCOUNT_VERSION_STALE');
+            if (!plan.changed) {
+                // A retained no-op proof must never authorize a later, newly computed write.
+                requireMutationProof(req, identity + ':no-op');
+                return read(session);
+            }
+            await emit(
+                context,
+                identity,
+                [
+                    {
+                        code: 'account.timezone.changed',
+                        subject: { kind: 'account', id: context.account.accountId },
+                        params: {
+                            previousEffectiveZone: plan.previous.zone.effectiveZone,
+                            previousPendingZone: plan.previous.zone.pendingZone,
+                            selectedZone: body.timeZone,
+                            pendingZone: plan.next.pendingZone,
+                            effectiveAtUTC: plan.next.effectiveAtUTC
+                        }
+                    }
+                ],
+                async () => {
+                    await claimAccountCalendar(account._id, body.expectedVersion, session);
+                    await Account.updateOne({ _id: account._id }, { $set: { ...plan.next, effectiveAtUTC: plan.next.effectiveAtUTC ? new Date(plan.next.effectiveAtUTC) : null } }, { session, timestamps: false });
+                    return true;
+                }
+            );
+            return read(session);
+        },
+        read
+    );
+});
 r.patch('/:id', validateBody(UpdateAccount), (req, res) => changeAccount(req, res, 'patch'));
 r.post('/:id/members', validateBody(AddMemberToAccount), (req, res) => changeAccount(req, res, 'add'));
 r.delete('/:id/members/:memberId', (req, res) => changeAccount(req, res, 'remove'));

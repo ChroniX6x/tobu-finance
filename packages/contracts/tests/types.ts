@@ -19,3 +19,14 @@ const recurrenceDate: RecurrenceMvp['createdAt'] = new Date();
 // @ts-expect-error amountMinor remains numeric
 const recurrenceAmount: CreateRecurrenceMvpDto['config']['expectedAmountMinor'] = '100';
 void [recurrenceActor, recurrenceDate, recurrenceAmount];
+import type { AccountCalendar, ChangeAccountTimeZone } from '@tobu/contracts/account-time-zone';
+import type { ApiAccount } from '@tobu/contracts/resources';
+declare const accountCalendar: AccountCalendar;
+declare const apiAccount: ApiAccount;
+// @ts-expect-error Account responses must carry their authoritative calendar snapshot
+const accountWithoutCalendar: ApiAccount = { _id: 'a'.repeat(24), name: null, currency: 'EUR', members: [], settings: {} };
+// @ts-expect-error The UTC activation instant is a JSON string, never a Date instance
+const zoneDate: AccountCalendar['zone']['effectiveAtUTC'] = new Date();
+// @ts-expect-error A client cannot choose the activation boundary
+const forgedZone: ChangeAccountTimeZone = { timeZone: 'UTC', expectedVersion: 0, commandId: '11111111-1111-4111-8111-111111111111', effectiveAtUTC: '2026-11-01T00:00:00.000Z' };
+void [accountCalendar, apiAccount, accountWithoutCalendar, zoneDate, forgedZone];

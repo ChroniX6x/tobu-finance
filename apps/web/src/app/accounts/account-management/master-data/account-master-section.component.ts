@@ -8,6 +8,7 @@ import {
   signal,
 } from "@angular/core";
 import { DecimalPipe } from "@angular/common";
+import { AccountTimeZoneSettingsComponent } from "./account-time-zone-settings.component";
 import { FormsModule } from "@angular/forms";
 import { Store, select } from "@ngxs/store";
 import {
@@ -47,6 +48,7 @@ interface AccountEditFormModel {
   selector: "tbf-account-master-section",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AccountTimeZoneSettingsComponent,
     DecimalPipe,
     FormsModule,
     FormField,
@@ -76,6 +78,7 @@ interface AccountEditFormModel {
         />
       }
     </header>
+    <tbf-account-time-zone-settings [account]="accountVm()" />
 
     @if (!editing() || accountVm().callerRole !== "owner") {
       <!-- ── View mode ────────────────────────────────────────── -->

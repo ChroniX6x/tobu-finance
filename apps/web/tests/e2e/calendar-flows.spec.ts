@@ -3,6 +3,7 @@
  * and removing an end month, each in several browser zones.
  */
 import { expect, test, type Page } from "./helpers/test-fixture";
+import { accountCalendarFixture } from "./helpers/account-calendar";
 import {
   ACCOUNT_ID,
   CAT_1_ID,
@@ -119,6 +120,7 @@ async function navigateToStep4(page: Page): Promise<void> {
 }
 
 const planning = (month: string) => ({
+  calendar: accountCalendarFixture("UTC", CLOCK.toISOString()),
   accountId: ACCOUNT_ID,
   referenceMonth: month,
   overview: {
@@ -153,14 +155,14 @@ for (const timezoneId of ZONES) {
   test.describe(`Wizard and planning in ${timezoneId}`, () => {
     test.use({ timezoneId });
 
-    test("wizard assigns the initial month by the UTC month in every zone (CAL-22)", async ({
+    test("wizard assigns the initial month from its Berlin account in every browser zone (CAL-22)", async ({
       page,
       useMocks,
     }) => {
       const balances: Record<string, unknown>[] = [];
       const incomes: Record<string, unknown>[] = [];
       await page.clock.setFixedTime(CLOCK);
-      await mockWizardRoutes(page, useMocks);
+      await mockWizardRoutes(page, useMocks, { instant: CLOCK.toISOString() });
       await page.route("**/api/account-balances", (route) => {
         balances.push(route.request().postDataJSON());
         return route.fallback();
@@ -183,23 +185,36 @@ for (const timezoneId of ZONES) {
       ]);
     });
 
-    test("planning loads the UTC month and an end month can be removed (CAL-23)", async ({
+    test("planning loads its UTC-account month and an end month can be removed (CAL-23)", async ({
       page,
     }) => {
       const months: string[] = [];
       let patched: Record<string, unknown> | null = null;
       await page.clock.setFixedTime(CLOCK);
-      await mockAccountOverviewRoutes(page);
-      await page.route(`**/api/accounts/${ACCOUNT_ID}/planning?**`, (route) => {
-        const month =
-          new URL(route.request().url()).searchParams.get("month") ?? "";
-        months.push(month);
-        return route.fulfill({
-          status: 200,
-          contentType: "application/json",
-          body: JSON.stringify(planning(month)),
-        });
-      });
+      await mockAccountOverviewRoutes(
+        page,
+        true,
+        accountCalendarFixture("UTC", CLOCK.toISOString()),
+      );
+      await page.route(
+        (url) => url.pathname === `/api/accounts/${ACCOUNT_ID}/planning`,
+        (route) => {
+          if (route.request().method() !== "GET") return route.fallback();
+          const requested = new URL(route.request().url()).searchParams.get(
+            "month",
+          );
+          if (!months.length) expect(requested).toBeNull();
+          const month =
+            requested ??
+            accountCalendarFixture("UTC", CLOCK.toISOString()).currentMonth;
+          months.push(month);
+          return route.fulfill({
+            status: 200,
+            contentType: "application/json",
+            body: JSON.stringify(planning(month)),
+          });
+        },
+      );
       await page.route(
         "**/api/category-budgets/600000000000000000000001",
         (route) => {

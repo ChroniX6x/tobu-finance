@@ -128,7 +128,7 @@ Für die Mock-E2E gelten auf ausdrücklichen Nutzerwunsch 60 Sekunden pro Test u
 
 `npm run quality` prüft Quellen, Typen, Verträge, Builds, Units und Mock-E2E. `npm run quality:full` (Alias `npm run verify:phase5`) ergänzt Docker-Integration, echte Browserabläufe, Start/Stop/Persistenz und eine saubere Produktionsinstallation. Docker und Paketdownloads müssen dafür verfügbar sein. Fehlende Voraussetzungen führen zu einem Fehler; der Bericht liegt in `test-results/quality.json`.
 
-Bei begrenzten lokalen Ressourcen lässt sich ausschließlich die Anzahl gleichzeitig laufender Integrationsdateien steuern: PowerShell `$env:TOBU_INTEGRATION_CONCURRENCY='1'; npm run quality:full` (danach die Variable entfernen), ebenso für `test:integration`. Erlaubt sind ganze Werte1–32; ohne Variable bleibt das bisherige Scheduling erhalten. Alle Dateien, internen Race-/Parallelitätstests, Assertions und Zeitlimits bleiben unverändert. Ein roter Lauf bleibt als Beleg erhalten; ein erfolgreicher Nachlauf braucht denselben geprüften clean Quellstand und einen eigenen offiziellen Bericht.
+Bei begrenzten lokalen Ressourcen lässt sich ausschließlich die Anzahl gleichzeitig laufender Integrationsdateien steuern: PowerShell `$env:TOBU_INTEGRATION_CONCURRENCY='1'; npm run quality:full` (danach die Variable entfernen), ebenso für `test:integration`. Erlaubt sind ganze Werte1–32; ohne Variable bleibt das bisherige Scheduling erhalten. Alle Dateien, internen Race-/Parallelitätstests, Assertions und Zeitlimits bleiben unverändert. Ein roter Lauf bleibt als Beleg erhalten; ein erfolgreicher Nachlauf braucht einen nachvollziehbar geprüften Quellstand mit HEAD, Dirty-Status und Änderungs-/Hashzuordnung sowie einen eigenen offiziellen Bericht. Uncommittierte Änderungen sind zulässig; ein Commit nur zur Testzuordnung ist nicht erforderlich.
 
 Chromium einmalig mit `npm exec --workspace=@tobu/web -- playwright install chromium` installieren.
 
@@ -150,6 +150,14 @@ Playwright-Version und Upgrades:
 Der Umfang der Quellcode-/Formatprüfungen sowie offene Punkte stehen im [Phase-5-Bericht](migration/phase-5-results.md). Gebaute Pakete: `npm run build`, `npm run package:artifact`; siehe [Artefaktanleitung](production-artifact.md). Der dortige lokale Webserver liefert die gebauten Angular-Dateien mit API-Proxy aus; er ersetzt kein produktives Hosting.
 
 ## Strukturänderungen der Datenbank
+
+### Kontozeitzone (P04)
+
+Einzelne Integrationsdatei mit derselben Isolation prüfen: nach `npm run build:api` zum Beispiel `node scripts/test-stack.mjs integration month-intervals.test.mjs`. Es sind ausschließlich explizite Dateinamen erlaubt. Ohne Dateinamen führt `test:integration` weiterhin alle Dateien aus; der vollständige Abnahmegate bleibt unverändert verpflichtend.
+
+Bei Erstanlage ist eine IANA-Zone wählbar; in den Stammdaten sehen Member den Kalender und Owner zusätzlich Auswahl/Speichern. `calendar.currentMonth` vom Server steuert fachliche CURRENT-Vorgaben; ausdrücklich gewählte Monate und BankDates bleiben erhalten. Die Oberfläche sichert eine unbestätigte Speicherintention benutzer-/kontogebunden in der Session und wiederholt denselben Body samt UUID/Version. Bei Konflikt wird neu geladen und die Auswahl zur erneuten Entscheidung erhalten. Sessionablage muss vor dem Request verfügbar sein.
+
+Gezielt: nach `npm run build:api` die drei `apps/api/tests/integration/account-time-zone*.test.mjs` und `node scripts/test-stack.mjs browser account-time-zone.real.spec.ts` ausführen. Letzterer verwendet den bestehenden isolierten Stack; ohne Dateinamen läuft die vollständige Realbrowsergruppe. Bei Infrastrukturfehlern abbrechen, keine vorhandene Datenbank als Ersatz. [Migration/Recovery](database/migration-handover.md) und [aktueller Abnahmestand](agents/runs/P04.md) bleiben verbindlich.
 
 Transaktionale Migrationen bleiben der Standard. Index-, Validator-, Collection- und größere Datenumbauten verwenden den bestätigten strukturellen Modus mit geprüftem Backup und Wiederherstellungsjournal. Siehe [Agent-Anleitung](database/migration-authoring.md) und [Betrieb/Recovery](database/structural-migrations.md). `dev` migriert oder restauriert niemals automatisch. Lokale Archive liegen unter `backups/migrations/`; Docker-Daten bleiben im bisherigen persistenten Volume.
 # P03: Buchungsvorlagen bleiben deaktiviert

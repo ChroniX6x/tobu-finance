@@ -57,7 +57,7 @@ Begriffe, Pflichten für spätere Recurrence- und Bank-Adapter, Rollout/Backout 
 | `BankDate`   | `YYYY-MM-DD`                       | Buchungstag der Bank als Kalendertag. Träger in JSON/BSON ist `YYYY-MM-DDT00:00:00.000Z`; er ist kein Zeitpunkt und wird nie lokalisiert. Der Buchungsmonat folgt dem Kalendertag unabhängig von Zeitzonen.                                                                                                                                   |
 | Instant      | ISO-UTC                            | Echte Zeitpunkte wie Ereignisse und `createdAt`. Für sie niemals die BankDate-Helfer verwenden.                                                                                                                                                                                                                                               |
 
-`currentMonthKey(zone, now)` berechnet den aktuellen Monat aus einer IANA-Zone und einem vertrauenswürdigen Zeitpunkt (DST-sicher, keine festen Offsets, `+01:00` wird abgelehnt). Das Account-Zonen-Feature selbst ist damit noch nicht eingeführt (D-02/P04). Ungültige oder nicht kanonische Altwerte werden nie stillschweigend korrigiert: `monthKeyFromAnchor` und `bankDateFromCarrier` lehnen sie ab.
+`currentMonthKey(zone, now)` berechnet den aktuellen Monat aus einer IANA-Zone und einem vertrauenswürdigen Zeitpunkt (DST-sicher, keine festen Offsets, `+01:00` wird abgelehnt). P04 liefert diesen Kontokalender serverseitig; Abnahmestand siehe [P04](../agents/runs/P04.md). Ungültige oder nicht kanonische Altwerte werden nie stillschweigend korrigiert: `monthKeyFromAnchor` und `bankDateFromCarrier` lehnen sie ab.
 
 ## Activity-/Event-Vertrag (`activity.ts`)
 
@@ -77,3 +77,11 @@ Im Testmodus (`NODE_ENV=test`) prüft die API die tatsächliche JSON-Serialisier
 # P03: geplante Buchungsvorlagenverträge
 
 `@tobu/contracts/recurrence-mvp` enthält die getrennten MVP-Schemas und das geplante Fachactioninventar. [ADR und Verfügbarkeitsgrenze](recurrence-contract.md) beschreiben den Anschluss. OpenAPI-Components und `x-tobu-planned-recurrences` sind Contract-only; tatsächliche Paths enthalten ausschließlich implementierte Handler. Der zentrale Activitykatalog und die kanonischen Calendarimporte bleiben unverändert.
+
+## P04: serverseitiger Kontokalender
+
+P04 ersetzt die früheren UTC-CURRENT-Vorgaben des H03-Abschnitts durch den effektiven Kontokalender. Monatsanker und BankDates bleiben kanonisch UTC; auch der ausgelassene Legacy-Recurrence-Startmonat wird innerhalb der vorhandenen Transaktion aus dem Kontokalender bestimmt. Abnahme und Grenzen stehen im [aktuellen Run](../agents/runs/P04.md).
+
+`@tobu/contracts/account-time-zone` ist die gemeinsame Zod-Quelle. Account-, Stammdaten- und Planningantworten enthalten verpflichtend `calendar: { zone: { effectiveZone, pendingZone, effectiveAtUTC, accountVersion }, currentMonth }`. Die Version ist die tatsächlich gespeicherte Accountrevision; sie unterscheidet sich von einer späteren Recurrenceversion. Ausdrücklich angefragte Monate bleiben erhalten, unabhängig vom aktuellen Kontomonat. Der letzte verlässliche Saldomonat bleibt ein eigener Snapshotbegriff.
+
+Erstanlage erlaubt optional `timeZone`, Standard `Europe/Berlin`. Die einzige Änderungsaktion ist `POST /api/accounts/:id/time-zone` mit strikt `{ timeZone, expectedVersion, commandId }` und vorhandener Mutation-Proof-Verhandlung. Auch ein No-op verhandelt seinen eigenen signierten Beleg, schreibt aber weder Event noch Revision. Wird aus einem verlorenen No-op bei späterer Wiederholung eine echte Planung, blockiert der alte Beleg mit409. Nur Accountowner dürfen ändern; Member lesen. Fremde Konten sind404, fehlende Berechtigung403, ungültige Eingabe422, veralteter oder unbrauchbarer Zustand409. Der Server bestimmt Clock, Account, Actor und Grenze. Ein gespeicherter Pendingplan wird beim Lesen nur projiziert, niemals durch einen Zeitablauf-Write aktiviert. Aktuelle Nachweise und verbleibende Grenzen stehen im [Run](../agents/runs/P04.md).

@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import Recurrence from '../models/Recurrence.js';
-import { toMonthDate, currentMonthKeyUtc } from '../lib/month.js';
+import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
+import { toMonthDate } from '../lib/month.js';
 import { now } from '../lib/clock.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { QueryRecurrences, CreateRecurrence, UpdateRecurrence } from '../validation/recurrences.js';
@@ -33,6 +35,7 @@ r.get('/', validateQuery(QueryRecurrences), async (req, res) => {
 /** POST /api/recurrences */
 r.post('/', validateBody(CreateRecurrence), async (req, res) => {
     const b = CreateRecurrence.parse(req.body);
+    const instant = now();
     const context = await requireAccountContext(req, res, b.accountId);
     if (!context) return;
     const foreign = await foreignReference(b.accountId, { categoryId: b.categoryId, memberIds: { createdByMemberId: b.createdByMemberId } });
@@ -47,7 +50,7 @@ r.post('/', validateBody(CreateRecurrence), async (req, res) => {
             freq: b.schedule?.freq ?? 'monthly',
             dayOfMonth: b.schedule?.dayOfMonth ?? 1
         },
-        activeFrom: toMonthDate(b.activeFrom ?? currentMonthKeyUtc(now())),
+        activeFrom: b.activeFrom ? toMonthDate(b.activeFrom) : null,
         activeUntil: b.activeUntil ? toMonthDate(b.activeUntil) : null,
         createdByMemberId: b.createdByMemberId ? new Types.ObjectId(b.createdByMemberId) : null,
         nextPlanned: b.nextPlanned ? new Date(b.nextPlanned) : null,
@@ -60,6 +63,11 @@ r.post('/', validateBody(CreateRecurrence), async (req, res) => {
         res,
         async (session, emit) => {
             await validateReferences(b.accountId, session, { categoryId: b.categoryId, memberIds: [b.createdByMemberId] });
+            if (!b.activeFrom) {
+                const account = await Account.findById(b.accountId).session(session).lean();
+                if (!account) return { status: 404 };
+                doc.activeFrom = toMonthDate(accountCalendar(account, instant).currentMonth);
+            }
             await emit(context, `legacyRecurrence:create:${id}`, [{ code: 'legacyRecurrence.created', subject: { kind: 'legacyRecurrence', id: String(id) }, params: { ...(b.title ? { title: b.title } : {}) } }], async () => {
                 await Recurrence.create([{ ...doc, _id: id }], { session });
                 return true;

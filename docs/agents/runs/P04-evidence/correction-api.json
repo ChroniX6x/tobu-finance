@@ -1,0 +1,15 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "--test",
+    "--test-concurrency=1",
+    "apps/api/tests/integration/account-time-zone.test.mjs",
+    "apps/api/tests/integration/account-time-zone-races.test.mjs"
+  ],
+  "started": "2026-11-17T21:17:53.406Z",
+  "finished": "2026-11-17T21:19:15.405Z",
+  "code": 0,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

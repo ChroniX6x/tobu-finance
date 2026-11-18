@@ -86,6 +86,12 @@ test('baseline, indexes, resumability, seeds and manual edits', { timeout: 12000
             ['20261114221747317-member-user-lookup-index']
         );
         await runner.run('up', memberLookupPlan.confirmation, true);
+        const zonePlan = await runner.plan();
+        assert.deepEqual(
+            zonePlan.migrations.map((entry) => entry.id),
+            ['20261116235253618-account-time-zone']
+        );
+        await runner.run('up', zonePlan.confirmation, true);
         await verifyBaseline();
         assert.equal((await schemaStatus()).ready, true);
         assert.equal(await initializeBaseline(), false);

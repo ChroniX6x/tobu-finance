@@ -80,19 +80,27 @@ export async function activityStack(t, { instant, zone, apiEntry } = {}) {
         env[`JWT_${kind}_PRIVATE_KEY_PEM`] = keys.privateKey;
         env[`JWT_${kind}_PUBLIC_KEY_PEM`] = keys.publicKey;
     }
-    api = spawn(process.execPath, [apiEntry ?? join(root, 'dist/src/server.js')], { cwd: scratch, env, windowsHide: true, stdio: apiEntry ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'] });
-    api.stdout.on('data', (data) => (apiOutput += data));
-    api.stderr.on('data', (data) => (apiOutput += data));
     const base = `http://127.0.0.1:${env.PORT}`;
-    for (let attempt = 0; attempt < 250; attempt++) {
-        assert.equal(api.exitCode, null, `API exited: ${apiOutput}`);
-        try {
-            if ((await fetch(`${base}/ready`, { signal: AbortSignal.timeout(500) })).ok) break;
-        } catch {
-            /* wait */
+    const start = async () => {
+        api = spawn(process.execPath, [apiEntry ?? join(root, 'dist/src/server.js')], { cwd: scratch, env, windowsHide: true, stdio: apiEntry ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'] });
+        api.stdout.on('data', (data) => (apiOutput += data));
+        api.stderr.on('data', (data) => (apiOutput += data));
+        let ready = false;
+        for (let attempt = 0; attempt < 250; attempt++) {
+            assert.equal(api.exitCode, null, `API exited: ${apiOutput}`);
+            try {
+                if ((await fetch(`${base}/ready`, { signal: AbortSignal.timeout(500) })).ok) {
+                    ready = true;
+                    break;
+                }
+            } catch {
+                /* wait */
+            }
+            await delay(200);
         }
-        await delay(200);
-    }
+        assert.ok(ready, `API did not become ready: ${apiOutput}`);
+    };
+    await start();
 
     const call = async (token, method, path, body) => {
         const response = await creationFetch(base + path, {
@@ -134,5 +142,19 @@ export async function activityStack(t, { instant, zone, apiEntry } = {}) {
         assert.equal(result.status, status, method + ' ' + path + ': ' + result.text);
         return result.json;
     };
-    return { db, call, register, snapshot, expectCall, apiProcess: api, base };
+    return {
+        db,
+        call,
+        register,
+        snapshot,
+        expectCall,
+        get apiProcess() {
+            return api;
+        },
+        base,
+        restart: async () => {
+            await stop(api);
+            await start();
+        }
+    };
 }

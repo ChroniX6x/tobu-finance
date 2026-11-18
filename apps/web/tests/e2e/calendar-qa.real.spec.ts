@@ -4,7 +4,7 @@ import { creationPost } from "./helpers/creation-request";
  *
  * The browser clock is fixed to `TOBU_TEST_NOW` when it is set; the real-stack runner forwards the same
  * variable to the API process, so both apps see one instant. Without it both use the real clock.
- * The expected month is always the UTC month of that instant, independent of the browser zone.
+ * This fixture explicitly creates a UTC account; its CURRENT is independent of the browser zone.
  */
 import { test, expect, type Page } from "./helpers/test-fixture";
 
@@ -50,6 +50,7 @@ async function seed(page: Page, name: string) {
   const other = await post("/api/members", { name: `${name} other` });
   const account = await post("/api/accounts", {
     name,
+    timeZone: "UTC",
     members: [
       { memberId: owner._id, role: "owner" },
       { memberId: other._id, role: "member" },
@@ -94,7 +95,7 @@ for (const timezoneId of ZONES) {
         const first = await view;
         expect(first.status()).toBe(200);
         expect((await first.json()).account.monthIso).toBe(expected);
-        expect(monthRequests[0]).toBe(expected);
+        expect(monthRequests[0]).toBe(""); // CURRENT comes from the server, not the browser.
 
         const next = shiftMonth(expected, 1);
         const nextResponse = page.waitForResponse(

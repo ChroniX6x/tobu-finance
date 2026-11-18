@@ -1,7 +1,18 @@
 <form class="flex flex-col p-5" [formRoot]="baseForm">
   <div class="">
-    <label for="account-name" class="font-medium text-surface-900 dark:text-surface-0 mb-2 block"> Account Name </label>
-    <input id="account-name" type="text" [formField]="baseForm.name" pInputText fluid />
+    <label
+      for="account-name"
+      class="font-medium text-surface-900 dark:text-surface-0 mb-2 block"
+    >
+      Account Name
+    </label>
+    <input
+      id="account-name"
+      type="text"
+      [formField]="baseForm.name"
+      pInputText
+      fluid
+    />
     @if (baseForm.name().touched() && baseForm.name().invalid()) {
       @for (e of baseForm.name().errors(); track e) {
         <small class="text-red-500 dark:text-red-400">{{ e.message }}</small>
@@ -9,6 +20,26 @@
     }
   </div>
   <div class="flex flex-row justify-end">
-    <button pButton pRipple label="Next" type="submit" class="w-auto mt-3" [disabled]="baseForm().invalid()"></button>
+    <div>
+      <label for="initial-account-time-zone">Kontozeitzone</label>
+      <select
+        id="initial-account-time-zone"
+        [ngModel]="timeZone()"
+        (ngModelChange)="timeZone.set($event)"
+        [ngModelOptions]="{ standalone: true }"
+      >
+        @for (zone of zones; track zone) {
+          <option [value]="zone">{{ zone }}</option>
+        }
+      </select>
+    </div>
+    <button
+      pButton
+      pRipple
+      label="Next"
+      type="submit"
+      class="w-auto mt-3"
+      [disabled]="baseForm().invalid()"
+    ></button>
   </div>
 </form>

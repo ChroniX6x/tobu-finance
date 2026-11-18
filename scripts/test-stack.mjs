@@ -46,6 +46,9 @@ process.on('SIGTERM', () => {
 try {
     const mode = process.argv[2];
     if (!['integration', 'browser'].includes(mode)) throw new Error('Use integration or browser');
+    const selectedFiles = process.argv.slice(3);
+    const filePattern = mode === 'browser' ? /^[a-z0-9-]+\.real\.spec\.ts$/ : /^[a-z0-9-]+\.test\.mjs$/;
+    if (selectedFiles.some((file) => !filePattern.test(file))) throw new Error('Only explicit test filenames for the selected mode are supported');
     const integrationConcurrency = process.env.TOBU_INTEGRATION_CONCURRENCY;
     if (mode === 'integration' && integrationConcurrency !== undefined && (!/^[1-9]\d*$/.test(integrationConcurrency) || !Number.isSafeInteger(Number(integrationConcurrency)) || Number(integrationConcurrency) > 32))
         throw new Error('TOBU_INTEGRATION_CONCURRENCY must be an integer from 1 to 32');
@@ -55,7 +58,11 @@ try {
     const env = { ...process.env, NODE_ENV: 'test', TEST_MONGODB_URI: database.uri, MONGODB_URI: database.uri, TOBU_MIGRATION_BACKUP_DIR: backupRoot, TOBU_MIGRATION_BACKUP_MODE: 'docker-local' };
     delete env.MONGOD_BIN; // Tests never inherit a native or developer fallback.
     if (mode === 'integration') {
-        await run(process.execPath, ['--test', ...(integrationConcurrency === undefined ? [] : [`--test-concurrency=${integrationConcurrency}`]), 'tests/integration/*.test.mjs'], { cwd: apiRoot, env });
+        await run(
+            process.execPath,
+            ['--test', ...(integrationConcurrency === undefined ? [] : [`--test-concurrency=${integrationConcurrency}`]), ...(selectedFiles.length ? selectedFiles.map((file) => `tests/integration/${file}`) : ['tests/integration/*.test.mjs'])],
+            { cwd: apiRoot, env }
+        );
     } else {
         scratch = await mkdtemp(join(tmpdir(), 'tobu-e2e-'));
         env.PORT = String(await freePort());
@@ -80,7 +87,7 @@ try {
         const response = await fetch(`${env.TOBU_API_TARGET}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: env.E2E_EMAIL, password: env.E2E_PASSWORD, name: 'Integration' }) });
         if (response.status !== 201) throw new Error('Isolated test registration failed');
         abort.signal.throwIfAborted();
-        await run(process.execPath, [webRequire.resolve('@playwright/test/cli'), 'test', '--project=chromium-real-api', '--workers=1'], { cwd: webRoot, env, detached: process.platform !== 'win32' });
+        await run(process.execPath, [webRequire.resolve('@playwright/test/cli'), 'test', ...selectedFiles, '--project=chromium-real-api', '--workers=1'], { cwd: webRoot, env, detached: process.platform !== 'win32' });
     }
 } catch (error) {
     console.error(error.message);

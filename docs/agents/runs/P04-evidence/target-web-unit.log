@@ -1,0 +1,44 @@
+
+> @tobu/web@0.0.0 test:unit
+> ng test --watch=false --browsers=ChromeHeadless --include=**/account-time-zone*.spec.ts --include=**/creation.interceptor.spec.ts
+
+❯ Building...
+✔ Building...
+Initial chunk files                                                                            | Names                                                                                       |  Raw size
+chunk-OIWVAEZW.js                                                                              | -                                                                                           |   2.18 MB | 
+polyfills.js                                                                                   | polyfills                                                                                   | 921.17 kB | 
+chunk-UPR3DRZJ.js                                                                              | -                                                                                           | 509.85 kB | 
+chunk-H7TYICB4.js                                                                              | -                                                                                           | 269.67 kB | 
+spec-app-accounts-account-management-master-data-account-time-zone-settings.component.spec.js  | spec-app-accounts-account-management-master-data-account-time-zone-settings.component.spec  | 264.14 kB | 
+chunk-6WAF5MEE.js                                                                              | -                                                                                           | 182.83 kB | 
+chunk-SSFIVZGJ.js                                                                              | -                                                                                           |  85.12 kB | 
+test_main.js                                                                                   | test_main                                                                                   |  56.75 kB | 
+styles.css                                                                                     | styles                                                                                      |  56.57 kB | 
+spec-app-core-auth-interceptors-creation.interceptor.spec.js                                   | spec-app-core-auth-interceptors-creation.interceptor.spec                                   |  35.54 kB | 
+chunk-PRDFUFV5.js                                                                              | -                                                                                           |   5.74 kB | 
+spec-app-accounts-account-management-master-data-state-account-time-zone-draft.service.spec.js | spec-app-accounts-account-management-master-data-state-account-time-zone-draft.service.spec |   2.77 kB | 
+jasmine-cleanup-0.js                                                                           | jasmine-cleanup-0                                                                           | 525 bytes | 
+
+                                                                                               | Initial total                                                                               |   4.57 MB
+
+Application bundle generation complete. [9.001 seconds] - 2026-11-17T21:19:40.839Z
+
+17 11 2026 22:19:41.280:INFO [karma-server]: Karma v6.4.4 server started at http://localhost:9876/
+17 11 2026 22:19:41.282:INFO [launcher]: Launching browsers ChromeHeadless with concurrency unlimited
+17 11 2026 22:19:41.311:INFO [launcher]: Starting browser ChromeHeadless
+17 11 2026 22:19:44.166:INFO [Chrome Headless 149.0.0.0 (Windows 10)]: Connected on socket doxnmuo9FaZe3KO-AAAB with id 65561523
+Chrome Headless 149.0.0.0 (Windows 10): Executed 0 of 12[32m SUCCESS[39m (0 secs / 0 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 1 of 12[32m SUCCESS[39m (0 secs / 0.039 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 2 of 12[32m SUCCESS[39m (0 secs / 0.06 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 3 of 12[32m SUCCESS[39m (0 secs / 0.062 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 4 of 12[32m SUCCESS[39m (0 secs / 0.08 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 5 of 12[32m SUCCESS[39m (0 secs / 0.084 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 6 of 12[32m SUCCESS[39m (0 secs / 0.087 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 7 of 12[32m SUCCESS[39m (0 secs / 0.09 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 8 of 12[32m SUCCESS[39m (0 secs / 0.22 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 9 of 12[32m SUCCESS[39m (0 secs / 0.243 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 10 of 12[32m SUCCESS[39m (0 secs / 0.254 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 11 of 12[32m SUCCESS[39m (0 secs / 0.257 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 12 of 12[32m SUCCESS[39m (0 secs / 0.259 secs)
+[1A[2KChrome Headless 149.0.0.0 (Windows 10): Executed 12 of 12[32m SUCCESS[39m (0.287 secs / 0.259 secs)
+[32mTOTAL: 12 SUCCESS[39m

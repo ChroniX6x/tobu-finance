@@ -1,0 +1,21 @@
+
+> tobu-finance@0.0.0 test:artifact
+> node scripts/test-artifact.mjs
+
+npm warn deprecated lodash.isequal@4.5.0: This package is deprecated. Use require('node:util').isDeepStrictEqual instead.
+npm warn deprecated @angular/platform-browser-dynamic@21.2.0: @angular/platform-browser-dynamic is deprecated. Use `@angular/platform-browser` instead.
+npm warn deprecated @angular/animations@21.2.0: @angular/animations is deprecated. Use `animate.enter` and `animate.leave` instead. For more information see: https://v22.angular.dev/guide/animations.
+
+added 263 packages in 29s
+Database init: OK
+{ applied: [], pending: [] }
+Built web + API proxy on http://localhost:60324
+API on :60323
+[0mGET /ready [32m200[0m 12.849 ms - 67[0m
+[0mGET /health [32m200[0m 0.398 ms - 11[0m
+[0mGET /ready [32m200[0m 8.654 ms - 67[0m
+[0mGET /docs/ [32m200[0m 1.967 ms - 3073[0m
+[0mGET /openapi.json [32m200[0m 4.398 ms - 453448[0m
+[0mPOST /api/auth/register [32m201[0m 109.255 ms - 684[0m
+[0mGET /api/accounts [32m200[0m 14.146 ms - 2[0m
+ARTIFACT VERIFICATION PASSED: isolated production install, compiled API, proxy, auth, OpenAPI, baseline and shutdown

@@ -37,6 +37,15 @@ describe("P02 master-data capabilities", () => {
     });
     const store = TestBed.inject(Store);
     const account = {
+      calendar: {
+        zone: {
+          effectiveZone: "Europe/Berlin",
+          pendingZone: null,
+          effectiveAtUTC: null,
+          accountVersion: 0,
+        },
+        currentMonth: "2026-10",
+      },
       _id: "a".repeat(24),
       name: "Owner",
       currency: "EUR",

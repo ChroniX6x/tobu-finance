@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
+import { now } from '../lib/clock.js';
 import { requireAccountContext } from '../auth/account-context.js';
 import Member from '../models/Member.js';
 import Category from '../models/Category.js';
@@ -169,6 +171,7 @@ r.get('/:accountId/master-data', async (req, res) => {
     const alerts = settings.alerts ?? {};
 
     const accountVm = {
+        calendar: accountCalendar(acc, now()),
         _id: String((acc as any)._id),
         name: (acc as any).name ?? null,
         currency: (acc as any).currency ?? 'EUR',

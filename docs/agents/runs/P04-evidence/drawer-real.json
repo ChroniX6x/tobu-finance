@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "scripts/test-stack.mjs",
+    "browser",
+    "master-data-access.real.spec.ts"
+  ],
+  "started": "2026-11-17T21:31:49.831Z",
+  "finished": "2026-11-17T21:33:24.455Z",
+  "code": 0,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

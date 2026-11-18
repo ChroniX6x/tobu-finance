@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "build:api"
+  ],
+  "started": "2026-11-17T21:17:36.390Z",
+  "finished": "2026-11-17T21:17:51.179Z",
+  "code": 0,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

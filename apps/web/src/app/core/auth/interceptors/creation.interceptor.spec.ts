@@ -57,6 +57,51 @@ describe("domain creation proof recovery", () => {
     controller.verify();
     for (const key of stored()) sessionStorage.removeItem(key);
   });
+  it("uses the same mutation proof and body for a P04 zone retry after an unknown response", async () => {
+    const path = "/api/accounts/" + "b".repeat(24) + "/time-zone";
+    const body = {
+      timeZone: "America/New_York",
+      expectedVersion: 0,
+      commandId: "11111111-1111-4111-8111-111111111111",
+    };
+    const first = firstValueFrom(http.post(path, body)).then(
+      () => 200,
+      (error: { status: number }) => error.status,
+    );
+    await Promise.resolve();
+    const challenge = controller.expectOne(path);
+    expect(challenge.request.headers.has("X-Tobu-Creation")).toBeFalse();
+    challenge.flush(
+      { error: "MUTATION_PROOF_REQUIRED", mutationProof: proofA },
+      { status: 428, statusText: "Proof required" },
+    );
+    const commit = controller.expectOne(path);
+    expect(commit.request.headers.get("X-Tobu-Mutation")).toBe(proofA);
+    expect(commit.request.body).toEqual(body);
+    commit.flush(
+      { error: "ACTIVITY_COMMIT_UNKNOWN" },
+      { status: 503, statusText: "Unknown commit" },
+    );
+    expect(await first).toBe(503);
+    expect(stored().length).toBe(1);
+    const retried = firstValueFrom(http.post(path, body));
+    await Promise.resolve();
+    const retry = controller.expectOne(path);
+    expect(retry.request.headers.get("X-Tobu-Mutation")).toBe(proofA);
+    expect(retry.request.body).toEqual(body);
+    const response = {
+      currentMonth: "2026-10",
+      zone: {
+        effectiveZone: "Europe/Berlin",
+        pendingZone: "America/New_York",
+        effectiveAtUTC: "2026-11-01T04:00:00.000Z",
+        accountVersion: 2,
+      },
+    };
+    retry.flush(response);
+    expect(await retried).toEqual(response);
+    expect(stored()).toEqual([]);
+  });
   it("retains the proof before commit, recovers with restored-token identity and stores no body or access token", async () => {
     const body = {
       accountId: "b".repeat(24),

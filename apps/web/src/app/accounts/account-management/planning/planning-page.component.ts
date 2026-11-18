@@ -3,13 +3,15 @@ import {
   Component,
   inject,
   signal,
+  effect,
+  untracked,
 } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
 import { Store, select } from "@ngxs/store";
 import { BreakpointObserver } from "@angular/cdk/layout";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
+import { combineLatest, map } from "rxjs";
 import {
-  currentUtcMonthKey,
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
 } from "@/shared/utils/calendar-picker";
@@ -69,7 +71,23 @@ export class PlanningPageComponent {
   protected readonly activeSection = signal<ActiveSection>("overview");
 
   /** Date object bound to p-datepicker (month-only mode) */
-  protected pickerDate = new Date();
+  protected pickerDate: Date | null = null;
+  private readonly accountId = toSignal(
+    combineLatest(this.route.pathFromRoot.map((route) => route.params)).pipe(
+      map((params) =>
+        params
+          .map((value) => value["accountId"] as string | undefined)
+          .find(Boolean),
+      ),
+    ),
+  );
+  private readonly referenceMonth = select(
+    PlanningPageSelectors.referenceMonth,
+  );
+  private readonly requestedMonth = toSignal(
+    this.route.queryParamMap.pipe(map((params) => params.get("month") ?? "")),
+    { initialValue: this.route.snapshot.queryParamMap.get("month") ?? "" },
+  );
 
   protected readonly navItems: { key: ActiveSection; label: string }[] = [
     { key: "overview", label: "Überblick" },
@@ -80,15 +98,18 @@ export class PlanningPageComponent {
   ];
 
   constructor() {
-    const accountId = this.route.snapshot.pathFromRoot
-      .map((r) => r.params["accountId"])
-      .find((id) => !!id);
-
-    if (accountId) {
-      const currentMonth = currentUtcMonthKey();
-      this.pickerDate = pickerDateFromMonthKey(currentUtcMonthKey());
-      this.store.dispatch(new LoadPlanning(accountId, currentMonth));
-    }
+    effect(() => {
+      const accountId = this.accountId();
+      const month = this.requestedMonth();
+      if (accountId)
+        untracked(() =>
+          this.store.dispatch(new LoadPlanning(accountId, month)),
+        );
+    });
+    effect(() => {
+      const month = this.referenceMonth();
+      if (month) this.pickerDate = pickerDateFromMonthKey(month);
+    });
 
     this.breakpointObserver
       .observe("(max-width: 1023px)")
@@ -107,7 +128,7 @@ export class PlanningPageComponent {
       .map((r) => r.params["accountId"])
       .find((id) => !!id);
     if (accountId) {
-      const month = monthKeyFromPickerDate(this.pickerDate);
+      const month = this.referenceMonth();
       this.store.dispatch(new LoadPlanning(accountId, month));
     }
   }

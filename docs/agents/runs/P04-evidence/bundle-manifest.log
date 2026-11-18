@@ -1,0 +1,4 @@
+
+> tobu-finance@0.0.0 db:migration:manifest
+> node apps/api/scripts/migration-files.mjs
+

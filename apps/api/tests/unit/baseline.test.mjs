@@ -4,13 +4,18 @@ import snapshot from '../../dist/src/database/baseline/2026-10-v1.json' with { t
 import { databaseModels } from '../../dist/src/database/models.js';
 import { migrations } from '../../dist/src/database/migration-catalog.js';
 
-test('frozen baseline plus explicit additive E03/E05/E07 changes represents current models and migrated validators', () => {
+test('frozen baseline plus explicit additive model changes including P04 represents current models and migrated validators', () => {
     // When models evolve, replace this comparison with the expected migrated schema test.
     // Never regenerate the historical snapshot to make a future model change pass.
     const current = databaseModels.map((model) => ({ name: model.collection.name, validator: { $jsonSchema: model.schema.toJSONSchema({ useBsonType: true }) }, indexes: model.schema.indexes().map(([key, options]) => ({ key, ...options })) }));
     const revisions = ['account_balances', 'carryovers', 'categories', 'category_budgets', 'contribution_rules', 'member_incomes', 'recurrences', 'transactions'];
     const expected = structuredClone(snapshot.filter((item) => item.name !== 'events'));
     for (const item of expected) {
+        if (item.name === 'accounts') {
+            item.validator.$jsonSchema.properties.effectiveZone = { bsonType: ['string', 'null'] };
+            item.validator.$jsonSchema.properties.pendingZone = { bsonType: ['string', 'null'] };
+            item.validator.$jsonSchema.properties.effectiveAtUTC = { bsonType: ['date', 'null'] };
+        }
         if (revisions.includes(item.name)) item.validator.$jsonSchema.properties.mutationVersion = { bsonType: ['number', 'null'] };
         if (item.name === 'members') {
             item.validator.$jsonSchema.properties.createdByUserId = { bsonType: ['objectId', 'null'] };

@@ -1,0 +1,14 @@
+
+> tobu-finance@0.0.0 check:contracts
+> npm run build:contracts && node scripts/generate-openapi.mjs --check && node scripts/check-contracts.mjs
+
+
+> tobu-finance@0.0.0 build:contracts
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+OpenAPI and inventory match all shared endpoint contracts.
+Contracts: 53 routes covered; real ESM exports, explicit workspace dependencies and browser boundaries checked.

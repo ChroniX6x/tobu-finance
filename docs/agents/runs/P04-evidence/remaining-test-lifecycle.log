@@ -1,0 +1,129 @@
+
+> tobu-finance@0.0.0 test:lifecycle
+> node scripts/verify-phase3.mjs --runtime-only
+
+API configuration ready; existing values and keys preserved.
+Demo v1 ready; fixed reference month 2026-04. Accounts/password: docs/development.md
+Database setup: OK
+API configuration ready; existing values and keys preserved.
+Database setup: OK
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Running 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Waiting 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Healthy 
+Database check: OK
+
+23:40:18 - Starting compilation in watch mode...
+
+
+23:40:22 - Found 0 errors. Watching for file changes.
+Restarting 'C:\\Users\\hoffm\\Documents\\DevProjects\\tobu-finance\\apps\\api\\src\\server.ts'
+API on :65098
+[0mGET /ready [32m200[0m 13.426 ms - 67[0m
+[0mGET /ready [32m200[0m 11.267 ms - 67[0m
+❯ Building...
+✔ Building...
+Initial chunk files | Names                      |  Raw size
+styles.css          | styles                     | 118.94 kB | 
+main.js             | main                       |  97.51 kB | 
+chunk-3OVU5JLN.js   | -                          |  40.54 kB | 
+chunk-NJFH2FGY.js   | -                          |  37.25 kB | 
+chunk-OTTERYNU.js   | -                          |   7.09 kB | 
+chunk-HOYRTULN.js   | -                          |   3.92 kB | 
+chunk-UJ2U64KH.js   | -                          |   3.12 kB | 
+chunk-DVUX3LAC.js   | -                          |   3.00 kB | 
+chunk-653SOEEV.js   | -                          |   1.51 kB | 
+chunk-ZHRVRFHZ.js   | -                          | 212 bytes | 
+
+                    | Initial total              | 313.10 kB
+
+Lazy chunk files    | Names                      |  Raw size
+chunk-EQBCJZPE.js   | planning-page-component    | 246.82 kB | 
+chunk-2JUV5ATA.js   | transactions-page          | 181.41 kB | 
+chunk-AWCQDFVS.js   | month-view                 | 175.63 kB | 
+chunk-KUOTLBZY.js   | master-data-page-component | 166.96 kB | 
+chunk-OQIDTKQ4.js   | auth-routes                | 103.52 kB | 
+chunk-YLK6KRZX.js   | accounts-routes            |  81.35 kB | 
+chunk-6XV25PAL.js   | wizard-routes              |  79.07 kB | 
+chunk-WKOQ7STA.js   | account-activity           |  44.83 kB | 
+chunk-PGPWU7SY.js   | calculation-routes         |  36.29 kB | 
+chunk-2JH4ALVD.js   | -                          |  15.66 kB | 
+chunk-J3GWSVE4.js   | -                          |  13.46 kB | 
+chunk-TUQWOTRT.js   | -                          |   7.81 kB | 
+chunk-MH3EZFJ5.js   | notfound                   |   6.68 kB | 
+chunk-52NPRRT2.js   | transactions-page-routes   |   1.50 kB | 
+chunk-GSZPMF7P.js   | -                          |   1.13 kB | 
+...and 2 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [11.398 seconds] - 2026-11-17T22:40:44.398Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+23:40:44 [vite] (client) Re-optimizing dependencies because vite config has changed
+  ➜  Local:   http://127.0.0.1:65099/
+ToBu ready: http://localhost:65099 | API http://127.0.0.1:65098 | DB tobu_finance_dev (docker)
+[0mPOST /api/auth/login [32m200[0m 225.236 ms - 683[0m
+MongoDB stopped. The persistent volume is retained.
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Starting 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Started 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Waiting 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Healthy 
+Database check: OK
+
+23:41:01 - Starting compilation in watch mode...
+
+
+23:41:05 - Found 0 errors. Watching for file changes.
+Restarting 'C:\\Users\\hoffm\\Documents\\DevProjects\\tobu-finance\\apps\\api\\src\\server.ts'
+API on :65098
+[0mGET /ready [32m200[0m 17.078 ms - 67[0m
+[0mGET /ready [32m200[0m 23.866 ms - 67[0m
+❯ Building...
+✔ Building...
+Initial chunk files | Names                      |  Raw size
+styles.css          | styles                     | 118.94 kB | 
+main.js             | main                       |  97.51 kB | 
+chunk-3OVU5JLN.js   | -                          |  40.54 kB | 
+chunk-NJFH2FGY.js   | -                          |  37.25 kB | 
+chunk-OTTERYNU.js   | -                          |   7.09 kB | 
+chunk-HOYRTULN.js   | -                          |   3.92 kB | 
+chunk-UJ2U64KH.js   | -                          |   3.12 kB | 
+chunk-DVUX3LAC.js   | -                          |   3.00 kB | 
+chunk-653SOEEV.js   | -                          |   1.51 kB | 
+chunk-ZHRVRFHZ.js   | -                          | 212 bytes | 
+
+                    | Initial total              | 313.10 kB
+
+Lazy chunk files    | Names                      |  Raw size
+chunk-EQBCJZPE.js   | planning-page-component    | 246.82 kB | 
+chunk-2JUV5ATA.js   | transactions-page          | 181.41 kB | 
+chunk-AWCQDFVS.js   | month-view                 | 175.63 kB | 
+chunk-KUOTLBZY.js   | master-data-page-component | 166.96 kB | 
+chunk-OQIDTKQ4.js   | auth-routes                | 103.52 kB | 
+chunk-YLK6KRZX.js   | accounts-routes            |  81.35 kB | 
+chunk-6XV25PAL.js   | wizard-routes              |  79.07 kB | 
+chunk-WKOQ7STA.js   | account-activity           |  44.83 kB | 
+chunk-PGPWU7SY.js   | calculation-routes         |  36.29 kB | 
+chunk-2JH4ALVD.js   | -                          |  15.66 kB | 
+chunk-J3GWSVE4.js   | -                          |  13.46 kB | 
+chunk-TUQWOTRT.js   | -                          |   7.81 kB | 
+chunk-MH3EZFJ5.js   | notfound                   |   6.68 kB | 
+chunk-52NPRRT2.js   | transactions-page-routes   |   1.50 kB | 
+chunk-GSZPMF7P.js   | -                          |   1.13 kB | 
+...and 2 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [11.128 seconds] - 2026-11-17T22:41:26.143Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://127.0.0.1:65099/
+ToBu ready: http://localhost:65099 | API http://127.0.0.1:65098 | DB tobu_finance_dev (docker)
+LIFECYCLE VERIFICATION PASSED
+Still confirm manually: terminal Ctrl+C, API/Web hot reload, VS Code debug and persistence of a UI-created transaction. See docs/migration/phase-3-verification.md.
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Stopping 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Stopped 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Removing 
+ Container tobu-gate3-b6bce88ee905422289939853e41f80a5-mongo-1 Removed 
+ Volume tobu-gate3-b6bce88ee905422289939853e41f80a5_mongo-data Removing 
+ Network tobu-gate3-b6bce88ee905422289939853e41f80a5_default Removing 
+ Volume tobu-gate3-b6bce88ee905422289939853e41f80a5_mongo-data Removed 
+ Network tobu-gate3-b6bce88ee905422289939853e41f80a5_default Removed 

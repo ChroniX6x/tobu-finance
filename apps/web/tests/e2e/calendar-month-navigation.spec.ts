@@ -3,10 +3,11 @@
  * the year change and the leap-year February in four real browser zones.
  *
  * The browser clock is fixed to an instant that lies in a different calendar month in at least one of the
- * zones; the business month is always the UTC month of that instant. Mock routes fulfil with
+ * zones; this fixture explicitly uses a UTC ACCOUNT, so its business month is the UTC month. Mock routes fulfil with
  * contract-valid responses (the fixture validates them) and record the requested month keys.
  */
 import { expect, test, type Page } from "./helpers/test-fixture";
+import { accountCalendarFixture } from "./helpers/account-calendar";
 import {
   ACCOUNT_ID,
   CAT_1_ID,
@@ -102,7 +103,8 @@ const monthView = (month: string) => ({
   categoryHistory: [],
 });
 
-const planning = (month: string) => ({
+const planning = (month: string, instant: string) => ({
+  calendar: accountCalendarFixture("UTC", instant),
   accountId: ACCOUNT_ID,
   referenceMonth: month,
   overview: {
@@ -125,20 +127,32 @@ async function mockRoute(
   page: Page,
   kind: "month-view" | "planning",
   requested: string[],
+  instant: string,
 ) {
-  await mockAccountOverviewRoutes(page);
-  await page.route(`**/api/accounts/${ACCOUNT_ID}/${kind}?**`, (route) => {
-    const month =
-      new URL(route.request().url()).searchParams.get("month") ?? "";
-    requested.push(month);
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(
-        kind === "month-view" ? monthView(month) : planning(month),
-      ),
-    });
-  });
+  await mockAccountOverviewRoutes(
+    page,
+    true,
+    accountCalendarFixture("UTC", instant),
+  );
+  await page.route(
+    (url) => url.pathname === `/api/accounts/${ACCOUNT_ID}/${kind}`,
+    (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const rawMonth = new URL(route.request().url()).searchParams.get("month");
+      if (!requested.length) expect(rawMonth).toBeNull();
+      else expect(rawMonth).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+      const month =
+        rawMonth ?? accountCalendarFixture("UTC", instant).currentMonth;
+      requested.push(month);
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          kind === "month-view" ? monthView(month) : planning(month, instant),
+        ),
+      });
+    },
+  );
 }
 
 /** Opens the month picker, walks to the target year and picks a month; synchronizes on the rendered year and the closed panel. */
@@ -175,7 +189,7 @@ for (const timezoneId of ZONES) {
       test(`month view chevrons: ${c.name} (CAL-08)`, async ({ page }) => {
         const months: string[] = [];
         await page.clock.setFixedTime(new Date(c.now));
-        await mockRoute(page, "month-view", months);
+        await mockRoute(page, "month-view", months, c.now);
 
         await page.goto(`/accounts/${ACCOUNT_ID}/month`);
         await expect.poll(() => months.at(-1)).toBe(c.start);
@@ -199,7 +213,7 @@ for (const timezoneId of ZONES) {
       }) => {
         const months: string[] = [];
         await page.clock.setFixedTime(new Date(c.now));
-        await mockRoute(page, "month-view", months);
+        await mockRoute(page, "month-view", months, c.now);
         await page.goto(`/accounts/${ACCOUNT_ID}/month`);
         await expect.poll(() => months.at(-1)).toBe(c.start);
 
@@ -228,7 +242,7 @@ for (const timezoneId of ZONES) {
     }) => {
       const months: string[] = [];
       await page.clock.setFixedTime(new Date("2026-12-31T23:30:00.000Z"));
-      await mockRoute(page, "planning", months);
+      await mockRoute(page, "planning", months, "2026-12-31T23:30:00.000Z");
       await page.goto(`/accounts/${ACCOUNT_ID}/planning`);
       await expect.poll(() => months.at(-1)).toBe("2026-12");
 

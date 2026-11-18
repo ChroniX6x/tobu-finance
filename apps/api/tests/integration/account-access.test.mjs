@@ -160,7 +160,7 @@ test('account membership: two real users on a real replica set, 404 for everythi
     const legacyAccount = new ObjectId();
     const L = { acc: String(legacyAccount), member: String(legacyMember), partner: String(legacyMember), spare: String(new ObjectId()), category: String(new ObjectId()) };
     await db.collection('members').insertOne({ _id: legacyMember, name: 'Legacy', email: 'legacy@example.test', userId: null });
-    await db.collection('accounts').insertOne({ _id: legacyAccount, name: 'Legacy', currency: 'EUR', members: [{ memberId: legacyMember, role: 'owner' }] });
+    await db.collection('accounts').insertOne({ _id: legacyAccount, name: 'Legacy', currency: 'EUR', effectiveZone: 'Europe/Berlin', pendingZone: null, effectiveAtUTC: null, members: [{ memberId: legacyMember, role: 'owner' }] });
     await db.collection('categories').insertOne({ _id: new ObjectId(L.category), accountId: legacyAccount, name: 'Legacy cat', customSplit: [] });
     for (const [key, collection, doc] of [
         ['rec', 'recurrences', { accountId: legacyAccount, categoryId: new ObjectId(L.category), title: 'Legacy rent', type: 'expense', amountMinor: 1, schedule: { freq: 'monthly', dayOfMonth: 1 }, activeFrom: new Date(NOV), activeUntil: null }],

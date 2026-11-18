@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { AccountCalendarSchema } from './account-time-zone.js';
 export const AccountMasterVmSchema = z.object({
+    calendar: AccountCalendarSchema,
     _id: z.string(),
     name: z.union([z.string(), z.null()]),
     currency: z.string(),

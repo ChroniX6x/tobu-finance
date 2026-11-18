@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AccountCalendarSchema, ChangeAccountTimeZoneSchema } from './account-time-zone.js';
 import { CreationProofRequiredSchema, MutationProofRequiredSchema } from './creation-proof.js';
 import * as accounts from './accounts.js';
 import * as members from './members.js';
@@ -57,6 +58,7 @@ export const endpoints: Endpoint[] = [
     endpoint('post', '/api/accounts', resources.AccountResponse, accounts.CreateAccount, undefined, 201),
     endpoint('patch', '/api/accounts/:id', resources.AccountResponse, accounts.UpdateAccount),
     endpoint('post', '/api/accounts/:id/members', resources.AccountResponse, accounts.AddMemberToAccount),
+    endpoint('post', '/api/accounts/:id/time-zone', AccountCalendarSchema, ChangeAccountTimeZoneSchema),
     endpoint('delete', '/api/accounts/:id/members/:memberId', resources.AccountResponse),
     ...crud('/api/members', resources.MemberResponse, members.CreateMember, members.UpdateMember, members.QueryMembers),
     ...crud('/api/categories', resources.CategoryResponse, categories.CreateCategory, categories.UpdateCategory, categories.QueryCategories),

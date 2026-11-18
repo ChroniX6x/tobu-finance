@@ -9,7 +9,6 @@ import {
 import { FormsModule } from "@angular/forms";
 import { Store, select } from "@ngxs/store";
 import {
-  currentUtcMonthKey,
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
   toMonthKey,
@@ -250,9 +249,7 @@ export class IncomeEditorSidebarComponent {
   // Form fields
   protected readonly memberId = signal<string>("");
   protected readonly amountEur = signal<number | null>(null);
-  protected readonly fromMonthDate = signal<Date>(
-    pickerDateFromMonthKey(currentUtcMonthKey()),
-  );
+  protected readonly fromMonthDate = signal<Date | null>(null);
   protected readonly toMonthDate = signal<Date | null>(null);
 
   protected readonly isOpen = computed(() => this.editor()?.kind === "income");
@@ -287,7 +284,7 @@ export class IncomeEditorSidebarComponent {
   );
 
   protected readonly fromMonthLabel = computed(() =>
-    monthKeyFromPickerDate(this.fromMonthDate()),
+    this.fromMonthDate() ? monthKeyFromPickerDate(this.fromMonthDate()!) : "",
   );
   protected readonly toMonthLabel = computed(() => {
     const d = this.toMonthDate();
@@ -295,11 +292,13 @@ export class IncomeEditorSidebarComponent {
   });
 
   protected readonly isRetroactive = computed(() => {
-    const currentMonth = currentUtcMonthKey();
+    const currentMonth = this.vm()?.calendar?.currentMonth;
+    if (!currentMonth || !this.fromMonthLabel()) return false;
     return this.fromMonthLabel() < currentMonth;
   });
 
   protected readonly isInvalid = computed(() => {
+    if (!this.fromMonthLabel()) return true;
     if (!this.memberId()) return true;
     const amt = this.amountEur();
     if (amt == null || amt < 1) return true;
@@ -308,9 +307,16 @@ export class IncomeEditorSidebarComponent {
     return false;
   });
 
+  private accountCurrentMonth(): string {
+    const month = this.vm()?.calendar?.currentMonth;
+    if (!month) throw new Error("Kontomonat noch nicht geladen");
+    return month;
+  }
+
   constructor() {
     effect(() => {
       const ed = this.editor();
+      if (!this.vm()?.calendar?.currentMonth) return;
       if (ed?.kind !== "income") return;
 
       this.saveError.set(null);
@@ -322,7 +328,9 @@ export class IncomeEditorSidebarComponent {
         this.memberId.set(income.memberId);
         this.amountEur.set(income.amountMinor / 100);
         const fromLabel =
-          income.fromMonth === "open" ? currentUtcMonthKey() : income.fromMonth;
+          income.fromMonth === "open"
+            ? this.accountCurrentMonth()
+            : income.fromMonth;
         this.fromMonthDate.set(pickerDateFromMonthKey(toMonthKey(fromLabel)));
         this.toMonthDate.set(
           income.toMonth
@@ -333,7 +341,9 @@ export class IncomeEditorSidebarComponent {
         // Create: ggf. memberId vorbelegen wenn über "Einkommen ergänzen" geöffnet
         this.memberId.set(ed.memberId ?? "");
         this.amountEur.set(null);
-        this.fromMonthDate.set(pickerDateFromMonthKey(currentUtcMonthKey()));
+        this.fromMonthDate.set(
+          pickerDateFromMonthKey(this.accountCurrentMonth()),
+        );
         this.toMonthDate.set(null);
       }
     });

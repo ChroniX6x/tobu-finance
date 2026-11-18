@@ -1,5 +1,9 @@
 # Sichere Migrationen: Umsetzungsstand
 
+## P04: Kontozeitzone – lokal abgenommen18.11.2026
+
+Neue additive strukturelle Migration `20261116235253618-account-time-zone`, nach dem P02-Memberindex: erweitert Account um effektive/geplante Zone und UTC-Grenze, füllt ausschließlich bekannte vollständig fehlende Felder mit Berlin/null/null und erweitert den Eventvalidator von44 auf45 Codes. Keine Finanzdaten-/Indexänderung, keine neue Collection. Partielle oder unbekannte Altzustände werden abgewiesen. Down blockiert bei erhaltenem Zonenereignis sowie nicht standardmäßiger oder geplanter Zone; niemals Nutzdaten zur Erzwingung löschen. Historische Migrationen/Baseline bleiben unverändert. Tatsächliche Tools-Up/Down/Restore-/Recoveryproben und zweiter17-Gruppen-Vollgate am18.11.2026 PASS; unabhängiger Schlussreview A/Q PASS: [P04-Run](../agents/runs/P04.md). Keine Freigabe zur Bestandsanwendung.
+
 ## E07: Event-Primitiven ohne Recurrence-Domain
 
 `20261108172127336-recurrence-activity-primitives` erweitert ausschließlich den Eventvalidator von 32 auf 44 Codes, ohne Backfill oder Indexänderung. Down blockiert bei erhaltenen neuen Events; historische Migrationen und Baseline bleiben unverändert. Isolierte Plattform-/Tools-Restore-/Resume-/Kill-Proben und Grenzen sind in [E07](../agents/runs/E07.md) dokumentiert. Keine Entwicklungs-/Bestands-/Produktionsanwendung, keine Recurrence-Domain oder Konto-Zonenroute.

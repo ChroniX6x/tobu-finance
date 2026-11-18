@@ -1,0 +1,21 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "e2e",
+    "--workspace=@tobu/web",
+    "--",
+    "account-time-zone.spec.ts",
+    "calendar-flows.spec.ts",
+    "calendar-month-navigation.spec.ts",
+    "master-data-access.spec.ts",
+    "--workers=1"
+  ],
+  "started": "2026-11-17T21:19:46.336Z",
+  "finished": "2026-11-17T21:22:58.316Z",
+  "code": 1,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

@@ -1,4 +1,12 @@
 import type { Page } from "@playwright/test";
+import {
+  accountCalendarFixture,
+  MOCK_ACCOUNT_INSTANT,
+} from "./account-calendar";
+import type { AccountCalendar } from "@tobu/contracts/account-time-zone";
+type CalendarSource = AccountCalendar | (() => AccountCalendar);
+const resolveCalendar = (source: CalendarSource) =>
+  typeof source === "function" ? source() : source;
 
 // ─── Shared mock IDs ────────────────────────────────────────────────────────
 export const ACCOUNT_ID = "100000000000000000000001";
@@ -36,6 +44,7 @@ export const mockCategories = [
 ];
 
 export const mockAccount = {
+  calendar: accountCalendarFixture(),
   _id: ACCOUNT_ID,
   name: "E2E Konto",
   currency: "EUR",
@@ -157,8 +166,9 @@ export async function mockAuth(page: Page, useMocks = true): Promise<void> {
 export async function mockAccountsListRoutes(
   page: Page,
   useMocks = true,
+  calendar: CalendarSource = accountCalendarFixture(),
 ): Promise<void> {
-  await mockAccountOverviewRoutes(page, useMocks);
+  await mockAccountOverviewRoutes(page, useMocks, calendar);
   if (!useMocks) return;
   await page.route("**/api/accounts/summary**", (route) =>
     route.fulfill({
@@ -173,6 +183,7 @@ export async function mockAccountsListRoutes(
 export async function mockAccountOverviewRoutes(
   page: Page,
   useMocks = true,
+  calendar: CalendarSource = accountCalendarFixture(),
 ): Promise<void> {
   await mockAuth(page, useMocks);
   if (!useMocks) return;
@@ -192,7 +203,10 @@ export async function mockAccountOverviewRoutes(
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(mockAccount),
+      body: JSON.stringify({
+        ...mockAccount,
+        calendar: resolveCalendar(calendar),
+      }),
     });
   });
   await page.route("**/api/members**", (route) =>
@@ -264,8 +278,13 @@ export async function mockTransactionsPageRoutes(
 export async function mockWizardRoutes(
   page: Page,
   useMocks = true,
+  options: { instant?: string } = {},
 ): Promise<void> {
-  await mockAccountsListRoutes(page, useMocks);
+  let wizardCalendar = accountCalendarFixture(
+    "Europe/Berlin",
+    options.instant ?? MOCK_ACCOUNT_INSTANT,
+  );
+  await mockAccountsListRoutes(page, useMocks, () => wizardCalendar);
   if (!useMocks) return;
   await mockWizardBaseline(page);
   let memberCounter = 0;
@@ -287,12 +306,17 @@ export async function mockWizardRoutes(
   await page.route("**/api/accounts", (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     const payload = route.request().postDataJSON();
+    wizardCalendar = accountCalendarFixture(
+      payload.timeZone ?? "Europe/Berlin",
+      options.instant ?? MOCK_ACCOUNT_INSTANT,
+    );
     return route.fulfill({
       status: 201,
       contentType: "application/json",
       body: JSON.stringify({
         ...mockAccount,
         ...payload,
+        calendar: wizardCalendar,
         members: (payload.members ?? []).map(
           (member: { memberId: string; role?: string }) => ({
             ...member,
@@ -325,7 +349,7 @@ export async function mockWizardRoutes(
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(mockAccount),
+      body: JSON.stringify({ ...mockAccount, calendar: wizardCalendar }),
     });
   });
 }

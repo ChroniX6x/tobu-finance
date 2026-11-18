@@ -131,6 +131,7 @@ async function checkScope(events: ActivityWriteEvent[], session: ClientSession, 
 function prepare(context: ActivityAuthority, command: Command, intents: readonly ActivityIntent[], scope?: RecurrenceScopePort) {
     const auth = authority(context);
     const recurrenceIntents = intents.filter((intent) => isRecurrenceActivityCode(intent.code));
+    if (intents.some((intent) => intent.code === 'account.timezone.changed') && (!isTrustedAccountContext(context) || context.account.role !== 'owner')) throw new ActivityWriteError('ACTIVITY_ACCOUNT_ZONE_OWNER_REQUIRED');
     if (recurrenceIntents.length) {
         if (!isRecurrenceActivityScope(scope)) throw new ActivityWriteError('ACTIVITY_E07_SCOPE_CAPABILITY_REQUIRED');
         if (auth.actor.kind === 'system' && recurrenceIntents.some((intent) => intent.code !== 'occurrence.generated')) throw new ActivityWriteError('ACTIVITY_E07_USER_REQUIRED');

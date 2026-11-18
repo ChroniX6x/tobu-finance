@@ -140,7 +140,9 @@ for (const role of ["owner", "member"] as const) {
           .getByRole("button", { name: /Mitglied hinzufügen$/ })
           .click();
         await expect(page.locator("#mem-name")).toBeVisible();
-        await expect(page.getByRole("combobox")).toBeVisible();
+        await expect(
+          page.locator(".p-drawer:visible").getByRole("combobox"),
+        ).toBeVisible();
         await page.locator("#mem-name").fill("P02 guest member");
         const memberAdded = page.waitForResponse(
           (response) =>

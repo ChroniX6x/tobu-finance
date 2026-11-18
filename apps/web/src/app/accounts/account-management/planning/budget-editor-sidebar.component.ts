@@ -9,7 +9,6 @@ import {
 import { FormsModule } from "@angular/forms";
 import { Store, select } from "@ngxs/store";
 import {
-  currentUtcMonthKey,
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
   toMonthKey,
@@ -253,9 +252,7 @@ export class BudgetEditorSidebarComponent {
   // Form fields
   protected readonly categoryId = signal<string>("");
   protected readonly amountEur = signal<number | null>(null);
-  protected readonly fromMonthDate = signal<Date>(
-    pickerDateFromMonthKey(currentUtcMonthKey()),
-  );
+  protected readonly fromMonthDate = signal<Date | null>(null);
   protected readonly toMonthDate = signal<Date | null>(null);
 
   protected readonly isOpen = computed(() => this.editor()?.kind === "budget");
@@ -269,7 +266,7 @@ export class BudgetEditorSidebarComponent {
   });
 
   protected readonly fromMonthLabel = computed(() =>
-    monthKeyFromPickerDate(this.fromMonthDate()),
+    this.fromMonthDate() ? monthKeyFromPickerDate(this.fromMonthDate()!) : "",
   );
   protected readonly toMonthLabel = computed(() => {
     const d = this.toMonthDate();
@@ -277,11 +274,13 @@ export class BudgetEditorSidebarComponent {
   });
 
   protected readonly isRetroactive = computed(() => {
-    const currentMonth = currentUtcMonthKey();
+    const currentMonth = this.vm()?.calendar?.currentMonth;
+    if (!currentMonth || !this.fromMonthLabel()) return false;
     return this.fromMonthLabel() < currentMonth;
   });
 
   protected readonly isInvalid = computed(() => {
+    if (!this.fromMonthLabel()) return true;
     if (!this.categoryId()) return true;
     const amt = this.amountEur();
     if (amt == null || amt < 1) return true;
@@ -290,9 +289,16 @@ export class BudgetEditorSidebarComponent {
     return false;
   });
 
+  private accountCurrentMonth(): string {
+    const month = this.vm()?.calendar?.currentMonth;
+    if (!month) throw new Error("Kontomonat noch nicht geladen");
+    return month;
+  }
+
   constructor() {
     effect(() => {
       const ed = this.editor();
+      if (!this.vm()?.calendar?.currentMonth) return;
       if (ed?.kind !== "budget") return;
 
       this.saveError.set(null);
@@ -304,7 +310,9 @@ export class BudgetEditorSidebarComponent {
         this.categoryId.set(budget.categoryId);
         this.amountEur.set(budget.amountMinor / 100);
         const fromLabel =
-          budget.fromMonth === "open" ? currentUtcMonthKey() : budget.fromMonth;
+          budget.fromMonth === "open"
+            ? this.accountCurrentMonth()
+            : budget.fromMonth;
         this.fromMonthDate.set(pickerDateFromMonthKey(toMonthKey(fromLabel)));
         this.toMonthDate.set(
           budget.toMonth
@@ -314,7 +322,9 @@ export class BudgetEditorSidebarComponent {
       } else {
         this.categoryId.set(ed.categoryId ?? "");
         this.amountEur.set(null);
-        this.fromMonthDate.set(pickerDateFromMonthKey(currentUtcMonthKey()));
+        this.fromMonthDate.set(
+          pickerDateFromMonthKey(this.accountCurrentMonth()),
+        );
         this.toMonthDate.set(null);
       }
     });

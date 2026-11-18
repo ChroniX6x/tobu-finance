@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { CreateAccount } from "@tobu/contracts/accounts";
+import type { AccountCalendar } from "@tobu/contracts/account-time-zone";
 import type { CreateMember } from "@tobu/contracts/members";
 import type { CreateCategory } from "@tobu/contracts/categories";
 import type { CreateMemberIncome } from "@tobu/contracts/member-incomes";
@@ -15,7 +16,6 @@ import { HttpClient, HttpContext } from "@angular/common/http";
 import { CREATION_COMMITTED } from "@/core/auth/interceptors/creation.interceptor";
 import { firstValueFrom } from "rxjs";
 import { WizardModel } from "../domain/wizard.model";
-import { currentUtcMonthKey } from "@/shared/utils/calendar-picker";
 import { monthKeyToAnchorIso, MonthKeySchema } from "@tobu/contracts/calendar";
 import { API_BASE_URL } from "@/core/api-base-url.token";
 import { AuthStore } from "@/core/auth/services/auth.store";
@@ -53,7 +53,6 @@ export class WizardDataService {
   }
 
   async createNewAccount(wizardData: WizardModel): Promise<string> {
-    let currentMonth = currentUtcMonthKey();
     const user = this.signedInUser();
     if (!user) throw new Error("Not signed in");
 
@@ -114,16 +113,12 @@ export class WizardDataService {
     const checkpoints: Record<string, string> = JSON.parse(
       sessionStorage.getItem(checkpointKey) ?? "{}",
     );
-    if (checkpoints["initialMonth"])
-      currentMonth = MonthKeySchema.parse(checkpoints["initialMonth"]);
-    else {
-      checkpoints["initialMonth"] = currentMonth;
-      sessionStorage.setItem(checkpointKey, JSON.stringify(checkpoints));
-    }
     const create = async (
       step: string,
-      work: (options: { context: HttpContext }) => Promise<{ _id: string }>,
-    ): Promise<{ _id: string }> => {
+      work: (options: {
+        context: HttpContext;
+      }) => Promise<{ _id: string; calendar?: AccountCalendar }>,
+    ): Promise<{ _id: string; calendar?: AccountCalendar }> => {
       if (checkpoints[step]) return { _id: checkpoints[step] };
       const checkpoint = (body: unknown) => {
         const id = (body as { _id?: string })?._id;
@@ -162,6 +157,7 @@ export class WizardDataService {
 
       // 2) Account anlegen mit echten Member-IDs → POST /api/accounts
       const accountBody: z.input<typeof CreateAccount> = {
+        timeZone: wizardData.timeZone ?? "Europe/Berlin",
         name: wizardData.name,
         members: members.map((member) => ({
           memberId: memberMap.get(member.tempId)!,
@@ -178,6 +174,20 @@ export class WizardDataService {
         ),
       );
       const accountId = accountResponse._id;
+      const calendar =
+        accountResponse.calendar ??
+        (
+          await firstValueFrom(
+            this.http.get<ApiAccount>(
+              `${this.baseUrl}/api/accounts/${accountId}`,
+            ),
+          )
+        ).calendar;
+      const currentMonth = MonthKeySchema.parse(
+        checkpoints["initialMonth"] ?? calendar.currentMonth,
+      );
+      checkpoints["initialMonth"] = currentMonth;
+      sessionStorage.setItem(checkpointKey, JSON.stringify(checkpoints));
       // The current API stores opening balance and incomes in dedicated resources.
       await firstValueFrom(
         this.http.put(`${this.baseUrl}/api/account-balances`, {

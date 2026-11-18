@@ -10,7 +10,6 @@ import { FormsModule } from "@angular/forms";
 import { ContributionDistributionSchema } from "@tobu/contracts/contribution-rules";
 import { Store, select } from "@ngxs/store";
 import {
-  currentUtcMonthKey,
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
   toMonthKey,
@@ -325,9 +324,7 @@ export class ContributionRuleEditorSidebarComponent {
   protected readonly description = signal("");
   protected readonly amountEur = signal<number | null>(null);
   protected readonly recurring = signal(true);
-  protected readonly fromMonthDate = signal<Date>(
-    pickerDateFromMonthKey(currentUtcMonthKey()),
-  );
+  protected readonly fromMonthDate = signal<Date | null>(null);
   protected readonly toMonthDate = signal<Date | null>(null);
   protected readonly currentDistribution = signal<Distribution>({
     mode: "proRataIncome",
@@ -364,7 +361,7 @@ export class ContributionRuleEditorSidebarComponent {
   );
 
   protected readonly fromMonthLabel = computed(() =>
-    monthKeyFromPickerDate(this.fromMonthDate()),
+    this.fromMonthDate() ? monthKeyFromPickerDate(this.fromMonthDate()!) : "",
   );
   protected readonly toMonthLabel = computed(() => {
     const d = this.toMonthDate();
@@ -377,7 +374,8 @@ export class ContributionRuleEditorSidebarComponent {
   });
 
   protected readonly isRetroactive = computed(() => {
-    const currentMonth = currentUtcMonthKey();
+    const currentMonth = this.vm()?.calendar?.currentMonth;
+    if (!currentMonth || !this.fromMonthLabel()) return false;
     return this.fromMonthLabel() < currentMonth;
   });
 
@@ -387,6 +385,7 @@ export class ContributionRuleEditorSidebarComponent {
   });
 
   protected readonly isInvalid = computed(() => {
+    if (!this.fromMonthLabel()) return true;
     if (!this.description().trim()) return true;
     const amt = this.amountEur();
     if (amt == null || amt < 1) return true;
@@ -402,9 +401,16 @@ export class ContributionRuleEditorSidebarComponent {
     return false;
   });
 
+  private accountCurrentMonth(): string {
+    const month = this.vm()?.calendar?.currentMonth;
+    if (!month) throw new Error("Kontomonat noch nicht geladen");
+    return month;
+  }
+
   constructor() {
     effect(() => {
       const ed = this.editor();
+      if (!this.vm()?.calendar?.currentMonth) return;
       if (ed?.kind !== "rule") return;
 
       this.saveError.set(null);
@@ -417,7 +423,7 @@ export class ContributionRuleEditorSidebarComponent {
         this.description.set(rule.description ?? "");
         this.amountEur.set(rule.amountMinor / 100);
         this.recurring.set(rule.recurring);
-        const fromLabel = rule.fromMonth ?? currentUtcMonthKey();
+        const fromLabel = rule.fromMonth ?? this.accountCurrentMonth();
         this.fromMonthDate.set(pickerDateFromMonthKey(toMonthKey(fromLabel)));
         this.toMonthDate.set(
           rule.toMonth
@@ -437,7 +443,9 @@ export class ContributionRuleEditorSidebarComponent {
         this.description.set("");
         this.amountEur.set(null);
         this.recurring.set(true);
-        this.fromMonthDate.set(pickerDateFromMonthKey(currentUtcMonthKey()));
+        this.fromMonthDate.set(
+          pickerDateFromMonthKey(this.accountCurrentMonth()),
+        );
         this.toMonthDate.set(null);
         this.currentDistribution.set({ mode: "proRataIncome" });
       }

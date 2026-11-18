@@ -526,7 +526,7 @@ test('E02 actor/account context: real JWT, HTTP and Mongo (owner, member, strang
         const legacyMember = new ObjectId();
         const legacy = new ObjectId();
         await db.collection('members').insertOne({ _id: legacyMember, name: 'Legacy', email: null, userId: null, createdAt: new Date(), updatedAt: new Date(), __v: 0 });
-        await db.collection('accounts').insertOne({ _id: legacy, name: 'Legacy', currency: 'EUR', members: [{ memberId: legacyMember, role: 'owner' }] });
+        await db.collection('accounts').insertOne({ _id: legacy, name: 'Legacy', currency: 'EUR', effectiveZone: 'Europe/Berlin', pendingZone: null, effectiveAtUTC: null, members: [{ memberId: legacyMember, role: 'owner' }] });
         const before = await snapshot();
         for (const who of [alice, bob, carol, admin]) {
             assert.equal((await call(who.token, 'GET', `/api/accounts/${legacy}/overview`)).status, 404, `${who.name} legacy read`);

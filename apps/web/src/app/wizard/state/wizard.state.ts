@@ -138,6 +138,7 @@ export class WizardState {
           state.data = {};
         }
         state.data.name = infos.name;
+        state.data.timeZone = infos.timeZone ?? "Europe/Berlin";
       }),
     );
   }

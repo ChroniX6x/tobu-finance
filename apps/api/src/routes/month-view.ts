@@ -5,6 +5,7 @@ import { QueryMonthView } from '@tobu/contracts/read-queries';
 import { addMonthsToMonthKey, monthKeyOfUtcDate, monthKeyToAnchor } from '@tobu/contracts/calendar';
 
 import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
 import { requireAccountAccess } from '../auth/account-access.js';
 import Member from '../models/Member.js';
 import Transaction from '../models/Transaction.js';
@@ -16,7 +17,6 @@ import ContributionRule from '../models/ContributionRule.js';
 
 import { validateQuery } from '../middleware/validate.js';
 import { monthRangeFromISO, toMonthAnchorISO } from '../utils/date.js';
-import { currentMonthKeyUtc } from '../lib/month.js';
 import { now } from '../lib/clock.js';
 import { incomeWeights, distribute, type Dist } from '../utils/contrib.js';
 
@@ -48,7 +48,7 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
 
     // Resolve target month
     const monthParam: string | undefined = (req as any).q?.month;
-    const targetMonthISO: string = toMonthAnchorISO(monthParam ?? currentMonthKeyUtc(now()));
+    const targetMonthISO: string = toMonthAnchorISO(monthParam ?? accountCalendar(account, now()).currentMonth);
 
     const { start: monthStart, end: monthEnd } = monthRangeFromISO(targetMonthISO);
 

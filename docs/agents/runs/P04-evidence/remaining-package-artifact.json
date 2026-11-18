@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+    "run",
+    "package:artifact"
+  ],
+  "started": "2026-11-17T22:41:44.486Z",
+  "finished": "2026-11-17T22:41:49.032Z",
+  "code": 0,
+  "env": {
+    "TOBU_INTEGRATION_CONCURRENCY": "1"
+  },
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

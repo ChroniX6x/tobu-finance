@@ -1,5 +1,7 @@
 # Offene Punkte der Transformation
 
+**P04-Abschluss18.11.2026:** Kontozeitzone/F6/TZ-01–15/EIT35 sind im [P04-Umfang mit A/Q PASS abgenommen](../agents/runs/P04.md), einschließlich unabhängigem Schlussreview und lokalem17-Gruppen-Vollgate auf dirty0839167. Ältere P04-Offenangaben unten sind historische Stände. Tatsächliche spätere Ensure-/Parent-/Occurrence-Races, REC-NAME-001/Legacyablösung und unveränderte Sicherheits-/Betriebs-/CI-Aufgaben bleiben separat. Keine Folgephase oder Commits freigegeben.
+
 ## REC-NAME-001: Temporären MVP-Namen bei Legacy-Ablösung entfernen
 
 **Offen; Nutzervereinbarung16.11.2026.** `packages/contracts/src/recurrence-mvp.ts` trennt derzeit die neuen Buchungsvorlagenverträge von den Legacy-Verträgen in `recurrences.ts`. Der Zusatz `mvp` ist vorübergehend und soll nicht als dauerhafter Modulname bleiben.

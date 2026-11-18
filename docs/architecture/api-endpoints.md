@@ -17,6 +17,7 @@ Quelle: packages/contracts/src/endpoints.ts. Keine weiteren API-Verbraucher sind
 | POST | /api/accounts | bearer | Zod-Schema | — | 201 |
 | PATCH | /api/accounts/:id | bearer | Zod-Schema | — | 200 |
 | POST | /api/accounts/:id/members | bearer | Zod-Schema | — | 200 |
+| POST | /api/accounts/:id/time-zone | bearer | Zod-Schema | — | 200 |
 | DELETE | /api/accounts/:id/members/:memberId | bearer | — | — | 200 |
 | GET | /api/members | bearer | — | Zod-Schema | 200 |
 | POST | /api/members | bearer | Zod-Schema | — | 201 |

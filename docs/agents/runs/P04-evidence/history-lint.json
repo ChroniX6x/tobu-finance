@@ -1,0 +1,14 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Users\\hoffm\\Documents\\DevProjects\\tobu-finance\\node_modules\\eslint\\bin\\eslint.js",
+    "apps/api/tests/integration/month-intervals.test.mjs",
+    "scripts/test-stack.mjs"
+  ],
+  "started": "2026-11-18T18:59:59.381Z",
+  "finished": "2026-11-18T19:00:08.373Z",
+  "code": 1,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

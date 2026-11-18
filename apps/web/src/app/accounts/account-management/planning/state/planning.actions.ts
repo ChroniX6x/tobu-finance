@@ -5,13 +5,16 @@ import {
   UpdateIncomePayload,
   CreateContributionRulePayload,
   UpdateContributionRulePayload,
-} from '../planning.models';
+} from "../planning.models";
 
-const prefix = '[Planning]';
+const prefix = "[Planning]";
 
 export class LoadPlanning {
   static readonly type = `${prefix} Load`;
-  constructor(public accountId: string, public referenceMonth: string) {}
+  constructor(
+    public accountId: string,
+    public referenceMonth: string = "",
+  ) {}
 }
 
 export class SetPlanningReferenceMonth {
@@ -28,7 +31,7 @@ export class ReloadPlanning {
 export class OpenBudgetSidebar {
   static readonly type = `${prefix} Open Budget Sidebar`;
   constructor(
-    public mode: 'create' | 'edit',
+    public mode: "create" | "edit",
     public budgetId?: string,
     public categoryId?: string,
   ) {}
@@ -37,7 +40,7 @@ export class OpenBudgetSidebar {
 export class OpenIncomeSidebar {
   static readonly type = `${prefix} Open Income Sidebar`;
   constructor(
-    public mode: 'create' | 'edit',
+    public mode: "create" | "edit",
     public incomeId?: string,
     public memberId?: string,
   ) {}
@@ -46,9 +49,9 @@ export class OpenIncomeSidebar {
 export class OpenRuleSidebar {
   static readonly type = `${prefix} Open Rule Sidebar`;
   constructor(
-    public mode: 'create' | 'edit',
+    public mode: "create" | "edit",
     public ruleId?: string,
-    public ruleType?: 'additional' | 'topup',
+    public ruleType?: "additional" | "topup",
   ) {}
 }
 
@@ -65,7 +68,10 @@ export class CreateBudget {
 
 export class UpdateBudget {
   static readonly type = `${prefix} Update Budget`;
-  constructor(public budgetId: string, public payload: UpdateBudgetPayload) {}
+  constructor(
+    public budgetId: string,
+    public payload: UpdateBudgetPayload,
+  ) {}
 }
 
 export class DeleteBudget {
@@ -82,7 +88,10 @@ export class CreateIncome {
 
 export class UpdateIncome {
   static readonly type = `${prefix} Update Income`;
-  constructor(public incomeId: string, public payload: UpdateIncomePayload) {}
+  constructor(
+    public incomeId: string,
+    public payload: UpdateIncomePayload,
+  ) {}
 }
 
 export class DeleteIncome {
@@ -99,7 +108,10 @@ export class CreateContributionRule {
 
 export class UpdateContributionRule {
   static readonly type = `${prefix} Update Contribution Rule`;
-  constructor(public ruleId: string, public payload: UpdateContributionRulePayload) {}
+  constructor(
+    public ruleId: string,
+    public payload: UpdateContributionRulePayload,
+  ) {}
 }
 
 export class DeleteContributionRule {

@@ -1,0 +1,5 @@
+
+> tobu-finance@0.0.0 format:check
+> node scripts/check-style.mjs format
+
+format: Prettier passed; legacy exceptions are recorded, new violations fail

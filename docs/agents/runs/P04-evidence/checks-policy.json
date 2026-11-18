@@ -1,0 +1,13 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "--test",
+    "apps/api/tests/unit/account-time-zone.test.mjs"
+  ],
+  "started": "2026-11-17T20:53:00.645Z",
+  "finished": "2026-11-17T20:53:01.216Z",
+  "code": 0,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

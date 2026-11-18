@@ -13,4 +13,4 @@ export const MUTATION_PROOF_HEADER = 'X-Tobu-Mutation';
 export const MutationProofRequiredSchema = z.strictObject({ error: z.literal('MUTATION_PROOF_REQUIRED'), mutationProof: CreationProofSchema });
 export const usesMutationProof = (method: string, path: string) =>
     (['PATCH', 'PUT', 'DELETE'].includes(method.toUpperCase()) && /^\/api\/(accounts|members|transactions|categories|member-incomes|category-budgets|contribution-rules|carryovers|account-balances|recurrences)(\/|$)/.test(path)) ||
-    (method.toUpperCase() === 'POST' && /^\/api\/accounts\/[^/]+\/members\/?$/.test(path));
+    (method.toUpperCase() === 'POST' && /^\/api\/accounts\/[^/]+\/(members|time-zone)\/?$/.test(path));

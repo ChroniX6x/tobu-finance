@@ -3,10 +3,13 @@ import {
   Component,
   computed,
   inject,
-  OnInit,
+  effect,
+  untracked,
   signal,
 } from "@angular/core";
 import { ActivatedRoute } from "@angular/router";
+import { toSignal } from "@angular/core/rxjs-interop";
+import { map } from "rxjs";
 import { Store, select } from "@ngxs/store";
 import {
   CurrencyPipe,
@@ -32,7 +35,6 @@ import { LoadMonthView } from "./month-view.actions";
 import { EinzahlungDrawer } from "./components/einzahlung-drawer";
 import { MonthViewMemberUi } from "@/accounts/domain/month-view.ui-model";
 import {
-  currentUtcMonthKey,
   formatBankDate,
   formatMonthKey,
   monthKeyFromPickerDate,
@@ -65,7 +67,7 @@ import {
     EinzahlungDrawer,
   ],
 })
-export class MonthView implements OnInit {
+export class MonthView {
   private readonly store = inject(Store);
   private readonly route = inject(ActivatedRoute);
 
@@ -131,10 +133,19 @@ export class MonthView implements OnInit {
   ];
 
   /** Date object bound to the p-datepicker (view only: month+year) */
-  protected pickerDate = new Date();
+  protected pickerDate: Date | null = null;
 
-  protected readonly accountId = computed(
-    () => this.route.snapshot.params["accountId"] as string,
+  protected readonly accountId = toSignal(
+    this.route.params.pipe(map((params) => params["accountId"] as string)),
+    { initialValue: this.route.snapshot.params["accountId"] as string },
+  );
+  private readonly requestedMonth = toSignal(
+    this.route.queryParamMap.pipe(
+      map((params) => params.get("month") ?? undefined),
+    ),
+    {
+      initialValue: this.route.snapshot.queryParamMap.get("month") ?? undefined,
+    },
   );
 
   /** Month label for display e.g. "Aug. 2025" */
@@ -345,12 +356,19 @@ export class MonthView implements OnInit {
   /** Member for which the payment drawer is opened */
   protected readonly drawerMember = signal<MonthViewMemberUi | null>(null);
 
-  ngOnInit(): void {
-    const accountId = this.accountId();
-    // Default to current month
-    const month = currentUtcMonthKey();
-    this.pickerDate = pickerDateFromMonthKey(month);
-    this.store.dispatch(new LoadMonthView(accountId, month));
+  constructor() {
+    effect(() => {
+      const accountId = this.accountId();
+      const month = this.requestedMonth();
+      if (accountId)
+        untracked(() =>
+          this.store.dispatch(new LoadMonthView(accountId, month)),
+        );
+    });
+    effect(() => {
+      const month = this.selectedMonth();
+      if (month) this.pickerDate = pickerDateFromMonthKey(month);
+    });
   }
 
   protected prevMonth(): void {
@@ -557,13 +575,15 @@ export class MonthView implements OnInit {
 
   /** Called when the drawer emits (saved) — reloads the month view */
   protected onDrawerSaved(): void {
-    const month = this.selectedMonth() ?? currentUtcMonthKey();
+    const month = this.selectedMonth() ?? undefined;
     this.store.dispatch(new LoadMonthView(this.accountId(), month));
   }
 
   /** Called from error-state retry button. */
   protected reload(): void {
-    this.ngOnInit();
+    this.store.dispatch(
+      new LoadMonthView(this.accountId(), this.selectedMonth() ?? undefined),
+    );
   }
 
   /** Returns the color config for a category at a given index in the sorted list */

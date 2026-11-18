@@ -100,7 +100,7 @@ test('E07 additive event-validator migration, retained history, actual Tools res
         await execute(r);
         assert.deepEqual(await save(), original, 'no backfill');
         const samples = { ...activitySamples(ids), 'member.updated': ['member', ids.member, { memberId: ids.member, changedFields: ['name'] }], ...recurrenceActivitySamples(ids) };
-        assert.deepEqual(Object.keys(samples).sort(), [...ACTIVITY_CODES].sort());
+        assert.deepEqual(Object.keys(samples).sort(), ACTIVITY_CODES.filter((code) => code !== 'account.timezone.changed').sort(), 'E07 stays frozen at44; account timezone is a later migration');
         assert.equal(Object.keys(samples).length, 44);
         for (const [code, [kind, id, params]] of Object.entries(samples)) {
             const value = row(code, kind, id, params);

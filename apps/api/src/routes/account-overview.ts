@@ -3,6 +3,7 @@ import { Types } from 'mongoose';
 import { DateTime } from 'luxon';
 
 import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
 import { requireAccountAccess } from '../auth/account-access.js';
 import Member from '../models/Member.js';
 import Transaction from '../models/Transaction.js';
@@ -39,7 +40,7 @@ r.get('/:id/overview', async (req, res) => {
 
     // current month (ISO month anchor, UTC; the clock can be frozen in tests only)
     const now = DateTime.fromJSDate(clockNow(), { zone: 'utc' });
-    const currentMonthISO = toMonthAnchorISO(now.toJSDate());
+    const currentMonthISO = toMonthAnchorISO(accountCalendar(account, now.toJSDate()).currentMonth);
     const { start: curStart, end: curEnd } = monthRangeFromISO(currentMonthISO);
 
     // Mitglieder
@@ -62,7 +63,7 @@ r.get('/:id/overview', async (req, res) => {
     }
 
     // History Labels
-    const labelsISO = lastNMonthAnchorsISO(historyMonths, now.toJSDate());
+    const labelsISO = lastNMonthAnchorsISO(historyMonths, curStart);
     const firstISO = labelsISO[0];
     const lastISO = labelsISO[labelsISO.length - 1];
     if (!firstISO || !lastISO) throw new Error('Account history must contain at least one month');

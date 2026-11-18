@@ -5,6 +5,7 @@ import { QueryPlanning } from '@tobu/contracts/read-queries';
 import { monthKeyOfUtcDate } from '@tobu/contracts/calendar';
 
 import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
 import { requireAccountAccess } from '../auth/account-access.js';
 import Member from '../models/Member.js';
 import Category from '../models/Category.js';
@@ -14,7 +15,7 @@ import ContributionRule from '../models/ContributionRule.js';
 
 import { validateQuery } from '../middleware/validate.js';
 import { monthRangeFromISO, toMonthAnchorISO } from '../utils/date.js';
-import { currentMonthKeyUtc, isActiveInMonth as rangeActiveInMonth } from '../lib/month.js';
+import { isActiveInMonth as rangeActiveInMonth } from '../lib/month.js';
 import { now } from '../lib/clock.js';
 import { incomeWeights, distribute, type Dist } from '../utils/contrib.js';
 
@@ -38,7 +39,8 @@ r.get('/:accountId/planning', validateQuery(QueryPlanning), async (req, res) => 
 
     // Resolve reference month
     const monthParam: string | undefined = (req as any).q?.month;
-    const refMonthISO: string = toMonthAnchorISO(monthParam ?? currentMonthKeyUtc(now()));
+    const calendar = accountCalendar(account, now());
+    const refMonthISO: string = toMonthAnchorISO(monthParam ?? calendar.currentMonth);
 
     const refMonthLabel = refMonthISO.slice(0, 7); // "YYYY-MM"
     const { start: monthStart, end: monthEnd } = monthRangeFromISO(refMonthISO);
@@ -386,6 +388,7 @@ r.get('/:accountId/planning', validateQuery(QueryPlanning), async (req, res) => 
     res.json({
         accountId,
         referenceMonth: refMonthLabel,
+        calendar,
         overview,
         budgets: budgetsVm,
         incomes: incomesVm,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { Month } from './common.js';
+import { AccountTimeZoneSchema } from './account-time-zone.js';
 export { Month };
 export const ObjectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ObjectId');
 export const QueryAccounts = z.object({
@@ -28,12 +29,13 @@ export const AddMemberToAccount = z.object({
     role: z.enum(['owner', 'member'])
 });
 export const CreateAccount = z.object({
+    timeZone: AccountTimeZoneSchema.optional(),
     name: z.string().nullable().optional(),
     currency: z.string().min(1).max(64).default('EUR').optional(),
     members: z.array(AccountMember).optional(),
     settings: AccountSettings.optional()
 });
-export const UpdateAccount = CreateAccount.partial();
+export const UpdateAccount = CreateAccount.omit({ timeZone: true }).partial().strict();
 const includeEnum = z.enum(['members', 'categories', 'transactions', 'memberIncomes', 'carryovers', 'accountBalances', 'categoryBudgets', 'recurrences']);
 export const QueryAccountExpanded = z
     .object({

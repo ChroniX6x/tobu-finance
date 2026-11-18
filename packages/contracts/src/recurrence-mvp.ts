@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import { ObjId, MoneyMinor, Role } from './common.js';
-import { MonthKeySchema, BankDateCarrierSchema, CanonicalUtcMonthAnchorSchema, isValidIanaTimeZone, monthKeyFromAnchor, monthKeyFromBankDateCarrier } from './calendar.js';
+import { MonthKeySchema, BankDateCarrierSchema, CanonicalUtcMonthAnchorSchema, monthKeyFromAnchor, monthKeyFromBankDateCarrier } from './calendar.js';
 import { ActivityItemSchema, isRecurrenceActivityCode } from './activity.js';
 import { PatchTx, TransactionSchema } from './transactions.js';
+import { AccountZoneStateSchema, ChangeAccountTimeZoneSchema, DEFAULT_ACCOUNT_TIME_ZONE } from './account-time-zone.js';
 
 // P03 contract-only domain. These schemas do not expose a writer or replace legacy recurrences.ts.
 const Version = z.number().int().min(1).max(Number.MAX_SAFE_INTEGER);
@@ -214,18 +215,9 @@ export const RecurrenceErrorCodeSchema = z.enum([
 ]);
 export const RecurrenceErrorSchema = z.strictObject({ code: RecurrenceErrorCodeSchema, message: z.string().min(1).max(200) });
 export const RecurrenceAvailabilitySchema = z.strictObject({ implemented: z.literal(false), enabled: z.literal(false), autoEnsureEnabled: z.literal(false) });
-export const RecurrenceAccountZoneSchema = z
-    .strictObject({
-        effectiveZone: z.string().refine(isValidIanaTimeZone),
-        pendingZone: z.string().refine(isValidIanaTimeZone).nullable(),
-        effectiveAtUTC: Instant.nullable(),
-        accountVersion: Version
-    })
-    .superRefine((zone, ctx) => {
-        if ((zone.pendingZone === null) !== (zone.effectiveAtUTC === null)) ctx.addIssue({ code: 'custom', message: 'Planned zone and boundary must be present together' });
-    });
-export const RecurrenceZoneUpdateSchema = z.strictObject({ timeZone: z.string().refine(isValidIanaTimeZone), ...mutation });
-export const RECURRENCE_DEFAULT_ACCOUNT_ZONE = 'Europe/Berlin';
+export const RecurrenceAccountZoneSchema = AccountZoneStateSchema;
+export const RecurrenceZoneUpdateSchema = ChangeAccountTimeZoneSchema;
+export const RECURRENCE_DEFAULT_ACCOUNT_ZONE = DEFAULT_ACCOUNT_TIME_ZONE;
 // Planned V14/V18 extension of the existing Transaction PATCH, never a second booking engine.
 export const RecurrenceBookSchema = PatchTx.extend({
     status: z.literal('booked'),

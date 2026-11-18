@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "scripts/test-stack.mjs",
+    "browser",
+    "account-time-zone.real.spec.ts",
+    "calendar-qa.real.spec.ts",
+    "calendar-wizard.real.spec.ts"
+  ],
+  "started": "2026-11-17T21:22:58.469Z",
+  "finished": "2026-11-17T21:26:02.835Z",
+  "code": 0,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

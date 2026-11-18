@@ -91,10 +91,10 @@ test('P02 real HTTP: provenance, distribution, caller role and rejected requests
 
 for (const [zone, instant, month] of [
     ['Pacific/Honolulu', '2027-01-01T00:00:00.000Z', '2027-01'],
-    ['Pacific/Kiritimati', '2026-12-31T23:59:59.999Z', '2026-12'],
-    ['UTC', '2026-02-28T23:59:59.999Z', '2026-02']
+    ['Pacific/Kiritimati', '2026-12-31T23:59:59.999Z', '2027-01'],
+    ['UTC', '2026-02-28T23:59:59.999Z', '2026-03']
 ]) {
-    test(`P02 legacy default UTC month: ${zone} at ${instant}`, { timeout: 180000 }, async (t) => {
+    test(`P02/P04 legacy default Berlin-account month: ${zone} at ${instant}`, { timeout: 180000 }, async (t) => {
         const s = await activityStack(t, { zone, instant });
         const owner = await s.register('p02-calendar');
         const a = await account(s, owner);

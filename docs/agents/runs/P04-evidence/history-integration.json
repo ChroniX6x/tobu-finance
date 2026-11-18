@@ -1,0 +1,16 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "scripts/test-stack.mjs",
+    "integration",
+    "month-intervals.test.mjs"
+  ],
+  "started": "2026-11-18T19:04:30.334Z",
+  "finished": "2026-11-18T19:05:33.622Z",
+  "code": 0,
+  "env": {
+    "TOBU_INTEGRATION_CONCURRENCY": "1"
+  },
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

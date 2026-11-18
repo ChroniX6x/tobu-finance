@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
 import AccountBalance from '../models/AccountBalance.js';
 import Member from '../models/Member.js';
 import { validateQuery } from '../middleware/validate.js';
@@ -14,8 +15,8 @@ const r = Router();
 const DEFAULT_STALENESS_THRESHOLD_DAYS = 30;
 
 // Baue Liste der letzten N Monate (älteste -> neueste), als Date (UTC 1. des Monats 00:00)
-function lastNMonthsDates(n: number): Date[] {
-    return lastNMonthAnchorsISO(n, now()).map((iso) => new Date(iso));
+function lastNMonthsDates(n: number, month: Date): Date[] {
+    return lastNMonthAnchorsISO(n, month).map((iso) => new Date(iso));
 }
 
 /**
@@ -90,7 +91,7 @@ r.get('/summary', validateQuery(QueryAccountsSummary), async (req, res) => {
     if (memberIds.length === 0) return res.json([]); // User hat keine Members
 
     // 3) Finde alle Accounts, an denen einer dieser Member beteiligt ist
-    const accounts = await Account.find({ 'members.memberId': { $in: memberIds } }, { name: 1, members: 1, settings: 1 }).lean();
+    const accounts = await Account.find({ 'members.memberId': { $in: memberIds } }, { name: 1, members: 1, settings: 1, effectiveZone: 1, pendingZone: 1, effectiveAtUTC: 1, __v: 1 }).lean();
 
     if (accounts.length === 0) return res.json([]);
 
@@ -113,17 +114,7 @@ r.get('/summary', validateQuery(QueryAccountsSummary), async (req, res) => {
     }
 
     // 5) Für balanceHistory: Hole nur Balances im gewünschten Fenster
-    const monthsDates = lastNMonthsDates(months);
-    const firstMonth = monthsDates[0];
-    const lastMonth = monthsDates[monthsDates.length - 1];
-
-    const windowBalances = await AccountBalance.find(
-        {
-            accountId: { $in: accountIds },
-            month: { $gte: firstMonth, $lte: lastMonth }
-        },
-        { accountId: 1, month: 1, closingBalanceMinor: 1 }
-    ).lean();
+    const windowBalances = allBalances; // Already account-scoped; each account selects its own CURRENT history window below.
 
     // Map: accountId -> Map(monthISO -> closingBalanceMinor)
     const byAccount: Record<string, Map<string, number>> = {};
@@ -136,6 +127,8 @@ r.get('/summary', validateQuery(QueryAccountsSummary), async (req, res) => {
 
     // 6) Aggregiere Ergebnis
     const result = accounts.map((acc: any) => {
+        const calendar = accountCalendar(acc, today);
+        const monthsDates = lastNMonthsDates(months, new Date(toMonthAnchorISO(calendar.currentMonth)));
         const aid = String(acc._id);
         const accountBalances = balancesByAccount[aid] ?? [];
 
@@ -144,7 +137,7 @@ r.get('/summary', validateQuery(QueryAccountsSummary), async (req, res) => {
 
         const currentBalanceMinor = lastReliable?.balanceMinor ?? 0;
         // Without a snapshot the field holds the current calendar month as a month anchor (never "now" as a full instant).
-        const currentMonth = lastReliable?.month ?? toMonthAnchorISO(today);
+        const currentMonth = lastReliable?.month ?? toMonthAnchorISO(calendar.currentMonth);
 
         // Berechne Staleness
         const stalenessDays = calculateStaleness(currentMonth, today);

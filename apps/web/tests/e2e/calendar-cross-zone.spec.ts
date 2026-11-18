@@ -7,6 +7,10 @@
  */
 import { expect, test, type Page } from "./helpers/test-fixture";
 import {
+  accountCalendarFixture,
+  MOCK_ACCOUNT_INSTANT,
+} from "./helpers/account-calendar";
+import {
   ACCOUNT_ID,
   MEMBER_1_ID,
   mockAccountOverviewRoutes,
@@ -57,18 +61,29 @@ const monthView = (month: string) => ({
   categoryHistory: [],
 });
 
-async function mockMonthView(page: Page, requestedMonths: string[]) {
-  await mockAccountOverviewRoutes(page);
-  await page.route(`**/api/accounts/${ACCOUNT_ID}/month-view?**`, (route) => {
-    const month =
-      new URL(route.request().url()).searchParams.get("month") ?? "";
-    requestedMonths.push(month);
-    return route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(monthView(month)),
-    });
-  });
+async function mockMonthView(
+  page: Page,
+  requestedMonths: string[],
+  instant = MOCK_ACCOUNT_INSTANT,
+) {
+  const calendar = accountCalendarFixture("UTC", instant);
+  await mockAccountOverviewRoutes(page, true, calendar);
+  await page.route(
+    (url) => url.pathname === `/api/accounts/${ACCOUNT_ID}/month-view`,
+    (route) => {
+      expect(route.request().method()).toBe("GET");
+      const requested = new URL(route.request().url()).searchParams.get(
+        "month",
+      );
+      const month = requested ?? calendar.currentMonth;
+      requestedMonths.push(requested ?? "");
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(monthView(month)),
+      });
+    },
+  );
 }
 
 for (const timezoneId of ZONES) {
@@ -224,17 +239,17 @@ for (const timezoneId of ZONES) {
       const months: string[] = [];
       // 2026-10-31T23:30Z is already November in Tokyo but still October in UTC
       await page.clock.setFixedTime(new Date("2026-10-31T23:30:00.000Z"));
-      await mockMonthView(page, months);
+      await mockMonthView(page, months, "2026-10-31T23:30:00.000Z");
 
       // A recorded request precedes response consumption. Finish the exact body
       // before another navigation can cancel it while the contract guard reads.
-      const responseFor = (month: string) =>
+      const responseFor = (month: string, initial = false) =>
         page
           .waitForResponse((response) => {
             const url = new URL(response.url());
             return (
               url.pathname === `/api/accounts/${ACCOUNT_ID}/month-view` &&
-              url.searchParams.get("month") === month
+              url.searchParams.get("month") === (initial ? null : month)
             );
           })
           .then(async (response) => {
@@ -242,7 +257,7 @@ for (const timezoneId of ZONES) {
           });
       const picker = page.locator(".month-nav-picker input");
       await Promise.all([
-        responseFor("2026-10"),
+        responseFor("2026-10", true),
         page.goto(`/accounts/${ACCOUNT_ID}/month`),
       ]);
       await expect(picker).toHaveValue(/(?:Oct|Okt).*2026/);
@@ -256,7 +271,7 @@ for (const timezoneId of ZONES) {
         page.locator("button:has(.pi-chevron-left)").first().click(),
       ]);
       await expect(picker).toHaveValue(/(?:Oct|Okt).*2026/);
-      expect(months).toEqual(["2026-10", "2026-11", "2026-10"]);
+      expect(months).toEqual(["", "2026-11", "2026-10"]);
     });
 
     test("account overview shows the stored month, not the previous one (CAL-21)", async ({

@@ -1,0 +1,5 @@
+
+> tobu-finance@0.0.0 format:check
+> node scripts/check-style.mjs format
+
+apps/web/src/app/wizard/base-information/base-information.html: run Prettier on this new/changed file

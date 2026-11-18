@@ -1,0 +1,13 @@
+{
+  "command": [
+    "C:\\Program Files\\nodejs\\node.exe",
+    "C:\\Users\\hoffm\\Documents\\DevProjects\\tobu-finance\\docs\\agents\\runs\\P04-evidence\\run.mjs",
+    "format"
+  ],
+  "started": "2026-11-17T20:02:32.285Z",
+  "finished": "2026-11-17T20:02:39.341Z",
+  "code": 0,
+  "env": {},
+  "head": "083916700129f40ebf7662d694e2b21b280d0c26",
+  "dirty": true
+}

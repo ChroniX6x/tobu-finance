@@ -1,0 +1,79 @@
+
+> tobu-finance@0.0.0 test:api
+> npm run test --workspace=@tobu/api
+
+
+> @tobu/api@1.0.0 test
+> npm run build && node --test tests/unit/*.test.mjs
+
+
+> @tobu/api@1.0.0 prebuild
+> npm run build --workspace=@tobu/contracts
+
+
+> @tobu/contracts@0.0.0 build
+> tsc -p tsconfig.json
+
+
+> @tobu/api@1.0.0 build
+> node scripts/build.mjs
+
+✔ TZ-01/02/03/04: account CURRENT uses explicit IANA, default Berlin, independent clocks (56.5757ms)
+✔ TZ-06/11/12/13: future-only max boundary, replacements, cancellation, expired projection without writes (21.8705ms)
+✔ TZ-04/13: leap/year, DST fold/gap and extreme zones keep CURRENT monotone across activation (171.1031ms)
+✔ system actor: closed trigger set, verified initiator format, immutable (7.8461ms)
+✔ system actor is internal: no route and no request-reading code can reach it (44.6592ms)
+✔ frozen baseline plus explicit additive model changes including P04 represents current models and migrated validators (6.7348ms)
+✔ a later budget never changes earlier months (the A29 retroactivity) (33.0143ms)
+✔ ended budget and follow-up budget: each month counts only the budgets valid in it, independent of any clock (1.2924ms)
+✔ overlapping budgets add up only where they overlap (1.6369ms)
+✔ gaps stay gaps; contiguous months with identical totals are merged (2.4934ms)
+✔ unbounded start and end, a single month, the year boundary and a leap-year month (0.8613ms)
+✔ inverted budgets produce no period and the end of the supported years stays open instead of throwing (0.4478ms)
+✔ the result is independent of the order of the budgets and equals a month-by-month evaluation (6.453ms)
+✔ income-weighted contributions preserve the amount, including rounding (2.2996ms)
+✔ zero incomes use equal shares with deterministic remainder assignment (0.344ms)
+✔ forecast handles empty, short and linear series (0.4893ms)
+✔ balance block returns the declared currentMonth field and handles empty snapshots (39.3847ms)
+✔ transaction validation distinguishes pending month and booked date (6.9454ms)
+✔ maintenance coalesces reads but never caches an unlocked or failed result (1.8988ms)
+✔ S2 distinguishes safe categories and phases without evaluating hostile error properties (2.4036ms)
+✔ CLI diagnostics expose trusted messages but never driver data or spoofed names (0.8155ms)
+✔ local container lookup skips containers that disappear between ps and inspect (0.7859ms)
+✔ local container lookup still refuses missing, ambiguous and stopped targets (0.7514ms)
+✔ local container lookup does not hide other Docker failures (1.4597ms)
+✔ local container lookup recognises both Docker spellings of a missing container and empty results (3.1095ms)
+✔ S1 canonical endpoints and effective policy exclude credentials and respect meaningful options (202.7334ms)
+✔ S1 deployment identity comes from server, never a URI name or process id; no fallback on denial (10.1594ms)
+file:///C:/Users/hoffm/Documents/DevProjects/tobu-finance/apps/api/dist/src/lib/clock.js:10
+            throw new Error('TOBU_TEST_NOW is not a valid ISO instant');
+                  ^
+
+Error: TOBU_TEST_NOW is not a valid ISO instant
+    at Module.now (file:///C:/Users/hoffm/Documents/DevProjects/tobu-finance/apps/api/dist/src/lib/clock.js:10:19)
+    at file:///C:/Users/hoffm/Documents/DevProjects/tobu-finance/apps/api/[eval1]:1:126
+
+Node.js v24.13.1
+✔ toMonthDate and friends accept YYYY-MM and the exact anchor only; both old helpers are one implementation (36.1504ms)
+✔ month range is half open: the first instant of the next month is not part of the month (5.5342ms)
+✔ last n month anchors cross the year boundary and use the UTC month of the reference (1.188ms)
+✔ CAL-18: a range [from, to] with inclusive months is active in the month of from and to, never before or after (0.5682ms)
+✔ A31: overlap of inclusive month ranges incl. open ends and single months (0.5824ms)
+✔ server clock: real time by default, a frozen instant only under NODE_ENV=test (246.1885ms)
+✔ month helpers give the same result in every process time zone (real TZ values) (1255.9858ms)
+✔ P03 readiness is fixed off, immutable, and has no environment-enable escape hatch (3.6157ms)
+✔ create: the bookDate decides the month, a conflicting month and a missing month are rejected (39.538ms)
+✔ create: only a BankDate carrier is accepted; another instant is rejected, except as an exact echo of the parent (1.7831ms)
+✔ patch: another instant is rejected unless it equals the stored value (then it is a no-op) (6.3149ms)
+✔ patch: month alone cannot move a dated transaction; equal or absent values are no-ops (1.3109ms)
+✔ patch: undated transactions take an explicit month; clearing a date keeps or replaces the month (0.7082ms)
+✔ patch: legacy rows with a month that disagrees with the date are not re-derived (0.5302ms)
+✔ children must agree with their parent on month and bookDate (0.4583ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2029.2069

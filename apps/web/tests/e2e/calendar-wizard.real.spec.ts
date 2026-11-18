@@ -3,10 +3,11 @@
  * (real JWT, real MongoDB), in four browser zones, and the AccountSnapshot month survives to the browser.
  *
  * The browser clock is `TOBU_TEST_NOW` when set (the real-stack runner forwards it to the API as well), otherwise
- * the real clock. The business month is always the UTC month of that instant, never the browser's local month.
+ * the real clock. The business month comes from the explicitly selected account zone, never the browser zone.
  */
 import { expect, test } from "./helpers/test-fixture";
 import { mutationPut } from "./helpers/creation-request";
+import { currentMonthKey } from "@tobu/contracts/calendar";
 import {
   createRealAccount,
   getJson,
@@ -41,11 +42,13 @@ for (const timezoneId of ZONES) {
   test.describe(`real wizard and snapshot in ${timezoneId}`, () => {
     test.use({ timezoneId });
 
-    test("wizard stores balance, incomes and budgets in the UTC month of the clock; cents stay exact (CAL-22, CAL-20)", async ({
+    test("wizard stores balance, incomes and budgets in the selected account month; cents stay exact (CAL-22, CAL-20)", async ({
       page,
     }) => {
       test.setTimeout(180000);
-      const current = monthKey(clock());
+      const accountZone =
+        timezoneId === "Europe/Berlin" ? "America/New_York" : "Europe/Berlin";
+      const current = currentMonthKey(accountZone, clock());
       await page.clock.setFixedTime(clock());
       const user = await registerRealUser(page, `Wizard ${timezoneId}`);
 
@@ -69,6 +72,9 @@ for (const timezoneId of ZONES) {
 
       await page.goto("/wizard/1");
       await page.fill("#account-name", "Real wizard account");
+      await page
+        .getByLabel("Kontozeitzone", { exact: true })
+        .selectOption(accountZone);
       await page.getByRole("button", { name: "Next" }).click();
       await page.waitForURL(/\/wizard\/2$/);
       const selfRow = page.getByText(/Du:\s/);
@@ -113,6 +119,8 @@ for (const timezoneId of ZONES) {
       );
       await page.getByRole("button", { name: "Next" }).click();
       const account = await (await created).json();
+      expect(account.calendar.zone.effectiveZone).toBe(accountZone);
+      expect(account.calendar.currentMonth).toBe(current);
       await page.waitForURL(new RegExp("/accounts/" + account._id + "(?:/|$)"));
       expect(
         account.members.filter((m: { role: string }) => m.role === "owner"),
@@ -204,7 +212,7 @@ for (const timezoneId of ZONES) {
       page,
     }) => {
       test.setTimeout(120000);
-      const current = monthKey(clock());
+      const current = currentMonthKey("Europe/Berlin", clock());
       const snapshotMonth = shift(current, -2);
       await page.clock.setFixedTime(clock());
       const user = await registerRealUser(page, `Snapshot ${timezoneId}`);
@@ -245,7 +253,7 @@ for (const timezoneId of ZONES) {
         98765,
       ]);
 
-      // the calendar month stays the clock's UTC month
+      // Calendar CURRENT remains the account's Berlin month, separate from the preserved snapshot anchor.
       const monthView = await getJson<{ account: { monthIso: string } }>(
         page,
         user,

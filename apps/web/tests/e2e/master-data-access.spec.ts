@@ -1,4 +1,5 @@
 import { test, expect } from "./helpers/test-fixture";
+import { accountCalendarFixture } from "./helpers/account-calendar";
 import {
   ACCOUNT_ID,
   MEMBER_1_ID,
@@ -24,6 +25,7 @@ for (const editor of ["account", "member"] as const) {
     await page.route(`**/api/accounts/${ACCOUNT_ID}/master-data`, (route) => {
       const vm: AccountMasterDataResponse = {
         account: {
+          calendar: accountCalendarFixture(),
           _id: ACCOUNT_ID,
           name: "P02 account",
           currency: "EUR",
@@ -76,7 +78,9 @@ for (const editor of ["account", "member"] as const) {
     } else {
       await page.getByRole("button", { name: /Mitglied hinzufügen$/ }).click();
       await expect(page.locator("#mem-name")).toBeVisible();
-      await expect(page.getByRole("combobox")).toBeVisible();
+      await expect(
+        page.locator(".p-drawer:visible").getByRole("combobox"),
+      ).toBeVisible();
     }
     role = "member";
     const loaded = page.waitForResponse(
@@ -141,6 +145,7 @@ test("P02 same-leaf SPA navigation replaces owner account A with member account 
         json: {
           account: {
             _id: id,
+            calendar: accountCalendarFixture(),
             name: role === "owner" ? "P02 owner A" : "P02 member B",
             currency: "EUR",
             memberCount: 1,
