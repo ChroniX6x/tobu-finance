@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-11-18T21:21:53.685Z",
+  "head": "d6e6fbb1bb2a29f7571707e23cf227844278925c",
+  "dirty": true,
+  "checks": [
+    {
+      "command": "npm run build:api",
+      "code": 0,
+      "log": "build-api.log"
+    },
+    {
+      "command": "node --test apps/api/tests/unit/recurrence-schedule.test.mjs",
+      "code": 0,
+      "passed": 8,
+      "log": "unit.log"
+    },
+    {
+      "command": "npm run lint",
+      "code": 0,
+      "log": "lint.log"
+    },
+    {
+      "command": "npm run format:check",
+      "code": 0,
+      "log": "format-check.log"
+    }
+  ]
+}

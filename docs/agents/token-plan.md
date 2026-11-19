@@ -1,5 +1,7 @@
 # Tokenbewusste Feature-Umsetzung für ToBu
 
+**D06 abgeschlossen19.11.2026:** [N/A für Legacy-Migration/Quarantäne](runs/D06.md), gemäß Nutzerklarstellung kein Produktiveinsatz/keine Produktivdatenbank. Keine Dateninventur oder -änderung. Repräsentative synthetische Legacy-/Fehlreferenzfälle bleiben Pflicht für spätere isolierte Domain-/D07-Tests. **STOP; kein D07 ohne eigenes GO.**
+
 **D05 abgeschlossen19.11.2026:** [A/Q PASS mit unabhängigem Schlussreview](runs/D05.md). Reale isolierte Up/Down-/Tools-/Recovery-Proben8/8 und vollständiger lokaler Gate17/17 auf dirty `d6e6fbb`; begrenzte Hashabweichung des Step-ID-Fixes transparent in D05 dokumentiert. Keine CI-/Bestands-/Produktivmigration. **STOP D05; kein D06/D07 ohne eigenes GO.**
 
 **Letzter abgenommener Schritt18.11.2026:** [D04 A/Q PASS](runs/D04.md), unabhängig bestätigt; reiner Rhythmusrechner mit acht neuen Unitgruppen, erster17-Gruppen-Vollgate auf dirty `d6e6fbb` mit839 unveränderten Quellhashes. Nur mathematische IT-05/07/08/09-Teilnachweise; vollständige Fach-/UI-Nachweise bleiben V08/V11. Historischer D04-Abschluss, keine D05-Abnahme oder Commitfreigabe.

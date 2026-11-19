@@ -1,0 +1,15 @@
+{
+  "command": [
+    "npm",
+    "run",
+    "quality:full"
+  ],
+  "started": "2026-11-18T21:29:21.2209364Z",
+  "finished": "2026-11-18T22:08:12.824Z",
+  "code": 0,
+  "head": "d6e6fbb1bb2a29f7571707e23cf227844278925c",
+  "dirty": true,
+  "env": {
+    "TOBU_INTEGRATION_CONCURRENCY": "1"
+  }
+}

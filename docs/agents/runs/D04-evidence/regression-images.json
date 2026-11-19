@@ -1,0 +1,44 @@
+[
+  {
+    "path": "docs/agents/runs/P02-evidence/master-data-member-mobile.png",
+    "archive": "regression-P02-master-data-member-mobile.png",
+    "historicalSha256": "7cce957cd0773ac0a1c690ab129a9a1eae98a75f07b19b77406b5e8fcf15f355",
+    "archiveSha256": "5c90d6b7a292795c5635f4a3adaa096b1ad9cf01ec59680386421bd8d47161dc"
+  },
+  {
+    "path": "docs/agents/runs/P02-evidence/master-data-member.png",
+    "archive": "regression-P02-master-data-member.png",
+    "historicalSha256": "df5dfc843ec735e3c0cb16c48ee016d8fda5e2a7b10780bc01efe59b04c2fee8",
+    "archiveSha256": "89985605dca3399bc9c275ac39538e79574277e70422218df1e88f1cc2b6d730"
+  },
+  {
+    "path": "docs/agents/runs/P02-evidence/master-data-owner-mobile.png",
+    "archive": "regression-P02-master-data-owner-mobile.png",
+    "historicalSha256": "adafff3ce26e91b363268fb65823805ac46c2a035f0bd81e3bc41cb325ad9c53",
+    "archiveSha256": "71a0ad036ef845e544b498126c5a1e146608bbc4ea2a333e8484ce9f5171d4e2"
+  },
+  {
+    "path": "docs/agents/runs/P02-evidence/master-data-owner.png",
+    "archive": "regression-P02-master-data-owner.png",
+    "historicalSha256": "3e850eb6bc5ad54544b47c1cd6c46a2a0e0bfe03c1400c489fb6915fa184c0a6",
+    "archiveSha256": "b07716708c00f9d81cbcf6fbc47906ca2a31396189655ef8cb277e51efe55a43"
+  },
+  {
+    "path": "docs/agents/runs/P04-evidence/account-zone-owner.png",
+    "archive": "regression-P04-account-zone-owner.png",
+    "historicalSha256": "8530ab9781bf83201757ada864caadd3fea9568fd009ce59c924440c6a838758",
+    "archiveSha256": "b4b31b90ec9cbd75122e38bc1278f03f9efe3b1a4e38f425fa72c5ac3c41a30b"
+  },
+  {
+    "path": "docs/agents/runs/P04-evidence/account-zone-owner-mobile.png",
+    "archive": "regression-P04-account-zone-owner-mobile.png",
+    "historicalSha256": "55926873f64fba40c5698b5c64436908d8e345c144d8d0163e5e36e863377634",
+    "archiveSha256": "33b7be83ad3f35da3943dca9820f5117568a42003fc7e3314e8498b679de3d16"
+  },
+  {
+    "path": "docs/agents/runs/P04-evidence/account-zone-member-mobile.png",
+    "archive": "regression-P04-account-zone-member-mobile.png",
+    "historicalSha256": "630735e214dad14a9c88f20a94d8fbcc52c4dca46875a620d58144b75519204d",
+    "archiveSha256": "630735e214dad14a9c88f20a94d8fbcc52c4dca46875a620d58144b75519204d"
+  }
+]
