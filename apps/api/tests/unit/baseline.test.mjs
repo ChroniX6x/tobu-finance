@@ -22,7 +22,13 @@ test('frozen baseline plus explicit additive model changes including P04 represe
             item.indexes.push({ key: { userId: 1 }, name: 'userId_1', background: true });
         }
     }
-    assert.deepEqual(JSON.parse(JSON.stringify(current.filter((item) => item.name !== 'events'))), expected);
+    // D05 additive collections/provenance have their own complete schema/index tests.
+    // Project only those additions out of this immutable historical comparison.
+    const historicalCurrent = structuredClone(current.filter((item) => !['events', 'recurrence_roots', 'recurrence_revisions', 'recurrence_occurrences'].includes(item.name)));
+    const transaction = historicalCurrent.find((item) => item.name === 'transactions');
+    delete transaction.validator.$jsonSchema.properties.provenance;
+    transaction.indexes = transaction.indexes.filter((index) => index.name !== 'transaction_recurrence_assignment');
+    assert.deepEqual(JSON.parse(JSON.stringify(historicalCurrent)), expected);
     // Mongo's frozen migration validators are intentionally stricter than optional Mongoose paths.
     const revisionMigration = migrations.find((entry) => entry.id === '20261107182346881-domain-writer-revisions').migration;
     assert.deepEqual([...revisionMigration.namespaces].sort(), revisions);

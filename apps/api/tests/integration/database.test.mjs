@@ -92,6 +92,12 @@ test('baseline, indexes, resumability, seeds and manual edits', { timeout: 12000
             ['20261116235253618-account-time-zone']
         );
         await runner.run('up', zonePlan.confirmation, true);
+        const persistencePlan = await runner.plan();
+        assert.deepEqual(
+            persistencePlan.migrations.map((entry) => entry.id),
+            ['20261118230623431-recurrence-persistence']
+        );
+        await runner.run('up', persistencePlan.confirmation, true);
         await verifyBaseline();
         assert.equal((await schemaStatus()).ready, true);
         assert.equal(await initializeBaseline(), false);

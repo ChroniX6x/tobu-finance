@@ -1,5 +1,13 @@
 # Buchungsvorlagen: P03-Vertrag
 
+## D04: reiner Rhythmusrechner
+
+`apps/api/src/services/recurrence-schedule.ts` liefert ausschließlich mathematische Terminkandidaten. `isDue(occurrenceMonth,startMonth,intervalMonths)` prüft die Bindung an den ursprünglichen Startmonat. `listUpcoming({startMonth,intervalMonths,dayOfMonth?},fromMonth,limit=3)` liefert ab einschließlich `fromMonth` drei oder vier Objekte mit `occurrenceKey` und nullable, je Zielmonat begrenztem `dayOfMonth`. Es erhält nur diese Rechenfelder, keinen vollständigen HTTP-/Konfigurationsbody. Ein Januar-Tag31 wird im Februar begrenzt und im März wieder31; ohne Tag entsteht kein Zahlungsdatum.
+
+Intervall1–600 und die übrigen Feldregeln stammen aus den bestehenden Sharedschemas; MonthKey-/UTC-Konvertierungen bleiben kanonisch. Der erste Kandidat wird direkt aus dem Monatsabstand bestimmt, nicht durch Nachlaufen vergangener Termine. Ungültige Eingaben und eine Vorschau außerhalb der unterstützten Jahre1000–9999 werden kontrolliert abgewiesen, statt ein Teilresultat zurückzugeben.
+
+Der Rechner liest weder Clock noch Kontozone und hat keine DB-, Auth-, Activity- oder Netzwerkabhängigkeit. Spätere Consumer müssen den verbindlichen Kontomonat übergeben und Aktivität, sparse Skipzustände, Betrag und Rechte selbst einordnen. Späte Bankzahlung oder Reaktivierung dürfen den Startanker nicht umdeuten. D04 verdrahtet keine Route, aktiviert kein Ensure und erzeugt keine Daten/Events. [Aktueller D04-Nachweis und Abnahmegrenzen](../agents/runs/D04.md); IT-05/07/08/09 hier nur rechnerische Teilnachweise, volle Fach-/UI-Nachweise erst V08/V11.
+
 16.11.2026, ergänzt um den laufenden P04-Anschluss am17.11.2026. Grundlage: Originalplan01 P03/25.P03, maßgeblich §§53–61/DEC-0052; Originalquellen und Hash im [Plan](../agents/runs/P03-plan.md). Beschlossene Fachfragen werden technisch konkretisiert. Spätere Recurrence-Fachactions bleiben gesperrt; die getrennte P04-Abnahme steht im [Run](../agents/runs/P04.md).
 
 ## Status und kanonische Quellen
@@ -20,6 +28,14 @@ Implementiert ist ausschließlich der autorisierte GET `/api/accounts/:accountId
 | Reads | Liste: Root, echte `pendingCount`, nullable `nextDue`, Callerrolle, Cursor. Detail zusätzlich letzte5 persistierte Ausführungen und3 virtuelle Termine; Formularvorschau4. Inaktiv: `nextDue=null`. History mit Monats-/Statusfilter; Revisionen und Kandidaten separat paginiert. Counts zählen keine virtuellen Zukunftstermine. |
 
 Alle Requestobjekte sind strikt; Account und Slot kommen aus dem Pfad, Actor/Trigger/Clock aus vertrauenswürdigem Serverkontext. Foreign Category/Payer/Parent/Revision, falscher Parenttyp, ungültige finanzielle Referenz und Distributionsregeln müssen später unter demselben Account und derselben Transaktion validiert werden. Eine formal gültige ObjectId ist keine Berechtigung.
+
+## D05 – geplante Speicherabbildung nach Implementierungs-GO
+
+Neue Collections `recurrence_roots`, `recurrence_revisions`, `recurrence_occurrences` sind getrennt von Legacy-`recurrences`. Der Root speichert `currentRevisionId`, nicht einen zweiten veränderlichen Konfigurationssnapshot. Revisionen speichern die vollständige P03-Konfiguration; nur `discardedAt` ist kontrolliert veränderbar. `nextRevisionOrdinal` steigt monoton, IDs/Ordinal werden nie wiederverwendet. Occurrences speichern ihre ursprüngliche `sourceRevisionId` und nullable `parentTransactionId`. Zustände generated/manualLinked benötigen einen Parent; skipped/intentionallyReleased benötigen null. Unique-Indizes schützen Root/Ordinal, Root/MonthKey und die Parentreferenz unabhängig vom Accountfeld.
+
+Transaction erhält optional `provenance` nach dem P03-Vertrag. Altbestand bleibt ohne dieses Feld; `recurrenceId` behält seine Legacy-Bedeutung. Herkunft `origin/generatedFrom` bleibt unveränderlich; `currentAssignment` darf sich durch spätere explizite Commands ändern. Eine partielle Unique-Zuordnung schützt auch die Transaction-Seite. Split-Kinder dürfen keine Provenienz tragen. Cross-Collection- und Account-/Kategorie-/Memberreferenzen sind zusätzlich unter derselben späteren Domaintransaktion zu validieren; Mongo-Validatoren sind keine Fremdschlüssel. D05 aktiviert keinen Domainwriter.
+
+Down ist nur zulässig, wenn alle drei neuen Collections leer sind und keine Transaction ein `provenance`-Feld trägt. Sonst Ablehnung vor DDL; kein historisches Backup über zwischenzeitliche Finanzdaten. Legacy-Dokumente und Activity-Schema werden nicht verändert. Implementierung und tatsächliche Abnahme folgen im D05-Run; diese Abbildung allein ist kein PASS.
 
 ## Kalender und Scheduler
 

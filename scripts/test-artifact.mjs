@@ -61,7 +61,8 @@ try {
         '20261107182346881-domain-writer-revisions',
         '20261108172127336-recurrence-activity-primitives',
         '20261114221747317-member-user-lookup-index',
-        '20261116235253618-account-time-zone'
+        '20261116235253618-account-time-zone',
+        '20261118230623431-recurrence-persistence'
     ];
     assert.deepEqual(plan.applied, expectedMigrations, 'compiled artifact must execute every actual catalog migration on its isolated fresh database');
     for (const id of expectedMigrations) await access(resolve(scratch, `apps/api/dist/src/database/migrations/${id}.js`));

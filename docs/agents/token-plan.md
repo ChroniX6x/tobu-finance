@@ -1,6 +1,10 @@
 # Tokenbewusste Feature-Umsetzung für ToBu
 
-**Aktueller Schrittabschluss18.11.2026:** [P04 A/Q PASS](runs/P04.md), unabhängig bestätigt, lokaler17-Gruppen-Vollgate auf dirty0839167 mit837 unveränderten Quellhashes. Kontozeitzone/TZ-01–15/EIT35 im P04-Umfang abgeschlossen. Frühere P04-Offenangaben unten sind historische Zwischenstände. Echte spätere Recurrence-Domain-/Ensure-Races und unveränderte Betriebs-/Security-/CI-Pflichten bleiben separat. **STOP P04; keine nächste Phase oder Commits freigegeben.**
+**D05 abgeschlossen19.11.2026:** [A/Q PASS mit unabhängigem Schlussreview](runs/D05.md). Reale isolierte Up/Down-/Tools-/Recovery-Proben8/8 und vollständiger lokaler Gate17/17 auf dirty `d6e6fbb`; begrenzte Hashabweichung des Step-ID-Fixes transparent in D05 dokumentiert. Keine CI-/Bestands-/Produktivmigration. **STOP D05; kein D06/D07 ohne eigenes GO.**
+
+**Letzter abgenommener Schritt18.11.2026:** [D04 A/Q PASS](runs/D04.md), unabhängig bestätigt; reiner Rhythmusrechner mit acht neuen Unitgruppen, erster17-Gruppen-Vollgate auf dirty `d6e6fbb` mit839 unveränderten Quellhashes. Nur mathematische IT-05/07/08/09-Teilnachweise; vollständige Fach-/UI-Nachweise bleiben V08/V11. Historischer D04-Abschluss, keine D05-Abnahme oder Commitfreigabe.
+
+**Historischer Schrittabschluss18.11.2026:** [P04 A/Q PASS](runs/P04.md), unabhängig bestätigt, lokaler17-Gruppen-Vollgate auf dirty0839167 mit837 unveränderten Quellhashes. Kontozeitzone/TZ-01–15/EIT35 im P04-Umfang abgeschlossen. Frühere P04-Offenangaben unten sind historische Zwischenstände. Echte spätere Recurrence-Domain-/Ensure-Races und unveränderte Betriebs-/Security-/CI-Pflichten bleiben separat. **STOP P04; keine nächste Phase oder Commits freigegeben.**
 
 Stand: 03.11.2026. Arbeitsplan für den Nutzer; keine Feature-Implementierung und kein Schritt-GO. Die externen Dokumente wurden für diese Planung gezielt ausgewertet, nicht vollständig fachlich auditiert. Umsetzungsstatus muss am jeweiligen Code-SHA geprüft werden.
 
