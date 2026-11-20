@@ -68,7 +68,14 @@ export const mvpExamples = {
     RecurrenceMutationResult: { recurrence: root, occurrence, changed: true },
     RecurrenceDeletePreview: { ...preflight, canDelete: true },
     RecurrenceDiscardPreview: { ...preflight, canDiscard: true, previousRevisionId: ids.occurrence, discardedRevisionId: ids.revision, requiresCurrentChoice: true },
-    RecurrenceEnsureResult: { accountId: ids.account, currentMonth: '2026-10', outcomes: [{ recurrenceId: ids.recurrence, occurrenceKey: '2026-10', result: 'created', transactionId: ids.parent }] },
+    RecurrenceEnsureResult: {
+        accountId: ids.account,
+        currentMonth: '2026-10',
+        outcomes: [
+            { recurrenceId: ids.recurrence, occurrenceKey: '2026-10', result: 'created', transactionId: ids.parent },
+            { recurrenceId: ids.occurrence, occurrenceKey: '2026-10', result: 'error', transactionId: null, code: 'ROOT_FAILED' }
+        ]
+    },
     RecurrenceError: { code: 'VERSION_STALE', message: 'Bitte neu laden.' },
     RecurrenceAccountZone: { effectiveZone: 'Europe/Berlin', pendingZone: 'America/New_York', effectiveAtUTC: '2026-11-01T04:00:00.000Z', accountVersion: 1 },
     RecurrenceZoneUpdate: { timeZone: 'Europe/Berlin', ...mutation }

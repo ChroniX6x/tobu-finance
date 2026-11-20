@@ -62,7 +62,8 @@ export async function lockActivityUser(userId: string, session: ClientSession) {
     if (rawVersion !== undefined && rawVersion !== null && typeof rawVersion !== 'number') throw new ActivityWriteError('ACTIVITY_USER_REVISION_INVALID');
     const version = Number(rawVersion ?? 0);
     if (!Number.isSafeInteger(version) || version < 0 || version === Number.MAX_SAFE_INTEGER) throw new ActivityWriteError('ACTIVITY_USER_REVISION_INVALID');
-    await User.updateOne({ _id: userId, isActive: true }, { $set: { __v: version + 1 } }, { session, timestamps: false });
+    const updated = await User.updateOne({ _id: userId, isActive: true }, { $set: { __v: version + 1 } }, { session, timestamps: false });
+    if (updated.modifiedCount !== 1) throw new ActivityWriteError('ACTIVITY_ACTOR_UNAVAILABLE');
 }
 
 function authority(context: ActivityAuthority) {

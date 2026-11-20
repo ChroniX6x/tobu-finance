@@ -18,6 +18,7 @@ test('P03 real JWT/account availability and disabled planned operations cause no
     await s.db.collection('accounts').updateOne({ _id: new ObjectId(a._id) }, { $push: { members: { memberId: new ObjectId(registeredMember._id), role: 'member' } } });
     const missing = new ObjectId().toHexString();
     const availability = `/api/accounts/${a._id}/recurrence-availability`;
+    assert.equal((await s.call(owner.token, 'POST', `/api/_test/recurrences/${a._id}/ensure-current`, {})).status, 404, 'test-only D07 adapter is absent unless explicitly enabled by an isolated test');
     const before = await s.snapshot();
     for (const user of [owner, member]) {
         const response = await s.expectCall(user, 'GET', availability);

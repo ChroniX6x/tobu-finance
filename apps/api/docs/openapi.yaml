@@ -7018,6 +7018,7 @@ components:
                     enum:
                       - COMMIT_UNKNOWN
                       - MAINTENANCE
+                      - ROOT_FAILED
                 required:
                   - recurrenceId
                   - occurrenceKey

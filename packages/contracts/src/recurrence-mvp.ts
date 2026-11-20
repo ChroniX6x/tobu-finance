@@ -193,7 +193,7 @@ const outcome = z.discriminatedUnion('result', [
     z.strictObject({ ...outcomeFields, result: z.literal('skipped'), transactionId: z.null() }),
     z.strictObject({ ...outcomeFields, result: z.literal('released'), transactionId: z.null() }),
     z.strictObject({ ...outcomeFields, result: z.literal('blocked'), transactionId: z.null(), code: z.enum(['INVALID_REFERENCE', 'INVALID_STATE', 'VERSION_STALE']) }),
-    z.strictObject({ ...outcomeFields, result: z.literal('error'), transactionId: z.null(), code: z.enum(['COMMIT_UNKNOWN', 'MAINTENANCE']) })
+    z.strictObject({ ...outcomeFields, result: z.literal('error'), transactionId: z.null(), code: z.enum(['COMMIT_UNKNOWN', 'MAINTENANCE', 'ROOT_FAILED']) })
 ]);
 export const RecurrenceEnsureResultSchema = z
     .strictObject({ accountId: ObjId, currentMonth: MonthKeySchema, outcomes: z.array(outcome) })

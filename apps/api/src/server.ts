@@ -38,6 +38,7 @@ import monthViewRouter from './routes/month-view.js';
 import masterDataRouter from './routes/master-data.js';
 import planningRouter from './routes/planning.js';
 import recurrenceAvailabilityRouter, { recurrenceAvailabilityGate } from './routes/recurrence-availability.js';
+import recurrenceEnsureTestRouter from './routes/recurrence-ensure-test.js';
 
 async function bootstrap() {
     const app = express();
@@ -98,6 +99,9 @@ async function bootstrap() {
     });
 
     // --- Ab hier sind alle /api/* Routen geschützt ---
+
+    // Explicit opt-in for isolated D07 HTTP tests; never available in development or product runtimes.
+    if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_D07 === '1') app.use('/api/_test/recurrences', recurrenceEnsureTestRouter);
 
     app.use('/api/members', members);
 

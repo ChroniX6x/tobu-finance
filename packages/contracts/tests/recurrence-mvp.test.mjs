@@ -33,6 +33,13 @@ test('P03 strict writes reject actor/account/provenance/clock/version spoofing a
     assert.equal(schemas.RecurrenceUnlink.safeParse({ ...examples.RecurrenceUnlink, currentChoice: 'automatic' }).success, false);
     assert.equal(schemas.RecurrenceDelete.safeParse({ expectedVersion: 1, confirm: false }).success, false);
 });
+test('D07 ensure response records truthful per-root partial failure without weakening slot uniqueness', () => {
+    const result = schemas.RecurrenceEnsureResult.parse(examples.RecurrenceEnsureResult);
+    assert.equal(result.outcomes.length, 2);
+    assert.deepEqual(result.outcomes[1], { recurrenceId: ids.occurrence, occurrenceKey: '2026-10', result: 'error', transactionId: null, code: 'ROOT_FAILED' });
+    assert.equal(schemas.RecurrenceEnsureResult.safeParse({ ...examples.RecurrenceEnsureResult, outcomes: [{ ...result.outcomes[1], code: 'DATABASE_ERROR' }] }).success, false);
+    assert.equal(schemas.RecurrenceEnsureResult.safeParse({ ...examples.RecurrenceEnsureResult, outcomes: [result.outcomes[0], { ...result.outcomes[0], result: 'existing' }] }).success, false);
+});
 test('P03 BankDate is a carrier; late payment keeps October provenance and November financial month', () => {
     const booked = { ...parent, status: 'booked', amountMinor: 123, bookDate: '2026-11-01T00:00:00.000Z', month: '2026-11-01T00:00:00.000Z' };
     assert.equal(schemas.RecurrenceParent.parse(booked).provenance.generatedFrom.occurrenceKey, '2026-10');
