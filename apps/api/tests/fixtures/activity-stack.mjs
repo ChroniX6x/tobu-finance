@@ -29,7 +29,7 @@ const stop = async (child) => {
     await exited;
 };
 
-export async function activityStack(t, { instant, zone, apiEntry, enableD07 = false, apiAppName, dropCommitReply = false, d07FailureMode, d07AuthRace = false } = {}) {
+export async function activityStack(t, { instant, zone, apiEntry, enableD07 = false, enableV08 = false, apiAppName, dropCommitReply = false, d07FailureMode, d07AuthRace = false } = {}) {
     const isolated = await temporaryDatabase();
     let release = async () => {};
     t.after(async () => {
@@ -78,6 +78,8 @@ export async function activityStack(t, { instant, zone, apiEntry, enableD07 = fa
     const env = { ...process.env, NODE_ENV: 'test', MONGODB_URI: uri, PORT: String(await freePort()), CORS_ORIGIN: 'http://localhost:4200' };
     delete env.TOBU_TEST_ENABLE_D07;
     if (enableD07) env.TOBU_TEST_ENABLE_D07 = '1';
+    delete env.TOBU_TEST_ENABLE_V08;
+    if (enableV08) env.TOBU_TEST_ENABLE_V08 = '1';
     delete env.TOBU_TEST_D07_FAILURE_MODE;
     if (d07FailureMode) env.TOBU_TEST_D07_FAILURE_MODE = d07FailureMode;
     delete env.TOBU_TEST_D07_AUTH_RACE;
@@ -174,6 +176,9 @@ export async function activityStack(t, { instant, zone, apiEntry, enableD07 = fa
         lostCommitReplies: () => replyProxy?.dropped() ?? 0,
         get apiProcess() {
             return api;
+        },
+        get apiOutput() {
+            return apiOutput;
         },
         base,
         restart: async () => {

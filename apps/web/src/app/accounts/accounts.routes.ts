@@ -59,6 +59,14 @@ export default [
             (m) => m.PlanningPageComponent,
           ),
       },
+      {
+        path: "recurrences/create",
+        data: { breadcrumb: "Buchungsvorlage anlegen" },
+        loadComponent: () =>
+          import("./recurrences/recurrence-create.component").then(
+            (m) => m.RecurrenceCreateComponent,
+          ),
+      },
     ],
   },
   { path: "**", redirectTo: "/notfound" },

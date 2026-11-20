@@ -65,18 +65,19 @@ export async function resolveRecurrenceActivityScope(port: RecurrenceScopePort, 
 }
 
 /** Validate identity/relations only; future domain guards still own config, finance, sparse-state and delete eligibility. */
-export async function checkRecurrenceActivityScope(port: RecurrenceScopePort, event: ActivityWriteEvent, session: ClientSession, phase: 'before' | 'after') {
+export async function checkRecurrenceActivityScope(port: RecurrenceScopePort, event: ActivityWriteEvent, session: ClientSession, phase: 'before' | 'after', batchEvents: readonly ActivityWriteEvent[] = [event]) {
     const p = event.params as Record<string, unknown>;
     const recurrenceId = String(p.recurrenceId),
         accountId = event.accountId;
     const load = (kind: RecurrenceScopeKind, id: string) => resolveRecurrenceActivityScope(port, session, kind, id, accountId);
+    const createdInSameBatch = phase === 'before' && batchEvents.some((candidate) => candidate.code === 'recurrence.created' && candidate.subject.id === recurrenceId);
     const parent = await load('recurrence', recurrenceId);
     const absent = (event.code === 'recurrence.created' && phase === 'before') || (event.code === 'recurrence.deleted' && phase === 'after');
-    if (absent ? parent !== null : parent === null) fail('ACTIVITY_E07_SUBJECT_PHASE_INVALID');
+    if (absent ? parent !== null : parent === null && !createdInSameBatch) fail('ACTIVITY_E07_SUBJECT_PHASE_INVALID');
     for (const key of ['revisionId', 'previousRevisionId', 'restoredRevisionId']) {
         if (!p[key]) continue;
         const revision = await load('revision', String(p[key]));
-        if (event.code === 'recurrence.created' && phase === 'before') {
+        if ((event.code === 'recurrence.created' || createdInSameBatch) && phase === 'before') {
             if (revision) fail('ACTIVITY_E07_REVISION_ALREADY_EXISTS');
             continue;
         }

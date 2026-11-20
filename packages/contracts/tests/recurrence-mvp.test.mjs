@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { recurrenceMvpSchemas as schemas, recurrenceMvpOperations as operations, RecurrenceAvailabilitySchema } from '../dist/recurrence-mvp.js';
+import { recurrenceMvpSchemas as schemas, recurrenceMvpOperations as operations, RecurrenceAvailabilitySchema, isRecurrenceDue } from '../dist/recurrence-mvp.js';
 import { endpoints } from '../dist/endpoints.js';
 import { mvpExamples as examples, config, ids, parent, provenance, occurrence, root } from './recurrence-mvp-examples.mjs';
 
@@ -20,6 +20,15 @@ test('P03 config: shared/private/guest, safe cents, interval 1..600, optional da
     assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, source: 'private', paidByMemberId: null }).success, false);
     assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, paidByMemberId: ids.member }).success, false);
     assert.equal(schemas.RecurrenceConfig.safeParse({ ...config, dayOfMonth: 32 }).success, false);
+});
+test('recurrence due month calculation is shared, inclusive at start, and interval-bound', () => {
+    assert.equal(isRecurrenceDue('2026-11', '2026-11', 1), true);
+    assert.equal(isRecurrenceDue('2027-02', '2026-11', 3), true);
+    assert.equal(isRecurrenceDue('2027-01', '2026-11', 3), false);
+    assert.equal(isRecurrenceDue('2026-10', '2026-11', 1), false);
+    assert.equal(isRecurrenceDue('2026-12', '2026-11', 2), false);
+    assert.throws(() => isRecurrenceDue('2026-13', '2026-11', 1));
+    assert.throws(() => isRecurrenceDue('2026-11', '2026-11', 0));
 });
 test('P03 strict writes reject actor/account/provenance/clock/version spoofing at every command boundary', () => {
     for (const operation of operations.filter((op) => op.request)) {

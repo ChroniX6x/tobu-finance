@@ -110,7 +110,7 @@ const created = (code: string) => /\.(created|added|set)$|Created$/.test(code);
 async function checkScope(events: ActivityWriteEvent[], session: ClientSession, phase: 'before' | 'after', scope?: RecurrenceScopePort) {
     for (const event of events) {
         if (isRecurrenceActivityCode(event.code)) {
-            await checkRecurrenceActivityScope(scope!, event, session, phase);
+            await checkRecurrenceActivityScope(scope!, event, session, phase, events);
             continue;
         }
         if ((phase === 'before' && !created(event.code)) || (phase === 'after' && !removed(event.code))) {

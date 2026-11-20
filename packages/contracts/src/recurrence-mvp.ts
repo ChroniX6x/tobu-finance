@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ObjId, MoneyMinor, Role } from './common.js';
-import { MonthKeySchema, BankDateCarrierSchema, CanonicalUtcMonthAnchorSchema, monthKeyFromAnchor, monthKeyFromBankDateCarrier } from './calendar.js';
+import { MonthKeySchema, BankDateCarrierSchema, CanonicalUtcMonthAnchorSchema, monthKeyFromAnchor, monthKeyFromBankDateCarrier, type MonthKey } from './calendar.js';
 import { ActivityItemSchema, isRecurrenceActivityCode } from './activity.js';
 import { PatchTx, TransactionSchema } from './transactions.js';
 import { AccountZoneStateSchema, ChangeAccountTimeZoneSchema, DEFAULT_ACCOUNT_TIME_ZONE } from './account-time-zone.js';
@@ -12,6 +12,21 @@ const Minor = MoneyMinor.max(Number.MAX_SAFE_INTEGER);
 const Instant = z.string().datetime();
 export const RecurrenceCommandIdSchema = z.string().uuid();
 export const RecurrenceIntervalSchema = z.number().int().min(1).max(600);
+
+/** Whether a calendar month is a recurrence slot. Shared by the API and UI so the same MonthKey rule is used at both boundaries. */
+export function isRecurrenceDue(occurrenceMonth: MonthKey, startMonth: MonthKey, intervalMonths: number): boolean {
+    const occurrence = MonthKeySchema.parse(occurrenceMonth);
+    const start = MonthKeySchema.parse(startMonth);
+    const interval = RecurrenceIntervalSchema.parse(intervalMonths);
+    const monthIndex = (month: MonthKey) => {
+        const year = Number(month.slice(0, 4));
+        const monthNumber = Number(month.slice(5, 7));
+        return year * 12 + monthNumber - 1;
+    };
+    const elapsed = monthIndex(occurrence) - monthIndex(start);
+    return elapsed >= 0 && elapsed % interval === 0;
+}
+
 const configObject = z.strictObject({
     title: z.string().min(1).max(80),
     type: z.enum(['income', 'expense']),

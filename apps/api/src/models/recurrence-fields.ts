@@ -18,7 +18,7 @@ export const configSchema = new Schema(
         dayOfMonth: { type: Number, default: null, min: 1, max: 31, validate: (value: number | null) => value === null || Number.isInteger(value) },
         notes: { type: String, default: null, maxlength: 1000 }
     },
-    { _id: false, strict: 'throw' }
+    { _id: false, strict: 'throw', versionKey: false }
 );
 configSchema.pre('validate', function () {
     const value = this.toObject();

@@ -39,6 +39,7 @@ import masterDataRouter from './routes/master-data.js';
 import planningRouter from './routes/planning.js';
 import recurrenceAvailabilityRouter, { recurrenceAvailabilityGate } from './routes/recurrence-availability.js';
 import recurrenceEnsureTestRouter from './routes/recurrence-ensure-test.js';
+import recurrenceMvpRouter from './routes/recurrence-mvp.js';
 
 async function bootstrap() {
     const app = express();
@@ -103,10 +104,14 @@ async function bootstrap() {
     // Explicit opt-in for isolated D07 HTTP tests; never available in development or product runtimes.
     if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_D07 === '1') app.use('/api/_test/recurrences', recurrenceEnsureTestRouter);
 
+    // V08 tests exercise the real account route, but only in a test process with an explicit opt-in.
+    if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_V08 === '1') app.use('/api/accounts/:accountId/recurrences', recurrenceMvpRouter);
+
     app.use('/api/members', members);
 
     // Wichtig: Spezifische account-Routen VOR dem generischen Router!
     app.use('/api/accounts/:accountId/recurrences', recurrenceAvailabilityGate);
+    app.use('/api/accounts/:accountId/recurrences', recurrenceMvpRouter);
     app.use('/api/accounts', recurrenceAvailabilityRouter);
     app.use('/api/accounts', accountsSummaryRouter);
     app.use('/api/accounts', accountOverviewRouter);
