@@ -2,6 +2,8 @@
 // configuration. The two explicit switches below exist only for isolated tests.
 const isolatedTest = process.env.NODE_ENV === 'test';
 
+export const recurrenceDetailReadEnabled = isolatedTest && process.env.TOBU_TEST_ENABLE_V11_DETAIL === '1';
+
 export const recurrenceFeatures = Object.freeze({
     implemented: false,
     enabled: false,

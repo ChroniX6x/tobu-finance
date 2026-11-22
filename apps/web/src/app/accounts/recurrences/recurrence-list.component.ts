@@ -28,6 +28,7 @@ import {
   LoadRecurrenceList,
   RecurrenceListState,
 } from './recurrence-list.state';
+import { RecurrenceDetailComponent } from './recurrence-detail.component';
 
 registerLocaleData(localeDe);
 
@@ -72,12 +73,14 @@ function parseListQuery(raw: Record<string, string | undefined>): {
 @Component({
   selector: 'tbf-recurrence-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, RecurrenceDetailComponent],
   templateUrl: './recurrence-list.component.html',
   styleUrl: './recurrence-list.component.scss',
 })
 export class RecurrenceListComponent {
   readonly accountId = input.required<string>();
+  readonly selectedRecurrenceId = input<string | null>(null);
+  readonly detailSection = input<'detail' | 'history' | 'revisions'>('detail');
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly store = inject(Store);
@@ -106,7 +109,6 @@ export class RecurrenceListComponent {
   protected readonly sort = signal<Sort>('nextDue');
   protected readonly direction = signal<'asc' | 'desc'>('asc');
   protected readonly filterError = signal(false);
-  protected readonly detailsId = signal<string | null>(null);
   protected readonly canGoBack = computed(() => !!this.query().cursor);
   protected readonly filterChips = computed(() => {
     const query = this.query();
@@ -327,14 +329,13 @@ export class RecurrenceListComponent {
   }
 
   protected showDetails(id: string, event: MouseEvent): void {
-    this.detailsId.set(id);
     (event.currentTarget as HTMLButtonElement)
       .closest('details')
       ?.removeAttribute('open');
-  }
-
-  protected closeDetails(): void {
-    this.detailsId.set(null);
+    void this.router.navigate(
+      ['/accounts', this.accountId(), 'transactions', 'recurrences', id],
+      { queryParamsHandling: 'preserve' },
+    );
   }
 
   protected categoryName(item: {

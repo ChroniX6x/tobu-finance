@@ -1,4 +1,4 @@
-import { Routes } from '@angular/router';
+import { Route, Routes } from '@angular/router';
 import { provideStates } from '@ngxs/store';
 import { TransactionPageState } from '../state/transaction-page.state';
 import { TransactionCaptureState } from '../state/transaction-capture.state';
@@ -8,9 +8,9 @@ import { LoadAccounts } from '@/shared/state/account.state';
 import { LoadCategories } from '@/shared/state/categories.state';
 import { RecurrenceListState } from '@/accounts/recurrences/recurrence-list.state';
 
-export default [
-  {
-    path: '',
+function pageRoute(path: string): Route {
+  return {
+    path,
     loadComponent: () =>
       import('./transactions-page').then((m) => m.TransactionsPage),
     providers: [
@@ -35,5 +35,12 @@ export default [
           }),
       ),
     },
-  },
+  };
+}
+
+export default [
+  pageRoute('recurrences/:recurrenceId/history'),
+  pageRoute('recurrences/:recurrenceId/revisions'),
+  pageRoute('recurrences/:recurrenceId'),
+  pageRoute(''),
 ] as Routes;

@@ -42,6 +42,7 @@ import recurrenceEnsureTestRouter from './routes/recurrence-ensure-test.js';
 import recurrenceEnsureRouter from './routes/recurrence-ensure.js';
 import recurrenceMvpRouter from './routes/recurrence-mvp.js';
 import recurrenceListRouter from './routes/recurrence-list.js';
+import recurrenceDetailRouter from './routes/recurrence-detail.js';
 
 async function bootstrap() {
     const app = express();
@@ -110,6 +111,8 @@ async function bootstrap() {
     app.use('/api/accounts/:accountId/recurrences', recurrenceEnsureRouter);
     // V10 list reads have their own isolated-test switch and do not open recurrence mutations.
     app.use('/api/accounts/:accountId/recurrences', recurrenceListRouter);
+    // V11 detail/history reads remain behind an explicit isolated-test switch.
+    app.use('/api/accounts/:accountId/recurrences', recurrenceDetailRouter);
 
     // V08 tests exercise the real account route, but only in a test process with an explicit opt-in.
     if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_V08 === '1') app.use('/api/accounts/:accountId/recurrences', recurrenceMvpRouter);

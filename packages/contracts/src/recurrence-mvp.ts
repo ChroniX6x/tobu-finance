@@ -149,6 +149,7 @@ export const RecurrenceDetailSchema = z
         recurrence: RecurrenceRootSchema,
         callerRole: Role,
         pendingCount: Count,
+        openTaskCount: Count,
         nextDue: RecurrencePreviewSchema.nullable(),
         recent: z.array(RecurrenceOccurrenceSchema).max(5),
         upcoming: z.array(RecurrencePreviewSchema).max(3)
@@ -171,8 +172,8 @@ export const RecurrenceCandidatesQuerySchema = RecurrencePageQuerySchema.extend(
     amountMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional()
 });
 export const RecurrencePreviewListSchema = z.strictObject({ items: z.array(RecurrencePreviewSchema).max(4) });
-export const RecurrenceHistorySchema = z.strictObject({ items: z.array(RecurrenceOccurrenceSchema).max(100), nextCursor: Cursor });
-export const RecurrenceRevisionsSchema = z.strictObject({ items: z.array(RecurrenceRevisionSchema).max(100), nextCursor: Cursor });
+export const RecurrenceHistorySchema = z.strictObject({ items: z.array(RecurrenceOccurrenceSchema).max(100), previousCursor: Cursor, nextCursor: Cursor });
+export const RecurrenceRevisionsSchema = z.strictObject({ items: z.array(RecurrenceRevisionSchema).max(100), previousCursor: Cursor, nextCursor: Cursor });
 export const RecurrenceCandidatesSchema = z.strictObject({ items: z.array(RecurrenceParentSchema).max(100), nextCursor: Cursor });
 const mutation = { expectedVersion: Version, commandId: RecurrenceCommandIdSchema };
 const currentChoice = z.enum(['create', 'skip']);

@@ -19,7 +19,7 @@ import { AccountMasterDataResponseSchema } from './master-data.js';
 import { ActivityPageSchema, ActivityQuerySchema } from './activity.js';
 import { QueryAccountsSummary } from './accounts-summary.js';
 import { QueryMonthView, QueryPlanning, QueryMemberIncomes, QueryCategoryBudgets, QueryContributionRules } from './read-queries.js';
-import { RecurrenceAvailabilitySchema, RecurrenceListQuerySchema, RecurrenceListSchema } from './recurrence-mvp.js';
+import { RecurrenceAvailabilitySchema, RecurrenceDetailSchema, RecurrenceHistoryQuerySchema, RecurrenceHistorySchema, RecurrenceListQuerySchema, RecurrenceListSchema, RecurrencePageQuerySchema, RecurrenceRevisionsSchema } from './recurrence-mvp.js';
 export interface Endpoint {
     method: string;
     path: string;
@@ -47,6 +47,9 @@ const crud = (path: string, response: z.ZodType, create: z.ZodType, patch: z.Zod
 export const endpoints: Endpoint[] = [
     endpoint('get', '/api/accounts/:accountId/recurrence-availability', RecurrenceAvailabilitySchema),
     endpoint('get', '/api/accounts/:accountId/recurrences', RecurrenceListSchema, undefined, RecurrenceListQuerySchema),
+    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId', RecurrenceDetailSchema),
+    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/history', RecurrenceHistorySchema, undefined, RecurrenceHistoryQuerySchema),
+    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/revisions', RecurrenceRevisionsSchema, undefined, RecurrencePageQuerySchema),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),

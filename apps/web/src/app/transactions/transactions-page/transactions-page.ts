@@ -8,7 +8,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { select, Store } from '@ngxs/store';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
+import { combineLatest, map } from 'rxjs';
 import { SplitterModule } from 'primeng/splitter';
 import { ButtonModule } from 'primeng/button';
 import { TransactionPageState } from '../state/transaction-page.state';
@@ -49,6 +49,10 @@ export class TransactionsPage {
   protected accountId = signal<string>('');
   protected listEnabled = signal(false);
   protected showTemplates = signal(false);
+  protected selectedRecurrenceId = signal<string | null>(null);
+  protected recurrenceSection = signal<'detail' | 'history' | 'revisions'>(
+    'detail',
+  );
 
   protected loading = select(TransactionPageState.loading);
   protected selectedId = select(TransactionPageState.selectedId);
@@ -56,10 +60,23 @@ export class TransactionsPage {
   protected draftCount = select(TransactionCaptureState.draftCount);
 
   constructor() {
-    this.route.paramMap
+    const accountRoute = this.route.pathFromRoot.find((route) =>
+      route.snapshot.paramMap.has('accountId'),
+    );
+    const accountParams = accountRoute?.paramMap ?? this.route.paramMap;
+    combineLatest([accountParams, this.route.paramMap])
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
-        const id = params.get('accountId') ?? '';
+      .subscribe(([accountRouteParams, params]) => {
+        const id = accountRouteParams.get('accountId') ?? '';
+        this.selectedRecurrenceId.set(params.get('recurrenceId'));
+        const segments = this.route.snapshot.url.map((segment) => segment.path);
+        this.recurrenceSection.set(
+          segments.includes('history')
+            ? 'history'
+            : segments.includes('revisions')
+              ? 'revisions'
+              : 'detail',
+        );
         if (id !== this.accountId()) {
           this.accountId.set(id);
           this.store.dispatch(new ResetRecurrenceList());
@@ -67,9 +84,19 @@ export class TransactionsPage {
       });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) =>
-        this.showTemplates.set(params.get('view') === 'templates'),
-      );
+      .subscribe((params) => {
+        const inDetailRoute = this.selectedRecurrenceId() !== null;
+        this.showTemplates.set(
+          params.get('view') === 'templates' || inDetailRoute,
+        );
+        if (inDetailRoute && params.get('view') !== 'templates')
+          void this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { view: 'templates' },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+      });
     this.route.parent?.parent?.data
       .pipe(
         map((data) => data['recurrenceEntryEnsure']),

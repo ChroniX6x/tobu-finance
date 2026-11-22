@@ -74,12 +74,18 @@ test('P03 IANA boundary projection is paired, and availability cannot claim impl
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, true);
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
 });
-test('P03 planned operations are unique, typed, correctly role-bound and absent from live endpoint registry', () => {
+test('P03 planned operations are unique, typed and role-bound; only implemented reads are registered', () => {
     assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);
+    const implementedReads = new Set([
+        'get/api/accounts/:accountId/recurrences',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/history',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions'
+    ]);
     for (const op of operations) {
         assert.equal(
             endpoints.some((live) => live.method === op.method && live.path === op.path),
-            op.method === 'get' && op.path === '/api/accounts/:accountId/recurrences'
+            implementedReads.has(op.method + op.path)
         );
         if (op.request) assert.ok(schemas[op.request]);
         if (op.query) assert.ok(schemas[op.query]);

@@ -148,7 +148,36 @@ function isValidParent(occurrence: OccurrenceRow, parent: TransactionRow | undef
     return occurrence.resolution === 'manualLinked';
 }
 
-function nextDue(config: Config, isActive: boolean, currentMonth: string, occurrences: readonly OccurrenceRow[]) {
+export function recurrenceActivityCounts(rootId: Types.ObjectId | string, occurrences: readonly OccurrenceRow[], transactions: readonly TransactionRow[], currentMonth: string) {
+    const occurrenceBySlot = new Map(occurrences.map((occurrence) => [slotKey(occurrence.recurrenceId, occurrence.occurrenceKey), occurrence]));
+    const transactionById = new Map(transactions.map((transaction) => [id(transaction._id), transaction]));
+    const conflictSlots = new Set<string>();
+    const openSlots = new Set<string>();
+    let pendingCount = 0;
+    for (const occurrence of occurrences) {
+        const key = slotKey(occurrence.recurrenceId, occurrence.occurrenceKey);
+        const parent = occurrence.parentTransactionId ? transactionById.get(id(occurrence.parentTransactionId)) : undefined;
+        const expectsParent = occurrence.resolution === 'generated' || occurrence.resolution === 'manualLinked';
+        if (expectsParent && !isValidParent(occurrence, parent)) conflictSlots.add(key);
+        if (!expectsParent && occurrence.parentTransactionId !== null) conflictSlots.add(key);
+        if (!expectsParent || !parent || !isValidParent(occurrence, parent)) continue;
+        if (parent.status === 'pending') {
+            pendingCount++;
+            if (occurrence.occurrenceKey < currentMonth) openSlots.add(key);
+        }
+    }
+    for (const transaction of transactions) {
+        const assignment = transaction.provenance?.currentAssignment;
+        if (!assignment || id(assignment.recurrenceId) !== id(rootId)) continue;
+        const key = slotKey(assignment.recurrenceId, assignment.occurrenceKey);
+        const occurrence = occurrenceBySlot.get(key);
+        if (!occurrence || !isValidParent(occurrence, transaction) || id(occurrence.sourceRevisionId) !== id(assignment.sourceRevisionId)) conflictSlots.add(key);
+    }
+    for (const key of conflictSlots) openSlots.add(key);
+    return { pendingCount, openTaskCount: openSlots.size };
+}
+
+export function nextDue(config: Config, isActive: boolean, currentMonth: string, occurrences: readonly OccurrenceRow[]) {
     if (!isActive) return null;
     const existing = new Set(occurrences.map((occurrence) => occurrence.occurrenceKey));
     let fromMonth = currentMonth;
@@ -204,7 +233,6 @@ export async function listRecurrences(context: AuthorizedContext, query: Query) 
         accountId,
         $or: [{ _id: { $in: parentIds } }, { 'provenance.currentAssignment.recurrenceId': { $in: rootIds } }]
     }).lean<TransactionRow[]>();
-    const transactionById = new Map(transactions.map((transaction) => [id(transaction._id), transaction]));
     const occurrencesByRoot = new Map<string, OccurrenceRow[]>();
     for (const occurrence of occurrences) {
         const key = id(occurrence.recurrenceId);
@@ -234,37 +262,14 @@ export async function listRecurrences(context: AuthorizedContext, query: Query) 
             paidByMemberId: revision.config.paidByMemberId ? id(revision.config.paidByMemberId) : null
         });
         const rootOccurrences = occurrencesByRoot.get(id(root._id)) ?? [];
-        const conflictSlots = new Set<string>();
-        const openSlots = new Set<string>();
-        let pendingCount = 0;
-        const occurrenceBySlot = new Map(rootOccurrences.map((occurrence) => [slotKey(occurrence.recurrenceId, occurrence.occurrenceKey), occurrence]));
-        for (const occurrence of rootOccurrences) {
-            const key = slotKey(occurrence.recurrenceId, occurrence.occurrenceKey);
-            const parent = occurrence.parentTransactionId ? transactionById.get(id(occurrence.parentTransactionId)) : undefined;
-            const expectsParent = occurrence.resolution === 'generated' || occurrence.resolution === 'manualLinked';
-            if (expectsParent && !isValidParent(occurrence, parent)) conflictSlots.add(key);
-            if (!expectsParent && occurrence.parentTransactionId !== null) conflictSlots.add(key);
-            if (!expectsParent || !parent || !isValidParent(occurrence, parent)) continue;
-            if (parent.status === 'pending') {
-                pendingCount++;
-                if (occurrence.occurrenceKey < currentMonth) openSlots.add(key);
-            }
-        }
-        for (const transaction of transactions) {
-            const assignment = transaction.provenance?.currentAssignment;
-            if (!assignment || id(assignment.recurrenceId) !== id(root._id)) continue;
-            const key = slotKey(assignment.recurrenceId, assignment.occurrenceKey);
-            const occurrence = occurrenceBySlot.get(key);
-            if (!occurrence || !isValidParent(occurrence, transaction) || id(occurrence.sourceRevisionId) !== id(assignment.sourceRevisionId)) conflictSlots.add(key);
-        }
-        for (const key of conflictSlots) openSlots.add(key);
+        const counts = recurrenceActivityCounts(root._id, rootOccurrences, transactions, currentMonth);
         const candidate: Candidate = {
             recurrence: rootResponse(root, revision),
             title: config.title,
             categoryName: categoryNames.get(id(revision.config.categoryId)) ?? '',
             amountMinor: config.expectedAmountMinor,
-            pendingCount,
-            openTaskCount: openSlots.size,
+            pendingCount: counts.pendingCount,
+            openTaskCount: counts.openTaskCount,
             nextDue: nextDue(config, root.isActive, currentMonth, rootOccurrences)
         };
         if (query.preset === 'openTasks' && candidate.openTaskCount === 0) continue;

@@ -14,7 +14,8 @@ const mounts = {
     'master-data': 'accounts',
     planning: 'accounts',
     'recurrence-availability': 'accounts',
-    'recurrence-list': 'accounts/:accountId/recurrences'
+    'recurrence-list': 'accounts/:accountId/recurrences',
+    'recurrence-detail': 'accounts/:accountId/recurrences'
 };
 const actual = [];
 for (const filename of readdirSync(resolve(root, 'apps/api/src/routes')).filter((f) => f.endsWith('.ts'))) {

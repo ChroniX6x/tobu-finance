@@ -1,31 +1,40 @@
-<div class="transactions-page flex flex-col h-full">
-  <nav
-    class="booking-subtabs"
-    role="tablist"
-    aria-label="Buchungen und Vorlagen"
-  >
-    <button
-      type="button"
-      role="tab"
-      [attr.aria-selected]="!showTemplates()"
-      (click)="navigateView('transactions')"
+<div
+  class="transactions-page flex flex-col h-full"
+  [class.recurrence-detail-active]="!!selectedRecurrenceId()"
+>
+  @if (!selectedRecurrenceId()) {
+    <nav
+      class="booking-subtabs"
+      role="tablist"
+      aria-label="Buchungen und Vorlagen"
     >
-      Transaktionen
-    </button>
-    @if (listEnabled()) {
       <button
         type="button"
         role="tab"
-        [attr.aria-selected]="showTemplates()"
-        (click)="navigateView('templates')"
+        [attr.aria-selected]="!showTemplates()"
+        (click)="navigateView('transactions')"
       >
-        Vorlagen
+        Transaktionen
       </button>
-    }
-  </nav>
+      @if (listEnabled()) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="showTemplates()"
+          (click)="navigateView('templates')"
+        >
+          Vorlagen
+        </button>
+      }
+    </nav>
+  }
 
   @if (showTemplates() && listEnabled()) {
-    <tbf-recurrence-list [accountId]="accountId()" />
+    <tbf-recurrence-list
+      [accountId]="accountId()"
+      [selectedRecurrenceId]="selectedRecurrenceId()"
+      [detailSection]="recurrenceSection()"
+    />
   } @else {
     <div class="transactions-header mb-2">
       <tbf-transaction-toolbar [accountId]="accountId()" />

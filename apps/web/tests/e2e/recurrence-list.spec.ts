@@ -1,4 +1,5 @@
 import type { AccountMasterDataResponse } from '@tobu/contracts/master-data';
+import { DateTime } from 'luxon';
 import { expect, test } from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
@@ -10,7 +11,7 @@ import {
   mockTransactionsPageRoutes,
 } from './helpers/mocks';
 
-test('V10 mock browser: invalid URL recovers, filter chips and row details work, and creation restores the list state', async ({
+test('V11 mock browser: list filters, detail/history routes, and creation preserve navigation state', async ({
   page,
 }) => {
   await mockTransactionsPageRoutes(page, true, { listEnabled: true });
@@ -106,10 +107,101 @@ test('V10 mock browser: invalid URL recovers, filter chips and row details work,
       state: 'planned' as const,
     },
   };
+  const skippedOccurrence = {
+    id: '500000000000000000000003',
+    accountId: ACCOUNT_ID,
+    recurrenceId,
+    occurrenceKey: '2026-11',
+    sourceRevisionId: revisionId,
+    resolution: 'skipped' as const,
+    parent: null,
+  };
+  const detail = {
+    recurrence: listItem.recurrence,
+    callerRole: 'owner' as const,
+    pendingCount: listItem.pendingCount,
+    openTaskCount: listItem.openTaskCount,
+    nextDue: listItem.nextDue,
+    recent: [skippedOccurrence],
+    upcoming: [
+      {
+        occurrenceKey: '2026-11',
+        dayOfMonth: null,
+        expectedAmountMinor: 85000,
+        state: 'skipped' as const,
+      },
+      {
+        occurrenceKey: '2026-12',
+        dayOfMonth: null,
+        expectedAmountMinor: 85000,
+        state: 'planned' as const,
+      },
+      {
+        occurrenceKey: '2027-01',
+        dayOfMonth: null,
+        expectedAmountMinor: 85000,
+        state: 'planned' as const,
+      },
+    ],
+  };
+  const occurrenceIdPrefix = skippedOccurrence.id.slice(0, 22);
+  const historyItems = Array.from({ length: 41 }, (_, index) => ({
+    ...skippedOccurrence,
+    id: `${occurrenceIdPrefix}${index.toString(16).padStart(2, '0')}`,
+    occurrenceKey: DateTime.fromISO(`${mockAccount.calendar.currentMonth}-01`, {
+      zone: 'utc',
+    })
+      .minus({ months: index })
+      .toFormat('yyyy-MM'),
+  }));
+  const revisionIdPrefix = revisionId.slice(0, 22);
+  const revisions = Array.from({ length: 41 }, (_, index) => ({
+    ...listItem.recurrence.currentRevision,
+    id: `${revisionIdPrefix}${(index + 1).toString(16).padStart(2, '0')}`,
+    ordinal: 41 - index,
+  }));
+  const pageResponse = <T>(
+    items: T[],
+    cursor: string | null,
+    prefix: 'history' | 'revisions',
+  ) => {
+    const offset = cursor ? Number(cursor.slice(1)) : 0;
+    const previousOffset = Math.max(0, offset - 20);
+    return {
+      items: items.slice(offset, offset + 20),
+      previousCursor:
+        offset > 0 && previousOffset > 0
+          ? `${prefix === 'history' ? 'h' : 'r'}${previousOffset}`
+          : null,
+      nextCursor:
+        offset + 20 < items.length
+          ? `${prefix === 'history' ? 'h' : 'r'}${offset + 20}`
+          : null,
+    };
+  };
   await page.route(
     `**/api/accounts/${ACCOUNT_ID}/recurrences**`,
     async (route) => {
       const url = new URL(route.request().url());
+      const path = url.pathname;
+      if (path.endsWith(`/${recurrenceId}/history`))
+        return route.fulfill({
+          json: pageResponse(
+            historyItems,
+            url.searchParams.get('cursor'),
+            'history',
+          ),
+        });
+      if (path.endsWith(`/${recurrenceId}/revisions`))
+        return route.fulfill({
+          json: pageResponse(
+            revisions,
+            url.searchParams.get('cursor'),
+            'revisions',
+          ),
+        });
+      if (path.endsWith(`/${recurrenceId}`))
+        return route.fulfill({ json: detail });
       const q = url.searchParams.get('q')?.toLowerCase();
       const items =
         !q ||
@@ -151,10 +243,65 @@ test('V10 mock browser: invalid URL recovers, filter chips and row details work,
   await expect(rowActions).toHaveAttribute('aria-label', 'Aktionen für Miete');
   await rowActions.click();
   await page.getByRole('button', { name: 'Details anzeigen' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/transactions/recurrences/${recurrenceId}`),
+  );
   await expect(
-    page.getByRole('region', { name: 'Details für Miete' }),
+    page
+      .locator('.detail-panel')
+      .getByRole('heading', { name: 'Miete', exact: true }),
   ).toBeVisible();
-  await expect(page.getByText('2026-01')).toBeVisible();
+  const detailPanel = page.locator('.detail-panel');
+  await expect(
+    page.getByRole('region', { name: 'Nächste Termine' }),
+  ).toContainText('Reine Vorschau');
+  await expect(
+    page
+      .getByRole('region', { name: 'Nächste Termine' })
+      .getByText('Ausgesetzt', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Stammdaten' })
+      .getByText('2026-01', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Alle anzeigen' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/transactions/recurrences/${recurrenceId}/history`),
+  );
+  await expect(
+    detailPanel.getByRole('heading', { name: 'Vorlagenverlauf' }),
+  ).toBeVisible();
+  const historyPages = page.getByRole('navigation', { name: 'Verlaufsseiten' });
+  await historyPages.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByText(historyItems[20]!.occurrenceKey)).toBeVisible();
+  await historyPages.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByText(historyItems[40]!.occurrenceKey)).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText(historyItems[20]!.occurrenceKey)).toBeVisible();
+  await historyPages.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByText(historyItems[0]!.occurrenceKey)).toBeVisible();
+  await page.getByRole('button', { name: 'Versionen' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/transactions/recurrences/${recurrenceId}/revisions`),
+  );
+  await expect(
+    detailPanel.getByRole('heading', { name: 'Versionshistorie' }),
+  ).toBeVisible();
+  const revisionPages = page.getByRole('navigation', {
+    name: 'Versionsseiten',
+  });
+  await revisionPages.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByText('Version 21')).toBeVisible();
+  await revisionPages.getByRole('button', { name: 'Weiter' }).click();
+  await expect(page.getByText('Version 1')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByText('Version 21')).toBeVisible();
+  await revisionPages.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByText('Version 41')).toBeVisible();
+  await page.getByRole('button', { name: 'Übersicht' }).click();
+  await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+  await expect(page).toHaveURL(/transactions\?.*view=templates/);
   await page.getByRole('button', { name: 'Titel: Miete entfernen' }).click();
   await expect(page).not.toHaveURL(/(?:\?|&)q=Miete(?:&|$)/);
   await page.getByLabel('Titel suchen').fill('Miete');

@@ -1,0 +1,362 @@
+<section class="recurrence-detail" aria-live="polite">
+  <header class="detail-header">
+    <button type="button" class="back-button" (click)="closeDetails()">
+      Zurück zur Liste
+    </button>
+    @if (detail(); as value) {
+      <div class="detail-title-row">
+        <div>
+          <h2>{{ value.recurrence.currentRevision.config.title }}</h2>
+          <span class="status" [class.inactive]="!value.recurrence.isActive">
+            {{ value.recurrence.isActive ? "Aktiv" : "Inaktiv" }}
+          </span>
+        </div>
+      </div>
+    }
+  </header>
+
+  <nav class="detail-tabs" aria-label="Vorlagendetails">
+    <button
+      type="button"
+      [attr.aria-current]="section() === 'detail' ? 'page' : null"
+      (click)="openSection('detail')"
+    >
+      Übersicht
+    </button>
+    <button
+      type="button"
+      [attr.aria-current]="section() === 'history' ? 'page' : null"
+      (click)="openSection('history')"
+    >
+      Verlauf
+    </button>
+    <button
+      type="button"
+      [attr.aria-current]="section() === 'revisions' ? 'page' : null"
+      (click)="openSection('revisions')"
+    >
+      Versionen
+    </button>
+  </nav>
+
+  @if (loading()) {
+    <p class="state-message" role="status">Vorlagendetails werden geladen …</p>
+  } @else if (error()) {
+    <section class="state-message error-state" role="alert">
+      <p>
+        Die gespeicherten Vorlagendaten konnten nicht sicher gelesen werden.
+      </p>
+      <button type="button" (click)="openSection(section())">
+        Erneut versuchen
+      </button>
+    </section>
+  } @else if (missing()) {
+    <p class="state-message" role="status">
+      Diese Buchungsvorlage ist nicht mehr verfügbar.
+    </p>
+  } @else if (section() === "detail" && detail(); as value) {
+    @let config = value.recurrence.currentRevision.config;
+    <div class="detail-content">
+      @if (value.openTaskCount > 0) {
+        <aside class="help-note" role="status">
+          {{ value.openTaskCount }} offene Hilfestellung(en): Bitte die
+          betroffenen Buchungen im Konto prüfen.
+        </aside>
+      }
+
+      <section class="detail-card" aria-labelledby="master-data-title">
+        <h3 id="master-data-title">Stammdaten</h3>
+        <dl>
+          <div>
+            <dt>Erwarteter Betrag</dt>
+            <dd>
+              {{
+                signedAmount(config.expectedAmountMinor, config.type)
+                  | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Nächste Fälligkeit</dt>
+            <dd>
+              @if (value.nextDue; as due) {
+                {{ plannedDate(due.occurrenceKey, due.dayOfMonth) }}
+              } @else {
+                {{
+                  value.recurrence.isActive
+                    ? "Kein weiterer Termin"
+                    : "Inaktiv – keine automatische Fälligkeit"
+                }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Kategorie</dt>
+            <dd>{{ categoryName(config.categoryId) }}</dd>
+          </div>
+          <div>
+            <dt>Art</dt>
+            <dd>{{ config.type === "income" ? "Einnahme" : "Ausgabe" }}</dd>
+          </div>
+          <div>
+            <dt>Zahlungsquelle</dt>
+            <dd>
+              {{
+                config.source === "private" ? "Privat" : "Gemeinschaftskonto"
+              }}
+            </dd>
+          </div>
+          @if (config.paidByMemberId) {
+            <div>
+              <dt>Zahler</dt>
+              <dd>{{ memberName(config.paidByMemberId) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Wiederholung</dt>
+            <dd>
+              {{
+                config.intervalMonths === 1
+                  ? "monatlich"
+                  : allIntervalMonths(config.intervalMonths)
+              }}{{
+                config.dayOfMonth === null
+                  ? " (Monat)"
+                  : " am " + config.dayOfMonth + ". Tag"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Startmonat</dt>
+            <dd>{{ config.startMonth }}</dd>
+          </div>
+          <div>
+            <dt>Notiz</dt>
+            <dd>{{ config.notes || "Keine Notiz" }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detail-card" aria-labelledby="upcoming-title">
+        <div class="section-heading">
+          <h3 id="upcoming-title">Nächste Termine</h3>
+          <span>Reine Vorschau</span>
+        </div>
+        @if (!value.recurrence.isActive) {
+          <p class="preview-note">
+            Die Vorlage ist inaktiv; diese Kalendertermine sind keine
+            automatische Ausführung.
+          </p>
+        }
+        @if (value.upcoming.length === 0) {
+          <p>Keine weiteren Termine im darstellbaren Zeitraum.</p>
+        } @else {
+          <ul class="occurrence-list">
+            @for (item of value.upcoming; track item.occurrenceKey) {
+              <li>
+                <span>{{
+                  plannedDate(item.occurrenceKey, item.dayOfMonth)
+                }}</span>
+                <span>{{
+                  signedAmount(item.expectedAmountMinor, config.type)
+                    | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                }}</span>
+                <span
+                  class="occurrence-state"
+                  [class.skipped]="item.state === 'skipped'"
+                >
+                  {{
+                    item.state === "skipped" ? "Ausgesetzt" : "Virtuell geplant"
+                  }}
+                </span>
+              </li>
+            }
+          </ul>
+          <p class="preview-note">
+            Diese Termine sind berechnet. Beim Anzeigen werden keine Buchungen
+            angelegt.
+          </p>
+        }
+      </section>
+
+      <section class="detail-card" aria-labelledby="recent-title">
+        <div class="section-heading">
+          <h3 id="recent-title">Letzte Ausführungen</h3>
+          <button
+            type="button"
+            class="text-button"
+            (click)="openSection('history')"
+          >
+            Alle anzeigen
+          </button>
+        </div>
+        @if (value.recent.length === 0) {
+          <p>Für diese Vorlage gibt es noch keinen Verlauf.</p>
+        } @else {
+          <ul class="occurrence-list recent-list">
+            @for (item of value.recent; track item.id) {
+              <li>
+                <span>{{ item.occurrenceKey }}</span>
+                <span
+                  class="occurrence-state"
+                  [class.skipped]="item.resolution === 'skipped'"
+                  >{{ actualStatus(item) }}</span
+                >
+                @if (actualDate(item); as date) {
+                  <span class="actual-date">Ist-Datum: {{ date }}</span>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <button
+        type="button"
+        class="revision-link"
+        (click)="openSection('revisions')"
+      >
+        Versionshistorie <span>Alle Änderungen an dieser Vorlage anzeigen</span>
+      </button>
+    </div>
+  } @else if (section() === "history" && history(); as value) {
+    <section
+      class="detail-content history-content"
+      aria-labelledby="history-title"
+    >
+      <h3 id="history-title">Vorlagenverlauf</h3>
+      <form class="history-filters" (ngSubmit)="applyHistoryFilters()">
+        <label>
+          <span>Status</span>
+          <select
+            name="historyStatus"
+            [ngModel]="historyStatus()"
+            (ngModelChange)="historyStatus.set($event)"
+          >
+            <option value="">Alle</option>
+            <option value="pending">Offen</option>
+            <option value="booked">Gebucht</option>
+            <option value="skipped">Ausgesetzt</option>
+            <option value="released">Freigegeben</option>
+          </select>
+        </label>
+        <label>
+          <span>Quelle</span>
+          <select
+            name="historySource"
+            [ngModel]="historySource()"
+            (ngModelChange)="historySource.set($event)"
+          >
+            <option value="">Alle</option>
+            <option value="generated">Automatisch erzeugt</option>
+            <option value="manualLinked">Manuell zugeordnet</option>
+          </select>
+        </label>
+        <label>
+          <span>Von Monat</span>
+          <input
+            name="fromMonth"
+            type="month"
+            [ngModel]="historyFromMonth()"
+            (ngModelChange)="historyFromMonth.set($event)"
+          />
+        </label>
+        <label>
+          <span>Bis Monat</span>
+          <input
+            name="toMonth"
+            type="month"
+            [ngModel]="historyToMonth()"
+            (ngModelChange)="historyToMonth.set($event)"
+          />
+        </label>
+        <button type="submit">Filter anwenden</button>
+      </form>
+      @if (value.items.length === 0) {
+        <p>Keine passenden Verlaufseinträge.</p>
+      } @else {
+        <ul class="occurrence-list">
+          @for (item of value.items; track item.id) {
+            <li>
+              <span>{{ item.occurrenceKey }}</span>
+              <span class="occurrence-state">{{ actualStatus(item) }}</span>
+              @if (actualDate(item); as date) {
+                <span class="actual-date">Ist-Datum: {{ date }}</span>
+              }
+            </li>
+          }
+        </ul>
+      }
+      <nav class="page-controls" aria-label="Verlaufsseiten">
+        <button
+          type="button"
+          [disabled]="!routeHasHistoryCursor()"
+          (click)="previousHistoryPage()"
+        >
+          Zurück
+        </button>
+        <button
+          type="button"
+          [disabled]="!value.nextCursor"
+          (click)="nextHistoryPage()"
+        >
+          Weiter
+        </button>
+      </nav>
+    </section>
+  } @else if (section() === "revisions" && revisions(); as value) {
+    <section
+      class="detail-content history-content"
+      aria-labelledby="revisions-title"
+    >
+      <h3 id="revisions-title">Versionshistorie</h3>
+      @if (value.items.length === 0) {
+        <p>Keine Versionen gefunden.</p>
+      } @else {
+        <ol class="revision-list">
+          @for (revision of value.items; track revision.id) {
+            <li>
+              <div>
+                <strong>Version {{ revision.ordinal }}</strong
+                ><span>{{ revision.createdAt.slice(0, 10) }}</span>
+              </div>
+              <p>
+                {{ revision.config.title }} ·
+                {{ categoryName(revision.config.categoryId) }}
+              </p>
+              <p>
+                {{
+                  signedAmount(
+                    revision.config.expectedAmountMinor,
+                    revision.config.type
+                  ) | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                }}
+                · {{ revision.config.startMonth }} · alle
+                {{ revision.config.intervalMonths }} Monat(e)
+              </p>
+              @if (revision.discardedAt) {
+                <span class="occurrence-state skipped">Verworfen</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+      <nav class="page-controls" aria-label="Versionsseiten">
+        <button
+          type="button"
+          [disabled]="!routeHasRevisionsCursor()"
+          (click)="previousRevisionPage()"
+        >
+          Zurück
+        </button>
+        <button
+          type="button"
+          [disabled]="!value.nextCursor"
+          (click)="nextRevisionPage()"
+        >
+          Weiter
+        </button>
+      </nav>
+    </section>
+  }
+</section>
