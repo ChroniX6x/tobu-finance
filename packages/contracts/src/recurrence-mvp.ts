@@ -129,19 +129,21 @@ export const RecurrencePreviewSchema = z.strictObject({
 const Cursor = z.string().min(1).max(512).nullable();
 export const RecurrenceListQuerySchema = z.strictObject({
     q: z.string().min(1).max(200).optional(),
-    status: z.enum(['active', 'all', 'inactive']).default('active'),
+    preset: z.enum(['active', 'all', 'inactive', 'openTasks', 'dueThisMonth']).default('active'),
     categoryId: ObjId.optional(),
     type: z.enum(['income', 'expense']).optional(),
     source: z.enum(['shared', 'private']).optional(),
     paidByMemberId: ObjId.optional(),
-    sort: z.enum(['nextDue', 'title', 'amount', 'category', 'updated', 'pending']).default('nextDue'),
+    intervalMonths: z.coerce.number().int().min(1).max(600).optional(),
+    sort: z.enum(['nextDue', 'title', 'amount', 'category', 'updated', 'openTasks']).default('nextDue'),
+    direction: z.enum(['asc', 'desc']).optional(),
     cursor: Cursor.optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20)
 });
-export const RecurrenceListItemSchema = z.strictObject({ recurrence: RecurrenceRootSchema, pendingCount: Count, nextDue: RecurrencePreviewSchema.nullable() }).superRefine((item, ctx) => {
+export const RecurrenceListItemSchema = z.strictObject({ recurrence: RecurrenceRootSchema, pendingCount: Count, openTaskCount: Count, nextDue: RecurrencePreviewSchema.nullable() }).superRefine((item, ctx) => {
     if (!item.recurrence.isActive && item.nextDue !== null) ctx.addIssue({ code: 'custom', path: ['nextDue'], message: 'Inactive has no next automatic due date' });
 });
-export const RecurrenceListSchema = z.strictObject({ callerRole: Role, items: z.array(RecurrenceListItemSchema).max(100), nextCursor: Cursor });
+export const RecurrenceListSchema = z.strictObject({ callerRole: Role, items: z.array(RecurrenceListItemSchema).max(100), totalCount: Count, previousCursor: Cursor, nextCursor: Cursor });
 export const RecurrenceDetailSchema = z
     .strictObject({
         recurrence: RecurrenceRootSchema,
@@ -229,7 +231,7 @@ export const RecurrenceErrorCodeSchema = z.enum([
     'MAINTENANCE'
 ]);
 export const RecurrenceErrorSchema = z.strictObject({ code: RecurrenceErrorCodeSchema, message: z.string().min(1).max(200) });
-export const RecurrenceAvailabilitySchema = z.strictObject({ implemented: z.literal(false), enabled: z.literal(false), autoEnsureEnabled: z.literal(false) });
+export const RecurrenceAvailabilitySchema = z.strictObject({ implemented: z.literal(false), enabled: z.literal(false), accountEntryEnabled: z.boolean(), autoEnsureEnabled: z.boolean(), listEnabled: z.boolean() });
 export const RecurrenceAccountZoneSchema = AccountZoneStateSchema;
 export const RecurrenceZoneUpdateSchema = ChangeAccountTimeZoneSchema;
 export const RECURRENCE_DEFAULT_ACCOUNT_ZONE = DEFAULT_ACCOUNT_TIME_ZONE;

@@ -1,7 +1,7 @@
 // domain/month-view-data.service.ts
-import { Injectable, inject } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { map, Observable } from "rxjs";
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { map, Observable } from 'rxjs';
 import {
   ApiMonthView,
   ApiMonthViewMember,
@@ -10,7 +10,7 @@ import {
   ApiMonthViewMemberIncome,
   ApiMonthViewCarryover,
   ApiMonthViewCategoryHistory,
-} from "@/shared/models/api.types";
+} from '@/shared/models/api.types';
 import {
   MonthViewUi,
   MonthViewMemberUi,
@@ -19,10 +19,10 @@ import {
   MonthViewMemberIncomeUi,
   MonthViewCarryoverUi,
   MonthViewCategoryHistoryUi,
-} from "./month-view.ui-model";
-import { API_BASE_URL } from "@/core/api-base-url.token";
+} from './month-view.ui-model';
+import { API_BASE_URL } from '@/core/api-base-url.token';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class MonthViewDataService {
   private http = inject(HttpClient);
   private baseUrl = inject(API_BASE_URL);
@@ -30,7 +30,7 @@ export class MonthViewDataService {
   getMonthView(accountId: string, month?: string): Observable<MonthViewUi> {
     return this.http
       .get<ApiMonthView>(
-        `${this.baseUrl}/api/accounts/${accountId}/month-view${month ? "?month=" + month : ""}`,
+        `${this.baseUrl}/api/accounts/${accountId}/month-view${month ? '?month=' + month : ''}`,
       )
       .pipe(map((api) => this.mapToUi(api)));
   }
@@ -40,14 +40,14 @@ export class MonthViewDataService {
   private mapToUi(api: ApiMonthView): MonthViewUi {
     if (!api?.account || !api?.kpis) {
       throw new Error(
-        "Ungültige API-Antwort: Fehlende Pflichtfelder (account/kpis). Bitte Backend-Version prüfen.",
+        'Ungültige API-Antwort: Fehlende Pflichtfelder (account/kpis). Bitte Backend-Version prüfen.',
       );
     }
     const nameById = this.buildNameIndex(api.members ?? []);
 
     return {
       accountId: api.account.id,
-      accountName: api.account.name ?? "—",
+      accountName: api.account.name ?? '—',
       monthIso: api.account.monthIso,
       kpis: {
         totalDueMinor: api.kpis.totalDueMinor,
@@ -75,13 +75,13 @@ export class MonthViewDataService {
   private buildNameIndex(
     members: ApiMonthViewMember[],
   ): Record<string, string> {
-    return Object.fromEntries(members.map((m) => [m.id, m.name ?? "—"]));
+    return Object.fromEntries(members.map((m) => [m.id, m.name ?? '—']));
   }
 
   private mapMember(m: ApiMonthViewMember): MonthViewMemberUi {
     return {
       id: m.id,
-      name: m.name ?? "—",
+      name: m.name ?? '—',
       avatar: m.avatar,
       role: m.role,
       monthlyDueMinor: m.monthlyDueMinor,
@@ -101,7 +101,7 @@ export class MonthViewDataService {
         : null;
     return {
       id: c.id,
-      name: c.name ?? "—",
+      name: c.name ?? '—',
       spentMinor: c.spentMinor,
       budgetMinor: c.budgetMinor,
       status: c.status,
@@ -114,7 +114,7 @@ export class MonthViewDataService {
   ): MonthViewContributionRuleUi {
     return {
       ruleId: r.ruleId,
-      description: r.description ?? "—",
+      description: r.description ?? '—',
       type: r.type,
       amountMinor: r.amountMinor,
       distributionMode: r.distributionMode,
@@ -128,7 +128,7 @@ export class MonthViewDataService {
   ): MonthViewMemberIncomeUi {
     return {
       memberId: i.memberId,
-      memberName: nameById[i.memberId] ?? "—",
+      memberName: nameById[i.memberId] ?? '—',
       amountMinor: i.amountMinor,
       weight: i.weight,
     };
@@ -140,7 +140,7 @@ export class MonthViewDataService {
   ): MonthViewCarryoverUi {
     return {
       memberId: co.memberId,
-      memberName: nameById[co.memberId] ?? "—",
+      memberName: nameById[co.memberId] ?? '—',
       amountMinor: co.amountMinor,
       reason: co.reason,
     };

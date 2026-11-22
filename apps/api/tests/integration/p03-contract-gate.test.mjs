@@ -22,7 +22,7 @@ test('P03 real JWT/account availability and disabled planned operations cause no
     const before = await s.snapshot();
     for (const user of [owner, member]) {
         const response = await s.expectCall(user, 'GET', availability);
-        assert.deepEqual(RecurrenceAvailabilitySchema.parse(response), { implemented: false, enabled: false, autoEnsureEnabled: false });
+        assert.deepEqual(RecurrenceAvailabilitySchema.parse(response), { implemented: false, enabled: false, accountEntryEnabled: false, autoEnsureEnabled: false, listEnabled: false });
         for (const op of recurrenceMvpOperations) {
             const path = op.path.replace(':accountId', a._id).replaceAll(':recurrenceId', missing).replaceAll(':revisionId', missing).replaceAll(':occurrenceKey', '2026-11');
             const rejected = await s.call(user.token, op.method.toUpperCase(), path, op.method === 'get' ? undefined : { actor: 'system', month: '1900-01', commandId: 'forged' });

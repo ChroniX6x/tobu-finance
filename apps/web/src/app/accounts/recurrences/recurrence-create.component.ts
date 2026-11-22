@@ -5,9 +5,9 @@ import {
   DestroyRef,
   inject,
   signal,
-} from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { ActivatedRoute, Router } from "@angular/router";
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Params, Router } from '@angular/router';
 import {
   form,
   FormField,
@@ -16,34 +16,34 @@ import {
   minLength,
   required,
   validate,
-} from "@angular/forms/signals";
-import { DateTime } from "luxon";
-import { distinctUntilChanged, firstValueFrom, map } from "rxjs";
-import { isRecurrenceDue } from "@tobu/contracts/recurrence-mvp";
-import { DecimalPipe } from "@angular/common";
-import { FormsModule } from "@angular/forms";
-import { ButtonModule } from "primeng/button";
-import { DialogModule } from "primeng/dialog";
-import { InputTextModule } from "primeng/inputtext";
-import { InputNumberModule } from "primeng/inputnumber";
-import { SelectModule } from "primeng/select";
-import { TextareaModule } from "primeng/textarea";
-import { ToggleSwitchModule } from "primeng/toggleswitch";
-import { MessageModule } from "primeng/message";
-import { MasterDataApiService } from "../account-management/master-data/services/master-data-api.service";
-import { type AccountMasterDataResponse } from "../account-management/master-data/account-master-data.models";
-import { RecurrenceCreateDataService } from "./recurrence-create-data.service";
+} from '@angular/forms/signals';
+import { DateTime } from 'luxon';
+import { distinctUntilChanged, firstValueFrom, map } from 'rxjs';
+import { isRecurrenceDue } from '@tobu/contracts/recurrence-mvp';
+import { DecimalPipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { TextareaModule } from 'primeng/textarea';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { MessageModule } from 'primeng/message';
+import { MasterDataApiService } from '../account-management/master-data/services/master-data-api.service';
+import { type AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
+import { RecurrenceCreateDataService } from './recurrence-create-data.service';
 import {
   CustomSplitEditorComponent,
   type SplitRow,
-} from "../account-management/master-data/custom-split-editor.component";
+} from '../account-management/master-data/custom-split-editor.component';
 
 interface RecurrenceFormModel {
   title: string;
-  type: "expense" | "income";
+  type: 'expense' | 'income';
   amount: number | null;
   categoryId: string;
-  source: "shared" | "private";
+  source: 'shared' | 'private';
   paidByMemberId: string;
   startMonth: string;
   intervalMonths: number;
@@ -52,7 +52,7 @@ interface RecurrenceFormModel {
 }
 
 @Component({
-  selector: "tbf-recurrence-create",
+  selector: 'tbf-recurrence-create',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DecimalPipe,
@@ -68,8 +68,8 @@ interface RecurrenceFormModel {
     MessageModule,
     CustomSplitEditorComponent,
   ],
-  templateUrl: "./recurrence-create.component.html",
-  styleUrl: "./recurrence-create.component.scss",
+  templateUrl: './recurrence-create.component.html',
+  styleUrl: './recurrence-create.component.scss',
 })
 export class RecurrenceCreateComponent {
   private readonly route = inject(ActivatedRoute);
@@ -77,51 +77,51 @@ export class RecurrenceCreateComponent {
   private readonly router = inject(Router);
   private readonly data = inject(RecurrenceCreateDataService);
   private readonly masterDataApi = inject(MasterDataApiService);
-  protected readonly accountId = signal("");
+  protected readonly accountId = signal('');
   protected readonly master = signal<AccountMasterDataResponse | null>(null);
   protected readonly loading = signal(true);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly saved = signal(false);
   protected readonly categoryDialog = signal(false);
-  protected readonly categoryName = signal("");
+  protected readonly categoryName = signal('');
   protected readonly categorySaving = signal(false);
   protected readonly categoryError = signal<string | null>(null);
   protected readonly customSplit = signal(false);
   protected readonly splitRows = signal<SplitRow[]>([]);
-  protected readonly currentChoice = signal<"create" | "skip" | "">("");
+  protected readonly currentChoice = signal<'create' | 'skip' | ''>('');
   private readonly serverChoiceRequirement = signal<{
     accountId: string;
     startMonth: string;
     intervalMonths: number;
   } | null>(null);
   protected readonly model = signal<RecurrenceFormModel>({
-    title: "",
-    type: "expense",
+    title: '',
+    type: 'expense',
     amount: null,
-    categoryId: "",
-    source: "shared",
-    paidByMemberId: "",
-    startMonth: "",
+    categoryId: '',
+    source: 'shared',
+    paidByMemberId: '',
+    startMonth: '',
     intervalMonths: 1,
     dayOfMonth: null,
-    notes: "",
+    notes: '',
   });
   protected readonly recurrenceForm = form(this.model, (p) => {
-    required(p.title, { message: "Pflichtfeld" });
-    minLength(p.title, 2, { message: "Mindestens 2 Zeichen" });
-    maxLength(p.title, 80, { message: "Maximal 80 Zeichen" });
-    required(p.amount, { message: "Pflichtfeld" });
-    min(p.amount, 0, { message: "Betrag muss mindestens 0 sein" });
-    required(p.categoryId, { message: "Bitte eine Kategorie wählen" });
-    required(p.startMonth, { message: "Pflichtfeld" });
-    min(p.intervalMonths, 1, { message: "Mindestens 1 Monat" });
-    maxLength(p.notes, 1000, { message: "Maximal 1000 Zeichen" });
+    required(p.title, { message: 'Pflichtfeld' });
+    minLength(p.title, 2, { message: 'Mindestens 2 Zeichen' });
+    maxLength(p.title, 80, { message: 'Maximal 80 Zeichen' });
+    required(p.amount, { message: 'Pflichtfeld' });
+    min(p.amount, 0, { message: 'Betrag muss mindestens 0 sein' });
+    required(p.categoryId, { message: 'Bitte eine Kategorie wählen' });
+    required(p.startMonth, { message: 'Pflichtfeld' });
+    min(p.intervalMonths, 1, { message: 'Mindestens 1 Monat' });
+    maxLength(p.notes, 1000, { message: 'Maximal 1000 Zeichen' });
     validate(p.paidByMemberId, ({ value, valueOf }) =>
-      valueOf(p.source) === "private" && !value()
+      valueOf(p.source) === 'private' && !value()
         ? {
-            kind: "required",
-            message: "Bei privater Zahlung ist ein Zahler erforderlich",
+            kind: 'required',
+            message: 'Bei privater Zahlung ist ein Zahler erforderlich',
           }
         : null,
     );
@@ -132,7 +132,7 @@ export class RecurrenceCreateComponent {
     () => this.master()?.categories ?? [],
   );
   protected readonly currentMonth = computed(
-    () => this.master()?.account.calendar.currentMonth ?? "",
+    () => this.master()?.account.calendar.currentMonth ?? '',
   );
   protected readonly dueNow = computed(() => {
     const { startMonth, intervalMonths } = this.model();
@@ -155,14 +155,14 @@ export class RecurrenceCreateComponent {
   protected readonly previews = computed(() => {
     const { startMonth, intervalMonths, dayOfMonth, amount } = this.model();
     if (!/^\d{4}-\d{2}$/.test(startMonth) || intervalMonths < 1) return [];
-    const start = DateTime.fromFormat(startMonth, "yyyy-MM", { zone: "utc" });
+    const start = DateTime.fromFormat(startMonth, 'yyyy-MM', { zone: 'utc' });
     if (!start.isValid) return [];
     return Array.from({ length: 4 }, (_, index) => {
       const month = start.plus({ months: index * intervalMonths });
       const day = dayOfMonth
         ? Math.min(dayOfMonth, month.daysInMonth ?? dayOfMonth)
         : null;
-      return { month: month.toFormat("yyyy-MM"), day, amount };
+      return { month: month.toFormat('yyyy-MM'), day, amount };
     });
   });
   protected readonly canSave = computed(
@@ -177,12 +177,12 @@ export class RecurrenceCreateComponent {
   constructor() {
     const accountRoute = this.route.parent;
     if (!accountRoute) {
-      void this.loadAccount("");
+      void this.loadAccount('');
       return;
     }
     accountRoute.paramMap
       .pipe(
-        map((params) => params.get("accountId") ?? ""),
+        map((params) => params.get('accountId') ?? ''),
         distinctUntilChanged(),
         takeUntilDestroyed(this.destroyRef),
       )
@@ -201,26 +201,26 @@ export class RecurrenceCreateComponent {
     this.error.set(null);
     this.saved.set(false);
     this.model.set({
-      title: "",
-      type: "expense",
+      title: '',
+      type: 'expense',
       amount: null,
-      categoryId: "",
-      source: "shared",
-      paidByMemberId: "",
-      startMonth: "",
+      categoryId: '',
+      source: 'shared',
+      paidByMemberId: '',
+      startMonth: '',
       intervalMonths: 1,
       dayOfMonth: null,
-      notes: "",
+      notes: '',
     });
-    this.currentChoice.set("");
+    this.currentChoice.set('');
     this.serverChoiceRequirement.set(null);
     this.categoryDialog.set(false);
-    this.categoryName.set("");
+    this.categoryName.set('');
     this.categoryError.set(null);
     this.customSplit.set(false);
     this.splitRows.set([]);
     if (!accountId) {
-      this.error.set("Konto nicht gefunden.");
+      this.error.set('Konto nicht gefunden.');
       this.loading.set(false);
       return;
     }
@@ -235,21 +235,21 @@ export class RecurrenceCreateComponent {
       }));
     } catch {
       if (generation === this.loadGeneration && this.accountId() === accountId)
-        this.error.set("Kontodaten konnten nicht geladen werden.");
+        this.error.set('Kontodaten konnten nicht geladen werden.');
     } finally {
       if (generation === this.loadGeneration && this.accountId() === accountId)
         this.loading.set(false);
     }
   }
 
-  protected setType(value: "expense" | "income") {
+  protected setType(value: 'expense' | 'income') {
     this.model.update((m) => ({ ...m, type: value }));
   }
-  protected setSource(value: "shared" | "private") {
+  protected setSource(value: 'shared' | 'private') {
     this.model.update((m) => ({
       ...m,
       source: value,
-      paidByMemberId: value === "shared" ? "" : m.paidByMemberId,
+      paidByMemberId: value === 'shared' ? '' : m.paidByMemberId,
     }));
   }
   protected setAmount(value: number | null) {
@@ -267,7 +267,7 @@ export class RecurrenceCreateComponent {
   protected setDay(value: number | null) {
     this.model.update((m) => ({ ...m, dayOfMonth: value }));
   }
-  protected setChoice(value: "create" | "skip") {
+  protected setChoice(value: 'create' | 'skip') {
     this.currentChoice.set(value);
   }
   protected toggleSplit(enabled: boolean) {
@@ -276,7 +276,7 @@ export class RecurrenceCreateComponent {
       enabled
         ? this.members().map((member) => ({
             memberId: member.memberId,
-            name: member.name ?? "Unbenanntes Mitglied",
+            name: member.name ?? 'Unbenanntes Mitglied',
             split: 0,
           }))
         : [],
@@ -311,11 +311,11 @@ export class RecurrenceCreateComponent {
       );
       if (due && !this.currentChoice()) {
         this.error.set(
-          "Der aktuelle Monat ist inzwischen fällig. Bitte „Erzeugen“ oder „Aussetzen“ wählen und erneut speichern.",
+          'Der aktuelle Monat ist inzwischen fällig. Bitte „Erzeugen“ oder „Aussetzen“ wählen und erneut speichern.',
         );
         return;
       }
-      if (!due) this.currentChoice.set("");
+      if (!due) this.currentChoice.set('');
       await firstValueFrom(
         this.data.create(accountId, {
           config: {
@@ -324,14 +324,14 @@ export class RecurrenceCreateComponent {
             expectedAmountMinor: Math.round((m.amount ?? 0) * 100),
             categoryId: m.categoryId,
             source: m.source,
-            paidByMemberId: m.source === "private" ? m.paidByMemberId : null,
+            paidByMemberId: m.source === 'private' ? m.paidByMemberId : null,
             startMonth: m.startMonth,
             intervalMonths: m.intervalMonths,
             dayOfMonth: m.dayOfMonth,
             notes: m.notes.trim() || null,
           },
           ...(due
-            ? { currentChoice: this.currentChoice() as "create" | "skip" }
+            ? { currentChoice: this.currentChoice() as 'create' | 'skip' }
             : {}),
           commandId: crypto.randomUUID(),
         }),
@@ -343,17 +343,17 @@ export class RecurrenceCreateComponent {
         return;
       const response = (err as { error?: { message?: string; code?: string } })
         .error;
-      if (response?.code === "CURRENT_CHOICE_REQUIRED") {
+      if (response?.code === 'CURRENT_CHOICE_REQUIRED') {
         const m = this.model();
-        this.currentChoice.set("");
+        this.currentChoice.set('');
         this.serverChoiceRequirement.set({
           accountId,
           startMonth: m.startMonth,
           intervalMonths: m.intervalMonths,
         });
       } else if (
-        response?.code === "VERSION_STALE" ||
-        response?.code === "INVALID_STATE"
+        response?.code === 'VERSION_STALE' ||
+        response?.code === 'INVALID_STATE'
       ) {
         try {
           const freshMaster = await firstValueFrom(this.data.load(accountId));
@@ -370,7 +370,7 @@ export class RecurrenceCreateComponent {
                 m.intervalMonths,
               )
             ) {
-              this.currentChoice.set("");
+              this.currentChoice.set('');
               this.serverChoiceRequirement.set(null);
             }
           }
@@ -381,10 +381,10 @@ export class RecurrenceCreateComponent {
       if (generation !== this.loadGeneration || this.accountId() !== accountId)
         return;
       this.error.set(
-        response?.code === "CURRENT_CHOICE_REQUIRED"
-          ? "Der aktuelle Monat ist inzwischen fällig. Bitte „Erzeugen“ oder „Aussetzen“ wählen und erneut speichern."
+        response?.code === 'CURRENT_CHOICE_REQUIRED'
+          ? 'Der aktuelle Monat ist inzwischen fällig. Bitte „Erzeugen“ oder „Aussetzen“ wählen und erneut speichern.'
           : (response?.message ??
-              "Die Vorlage konnte nicht gespeichert werden."),
+              'Die Vorlage konnte nicht gespeichert werden.'),
       );
     } finally {
       if (generation === this.loadGeneration && this.accountId() === accountId)
@@ -415,19 +415,19 @@ export class RecurrenceCreateComponent {
       if (generation !== this.loadGeneration || this.accountId() !== accountId)
         return;
       const id = (response as { _id?: unknown })._id;
-      if (typeof id !== "string") throw new Error("CATEGORY_RESPONSE_INVALID");
+      if (typeof id !== 'string') throw new Error('CATEGORY_RESPONSE_INVALID');
       await this.refreshMaster(accountId, generation);
       if (generation !== this.loadGeneration || this.accountId() !== accountId)
         return;
       this.model.update((m) => ({ ...m, categoryId: id }));
       this.categoryDialog.set(false);
-      this.categoryName.set("");
+      this.categoryName.set('');
       this.customSplit.set(false);
       this.splitRows.set([]);
     } catch {
       if (generation === this.loadGeneration && this.accountId() === accountId)
         this.categoryError.set(
-          "Kategorie konnte nicht angelegt werden. Deine Vorlageneingaben bleiben erhalten.",
+          'Kategorie konnte nicht angelegt werden. Deine Vorlageneingaben bleiben erhalten.',
         );
     } finally {
       if (generation === this.loadGeneration && this.accountId() === accountId)
@@ -446,12 +446,44 @@ export class RecurrenceCreateComponent {
     this.categoryError.set(null);
   }
   protected cancel() {
-    void this.router.navigate(["/accounts", this.accountId()]);
+    void this.returnToListOrAccount();
   }
   protected finish() {
-    void this.router.navigate(["/accounts", this.accountId()]);
+    void this.returnToListOrAccount();
+  }
+  protected finishLabel(): string {
+    return this.route.snapshot.queryParamMap.get('returnTo') ===
+      'recurrence-list'
+      ? 'Zur Vorlagenliste'
+      : 'Zum Konto';
+  }
+  private returnToListOrAccount(): Promise<boolean> {
+    if (this.route.snapshot.queryParamMap.get('returnTo') !== 'recurrence-list')
+      return this.router.navigate(['/accounts', this.accountId()]);
+
+    const queryParams: Params = { view: 'templates' };
+    for (const key of [
+      'q',
+      'preset',
+      'categoryId',
+      'type',
+      'source',
+      'paidByMemberId',
+      'intervalMonths',
+      'sort',
+      'direction',
+      'cursor',
+      'limit',
+    ]) {
+      const value = this.route.snapshot.queryParamMap.get(key);
+      if (value !== null) queryParams[key] = value;
+    }
+    return this.router.navigate(
+      ['/accounts', this.accountId(), 'transactions'],
+      { queryParams },
+    );
   }
   protected currency() {
-    return this.master()?.account.currency ?? "EUR";
+    return this.master()?.account.currency ?? 'EUR';
   }
 }

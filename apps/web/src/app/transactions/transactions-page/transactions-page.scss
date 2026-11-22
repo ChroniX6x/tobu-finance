@@ -10,6 +10,29 @@
   min-height: 0;
 }
 
+.booking-subtabs {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--surface-border);
+  margin-bottom: 0.75rem;
+}
+
+.booking-subtabs button {
+  min-height: 2.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--text-color-secondary);
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+
+.booking-subtabs button[aria-selected="true"] {
+  border-bottom-color: var(--primary-color);
+  color: var(--text-color);
+  font-weight: 600;
+}
+
 ::ng-deep .p-splitter {
   border: none;
   border-radius: 0;

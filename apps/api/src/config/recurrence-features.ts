@@ -1,3 +1,11 @@
-// P03 readiness fence, not an environment-enabled placeholder implementation.
-// P04/D/V must supply and review the domain before either capability may be enabled.
-export const recurrenceFeatures = Object.freeze({ implemented: false, enabled: false, autoEnsureEnabled: false } as const);
+// Normal/product runtimes cannot enable recurrence features through environment
+// configuration. The two explicit switches below exist only for isolated tests.
+const isolatedTest = process.env.NODE_ENV === 'test';
+
+export const recurrenceFeatures = Object.freeze({
+    implemented: false,
+    enabled: false,
+    accountEntryEnabled: isolatedTest && process.env.TOBU_TEST_ENABLE_V09_UI === '1',
+    autoEnsureEnabled: isolatedTest && process.env.TOBU_TEST_ENABLE_V09_AUTOENSURE === '1',
+    listEnabled: isolatedTest && process.env.TOBU_TEST_ENABLE_V10_LIST === '1'
+});

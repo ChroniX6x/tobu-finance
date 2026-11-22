@@ -1,0 +1,310 @@
+<main class="recurrence-list" aria-labelledby="recurrence-list-title">
+  <header class="list-header">
+    <div>
+      <h1 id="recurrence-list-title">Buchungsvorlagen</h1>
+      <p>Wiederkehrende Einnahmen und Ausgaben für dieses Konto.</p>
+    </div>
+    <button type="button" class="primary-button" (click)="createTemplate()">
+      Neue Vorlage
+    </button>
+  </header>
+
+  <nav class="preset-list" aria-label="Vorlagen schnell filtern">
+    <button
+      type="button"
+      [attr.aria-pressed]="preset() === 'active'"
+      (click)="selectPreset('active')"
+    >
+      Aktiv
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="preset() === 'all'"
+      (click)="selectPreset('all')"
+    >
+      Alle
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="preset() === 'inactive'"
+      (click)="selectPreset('inactive')"
+    >
+      Inaktiv
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="preset() === 'openTasks'"
+      (click)="selectPreset('openTasks')"
+    >
+      Offene Aufgaben
+    </button>
+    <button
+      type="button"
+      [attr.aria-pressed]="preset() === 'dueThisMonth'"
+      (click)="selectPreset('dueThisMonth')"
+    >
+      Diesen Monat fällig
+    </button>
+  </nav>
+
+  <form class="filter-form" (ngSubmit)="applyFilters()">
+    <label class="search-field">
+      <span>Titel suchen</span>
+      <input
+        name="q"
+        type="search"
+        maxlength="200"
+        [ngModel]="searchText()"
+        (ngModelChange)="searchText.set($event)"
+      />
+    </label>
+    <label>
+      <span>Kategorie</span>
+      <select
+        name="categoryId"
+        [ngModel]="categoryId()"
+        (ngModelChange)="categoryId.set($event)"
+      >
+        <option value="">Alle Kategorien</option>
+        @for (category of categories(); track category.categoryId) {
+          <option [value]="category.categoryId">
+            {{ category.name ?? "Ohne Namen" }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Art</span>
+      <select name="type" [ngModel]="type()" (ngModelChange)="type.set($event)">
+        <option value="">Einnahmen und Ausgaben</option>
+        <option value="income">Einnahme</option>
+        <option value="expense">Ausgabe</option>
+      </select>
+    </label>
+    <label>
+      <span>Quelle</span>
+      <select
+        name="source"
+        [ngModel]="source()"
+        (ngModelChange)="changeSource($event)"
+      >
+        <option value="">Gemeinschaftlich und privat</option>
+        <option value="shared">Gemeinschaftlich</option>
+        <option value="private">Privat</option>
+      </select>
+    </label>
+    @if (source() === "private") {
+      <label>
+        <span>Privat bezahlt von</span>
+        <select
+          name="paidByMemberId"
+          [ngModel]="paidByMemberId()"
+          (ngModelChange)="paidByMemberId.set($event)"
+        >
+          <option value="">Alle Mitglieder</option>
+          @for (member of members(); track member.memberId) {
+            <option [value]="member.memberId">{{ member.name }}</option>
+          }
+        </select>
+      </label>
+    }
+    <label>
+      <span>Intervall in Monaten</span>
+      <input
+        name="intervalMonths"
+        type="number"
+        min="1"
+        max="600"
+        [ngModel]="intervalMonths()"
+        (ngModelChange)="intervalMonths.set($event)"
+      />
+    </label>
+    <label>
+      <span>Sortieren nach</span>
+      <select name="sort" [ngModel]="sort()" (ngModelChange)="sort.set($event)">
+        <option value="nextDue">Nächster Termin</option>
+        <option value="title">Name</option>
+        <option value="amount">Betrag</option>
+        <option value="category">Kategorie</option>
+        <option value="updated">Letzte Änderung</option>
+        <option value="openTasks">Offene Aufgaben</option>
+      </select>
+    </label>
+    <label>
+      <span>Reihenfolge</span>
+      <select
+        name="direction"
+        [ngModel]="direction()"
+        (ngModelChange)="direction.set($event)"
+      >
+        <option value="asc">Aufsteigend</option>
+        <option value="desc">Absteigend</option>
+      </select>
+    </label>
+    <div class="filter-actions">
+      <button type="submit">Filter anwenden</button>
+      <button type="button" class="secondary-button" (click)="resetFilters()">
+        Alle Filter zurücksetzen
+      </button>
+    </div>
+  </form>
+
+  @if (filterError()) {
+    <p class="inline-error" role="alert">
+      Ein Filterwert war ungültig. Bitte passe die Filter an oder setze sie
+      zurück.
+    </p>
+  }
+
+  @if (filterChips().length > 0) {
+    <ul class="filter-chips" aria-label="Aktive Filter">
+      @for (chip of filterChips(); track chip.key) {
+        <li>
+          <span>{{ chip.label }}</span>
+          <button
+            type="button"
+            [attr.aria-label]="chip.label + ' entfernen'"
+            (click)="removeFilter(chip.key)"
+          >
+            Entfernen
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <p class="result-count" aria-live="polite">{{ totalCount() }} Treffer</p>
+
+  @if (loading()) {
+    <p class="state-message" role="status">Vorlagen werden geladen …</p>
+  } @else if (loadError()) {
+    <section class="state-message error-state" role="alert">
+      <p>Die Vorlagenliste konnte nicht geladen werden.</p>
+      <button type="button" (click)="retry()">Erneut versuchen</button>
+    </section>
+  } @else if (items().length === 0) {
+    <section class="state-message empty-state">
+      <h2>
+        {{
+          totalCount() === 0 && preset() === "active"
+            ? "Noch keine aktiven Vorlagen"
+            : "Keine Treffer"
+        }}
+      </h2>
+      <p>Du kannst die Filter zurücksetzen oder eine neue Vorlage anlegen.</p>
+      <button type="button" class="primary-button" (click)="createTemplate()">
+        Neue Vorlage
+      </button>
+    </section>
+  } @else {
+    <ul class="recurrence-items" aria-label="Buchungsvorlagen">
+      @for (item of items(); track item.recurrence.id) {
+        @let config = item.recurrence.currentRevision.config;
+        <li class="recurrence-item">
+          <details class="item-menu">
+            <summary
+              [attr.aria-label]="'Aktionen für ' + config.title"
+              title="Aktionen"
+            >
+              ⋯
+            </summary>
+            <button
+              type="button"
+              (click)="showDetails(item.recurrence.id, $event)"
+            >
+              Details anzeigen
+            </button>
+          </details>
+          @if (detailsId() === item.recurrence.id) {
+            <section
+              class="item-details"
+              [attr.aria-label]="'Details für ' + config.title"
+            >
+              <button
+                type="button"
+                class="close-details"
+                (click)="closeDetails()"
+              >
+                Schließen
+              </button>
+              <dl>
+                <div>
+                  <dt>Beginn</dt>
+                  <dd>{{ config.startMonth }}</dd>
+                </div>
+                <div>
+                  <dt>Intervall</dt>
+                  <dd>{{ config.intervalMonths }} Monate</dd>
+                </div>
+                <div>
+                  <dt>Quelle</dt>
+                  <dd>
+                    {{
+                      config.source === "private"
+                        ? "Privat"
+                        : "Gemeinschaftlich"
+                    }}
+                  </dd>
+                </div>
+                @if (config.paidByMemberId) {
+                  <div>
+                    <dt>Mitglied</dt>
+                    <dd>{{ memberName(config.paidByMemberId) }}</dd>
+                  </div>
+                }
+              </dl>
+            </section>
+          }
+          <div class="item-main">
+            <div class="item-title">
+              <h2>{{ config.title }}</h2>
+              <span
+                class="status"
+                [class.inactive]="!item.recurrence.isActive"
+                >{{ item.recurrence.isActive ? "Aktiv" : "Inaktiv" }}</span
+              >
+            </div>
+            <p class="item-meta">
+              {{ categoryName(item) }} ·
+              {{ config.type === "income" ? "Einnahme" : "Ausgabe" }} ·
+              {{ config.intervalMonths }}-Monats-Rhythmus
+            </p>
+          </div>
+          <div class="item-amount">
+            {{
+              config.expectedAmountMinor / 100
+                | currency: currencyCode() : "symbol" : "1.2-2" : "de-DE"
+            }}
+          </div>
+          <div class="item-due">
+            <span>Nächster Termin</span>
+            <strong>{{ nextDueText(item.nextDue) }}</strong>
+          </div>
+          <div class="item-counts">
+            <span>{{ item.pendingCount }} Pending</span>
+            <span>{{ item.openTaskCount }} offene Aufgaben</span>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+
+  <nav class="pagination" aria-label="Vorlagenlistenseiten">
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="!canGoBack() || loading()"
+      (click)="previousPage()"
+    >
+      Zurück
+    </button>
+    <button
+      type="button"
+      class="secondary-button"
+      [disabled]="!nextCursor() || loading()"
+      (click)="nextPage()"
+    >
+      Weiter
+    </button>
+  </nav>
+</main>

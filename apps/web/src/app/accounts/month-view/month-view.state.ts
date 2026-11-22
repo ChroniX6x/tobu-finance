@@ -1,10 +1,10 @@
-import { State, Selector, Action, StateContext } from "@ngxs/store";
-import { Injectable, inject } from "@angular/core";
-import { tap, catchError } from "rxjs/operators";
-import { EMPTY } from "rxjs";
-import { MonthViewUi } from "@/accounts/domain/month-view.ui-model";
-import { MonthViewDataService } from "@/accounts/domain/month-view-data.service";
-import { LoadMonthView, SetMonthViewMonth } from "./month-view.actions";
+import { State, Selector, Action, StateContext } from '@ngxs/store';
+import { Injectable, inject } from '@angular/core';
+import { tap, catchError } from 'rxjs/operators';
+import { EMPTY } from 'rxjs';
+import { MonthViewUi } from '@/accounts/domain/month-view.ui-model';
+import { MonthViewDataService } from '@/accounts/domain/month-view-data.service';
+import { LoadMonthView, SetMonthViewMonth } from './month-view.actions';
 
 export interface MonthViewStateModel {
   data: MonthViewUi | null;
@@ -15,7 +15,7 @@ export interface MonthViewStateModel {
 }
 
 @State<MonthViewStateModel>({
-  name: "monthView",
+  name: 'monthView',
   defaults: {
     data: null,
     loading: false,
@@ -95,7 +95,7 @@ export class MonthViewState {
       ),
       catchError((err) => {
         ctx.patchState({
-          error: err?.message ?? "Fehler beim Laden",
+          error: err?.message ?? 'Fehler beim Laden',
           loading: false,
         });
         return EMPTY;

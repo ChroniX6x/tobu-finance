@@ -70,15 +70,16 @@ test('P03 sparse slots, immutable generator and active assignment remain distinc
 test('P03 IANA boundary projection is paired, and availability cannot claim implemented writers', () => {
     assert.equal(schemas.RecurrenceAccountZone.safeParse({ ...examples.RecurrenceAccountZone, pendingZone: null }).success, false);
     assert.equal(schemas.RecurrenceZoneUpdate.safeParse({ ...examples.RecurrenceZoneUpdate, timeZone: '+01:00' }).success, false);
-    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, autoEnsureEnabled: false }).success, true);
-    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, autoEnsureEnabled: true }).success, false);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: false, autoEnsureEnabled: false, listEnabled: false }).success, true);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, true);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
 });
 test('P03 planned operations are unique, typed, correctly role-bound and absent from live endpoint registry', () => {
     assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);
     for (const op of operations) {
         assert.equal(
             endpoints.some((live) => live.method === op.method && live.path === op.path),
-            false
+            op.method === 'get' && op.path === '/api/accounts/:accountId/recurrences'
         );
         if (op.request) assert.ok(schemas[op.request]);
         if (op.query) assert.ok(schemas[op.query]);

@@ -6,48 +6,48 @@ import {
   effect,
   untracked,
   signal,
-} from "@angular/core";
-import { ActivatedRoute } from "@angular/router";
-import { toSignal } from "@angular/core/rxjs-interop";
-import { map } from "rxjs";
-import { Store, select } from "@ngxs/store";
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { map } from 'rxjs';
+import { Store, select } from '@ngxs/store';
 import {
   CurrencyPipe,
   NgClass,
   NgStyle,
   PercentPipe,
   SlicePipe,
-} from "@angular/common";
+} from '@angular/common';
 
-import { ButtonModule } from "primeng/button";
-import { ProgressBarModule } from "primeng/progressbar";
-import { TagModule } from "primeng/tag";
-import { TooltipModule } from "primeng/tooltip";
-import { AccordionModule } from "primeng/accordion";
-import { AvatarModule } from "primeng/avatar";
-import { SkeletonModule } from "primeng/skeleton";
-import { DatePickerModule } from "primeng/datepicker";
-import { ChartModule } from "primeng/chart";
-import { FormsModule } from "@angular/forms";
+import { ButtonModule } from 'primeng/button';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
+import { AccordionModule } from 'primeng/accordion';
+import { AvatarModule } from 'primeng/avatar';
+import { SkeletonModule } from 'primeng/skeleton';
+import { DatePickerModule } from 'primeng/datepicker';
+import { ChartModule } from 'primeng/chart';
+import { FormsModule } from '@angular/forms';
 
-import { MonthViewState } from "./month-view.state";
-import { LoadMonthView } from "./month-view.actions";
-import { EinzahlungDrawer } from "./components/einzahlung-drawer";
-import { MonthViewMemberUi } from "@/accounts/domain/month-view.ui-model";
+import { MonthViewState } from './month-view.state';
+import { LoadMonthView } from './month-view.actions';
+import { EinzahlungDrawer } from './components/einzahlung-drawer';
+import { MonthViewMemberUi } from '@/accounts/domain/month-view.ui-model';
 import {
   formatBankDate,
   formatMonthKey,
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
   shiftMonthKey,
-} from "@/shared/utils/calendar-picker";
+} from '@/shared/utils/calendar-picker';
 
 @Component({
-  selector: "tbf-month-view",
+  selector: 'tbf-month-view',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: "./month-view.html",
-  styleUrl: "./month-view.scss",
+  templateUrl: './month-view.html',
+  styleUrl: './month-view.scss',
   imports: [
     NgClass,
     NgStyle,
@@ -89,46 +89,46 @@ export class MonthView {
   // ── Category palette (deterministic by index, loops for >7 categories) ──────
   private static readonly CATEGORY_COLORS = [
     {
-      bar: "#14b8a6",
-      dot: "#14b8a6",
-      line: "rgba(20,184,166,0.9)",
-      area: "rgba(20,184,166,0.12)",
+      bar: '#14b8a6',
+      dot: '#14b8a6',
+      line: 'rgba(20,184,166,0.9)',
+      area: 'rgba(20,184,166,0.12)',
     }, // teal
     {
-      bar: "#eab308",
-      dot: "#eab308",
-      line: "rgba(234,179,8,0.9)",
-      area: "rgba(234,179,8,0.12)",
+      bar: '#eab308',
+      dot: '#eab308',
+      line: 'rgba(234,179,8,0.9)',
+      area: 'rgba(234,179,8,0.12)',
     }, // yellow
     {
-      bar: "#a855f7",
-      dot: "#a855f7",
-      line: "rgba(168,85,247,0.9)",
-      area: "rgba(168,85,247,0.12)",
+      bar: '#a855f7',
+      dot: '#a855f7',
+      line: 'rgba(168,85,247,0.9)',
+      area: 'rgba(168,85,247,0.12)',
     }, // purple
     {
-      bar: "#3b82f6",
-      dot: "#3b82f6",
-      line: "rgba(59,130,246,0.9)",
-      area: "rgba(59,130,246,0.12)",
+      bar: '#3b82f6',
+      dot: '#3b82f6',
+      line: 'rgba(59,130,246,0.9)',
+      area: 'rgba(59,130,246,0.12)',
     }, // blue
     {
-      bar: "#f97316",
-      dot: "#f97316",
-      line: "rgba(249,115,22,0.9)",
-      area: "rgba(249,115,22,0.12)",
+      bar: '#f97316',
+      dot: '#f97316',
+      line: 'rgba(249,115,22,0.9)',
+      area: 'rgba(249,115,22,0.12)',
     }, // orange
     {
-      bar: "#ec4899",
-      dot: "#ec4899",
-      line: "rgba(236,72,153,0.9)",
-      area: "rgba(236,72,153,0.12)",
+      bar: '#ec4899',
+      dot: '#ec4899',
+      line: 'rgba(236,72,153,0.9)',
+      area: 'rgba(236,72,153,0.12)',
     }, // pink
     {
-      bar: "#06b6d4",
-      dot: "#06b6d4",
-      line: "rgba(6,182,212,0.9)",
-      area: "rgba(6,182,212,0.12)",
+      bar: '#06b6d4',
+      dot: '#06b6d4',
+      line: 'rgba(6,182,212,0.9)',
+      area: 'rgba(6,182,212,0.12)',
     }, // cyan
   ];
 
@@ -136,22 +136,22 @@ export class MonthView {
   protected pickerDate: Date | null = null;
 
   protected readonly accountId = toSignal(
-    this.route.params.pipe(map((params) => params["accountId"] as string)),
-    { initialValue: this.route.snapshot.params["accountId"] as string },
+    this.route.params.pipe(map((params) => params['accountId'] as string)),
+    { initialValue: this.route.snapshot.params['accountId'] as string },
   );
   private readonly requestedMonth = toSignal(
     this.route.queryParamMap.pipe(
-      map((params) => params.get("month") ?? undefined),
+      map((params) => params.get('month') ?? undefined),
     ),
     {
-      initialValue: this.route.snapshot.queryParamMap.get("month") ?? undefined,
+      initialValue: this.route.snapshot.queryParamMap.get('month') ?? undefined,
     },
   );
 
   /** Month label for display e.g. "Aug. 2025" */
   protected readonly monthLabel = computed(() => {
     const m = this.selectedMonth();
-    if (!m) return "—";
+    if (!m) return '—';
     return formatMonthKey(m);
   });
 
@@ -165,9 +165,9 @@ export class MonthView {
   /** Responsive grid class for member cards: exactly as many columns as members (max 3). */
   protected readonly memberGridClass = computed(() => {
     const n = this.members().length;
-    if (n <= 1) return "grid-cols-1";
-    if (n === 2) return "grid-cols-1 md:grid-cols-2";
-    return "grid-cols-1 md:grid-cols-3";
+    if (n <= 1) return 'grid-cols-1';
+    if (n === 2) return 'grid-cols-1 md:grid-cols-2';
+    return 'grid-cols-1 md:grid-cols-3';
   });
 
   // ── Member card: deterministic per-member gradient palette ─────────────────
@@ -211,17 +211,17 @@ export class MonthView {
 
     // Semantic left-border color
     const accentColor = !hasDue
-      ? "rgba(255,255,255,0.20)" // neutral — no contribution this month
+      ? 'rgba(255,255,255,0.20)' // neutral — no contribution this month
       : paid
-        ? "rgba(16, 185, 129, 0.90)" // emerald — fully paid
-        : "rgba(245, 158, 11, 0.90)"; // amber   — open
+        ? 'rgba(16, 185, 129, 0.90)' // emerald — fully paid
+        : 'rgba(245, 158, 11, 0.90)'; // amber   — open
 
     return {
       background: `linear-gradient(145deg, rgba(${rgb}, 0.18) 0%, rgba(${rgb}, 0.08) 45%, rgba(255,255,255,0.02) 100%)`,
-      "border-top": `1px solid rgba(${rgb}, 0.30)`,
-      "border-right": `1px solid rgba(${rgb}, 0.30)`,
-      "border-bottom": `1px solid rgba(${rgb}, 0.30)`,
-      "border-left": `3px solid ${accentColor}`,
+      'border-top': `1px solid rgba(${rgb}, 0.30)`,
+      'border-right': `1px solid rgba(${rgb}, 0.30)`,
+      'border-bottom': `1px solid rgba(${rgb}, 0.30)`,
+      'border-left': `3px solid ${accentColor}`,
     };
   }
 
@@ -251,7 +251,7 @@ export class MonthView {
     const cats = this.categories();
     const selId = this.selectedCategoryId();
 
-    const labels = history.map((h) => formatMonthKey(h.month, "MMM"));
+    const labels = history.map((h) => formatMonthKey(h.month, 'MMM'));
 
     if (selId) {
       // Single selected category with optional budget dashed line
@@ -265,7 +265,7 @@ export class MonthView {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const datasets: any[] = [
         {
-          label: cat?.name ?? "—",
+          label: cat?.name ?? '—',
           data: history.map((h) => (h.spentByCategoryId[selId] ?? 0) / 100),
           borderColor: color.line,
           backgroundColor: color.area,
@@ -280,11 +280,11 @@ export class MonthView {
       // Dashed budget line when a budget is defined for this category
       if (cat?.budgetMinor != null && cat.budgetMinor > 0) {
         datasets.push({
-          label: "Budget",
+          label: 'Budget',
           data: history.map(() => (cat.budgetMinor ?? 0) / 100),
-          borderColor: "rgba(255,255,255,0.28)",
+          borderColor: 'rgba(255,255,255,0.28)',
           borderDash: [5, 4],
-          backgroundColor: "transparent",
+          backgroundColor: 'transparent',
           fill: false,
           tension: 0,
           pointRadius: 0,
@@ -299,19 +299,19 @@ export class MonthView {
       labels,
       datasets: [
         {
-          label: "Gesamtausgaben",
+          label: 'Gesamtausgaben',
           data: history.map(
             (h) =>
               Object.values(h.spentByCategoryId).reduce((a, b) => a + b, 0) /
               100,
           ),
-          borderColor: "rgba(20,184,166,0.9)",
-          backgroundColor: "rgba(20,184,166,0.08)",
+          borderColor: 'rgba(20,184,166,0.9)',
+          backgroundColor: 'rgba(20,184,166,0.08)',
           fill: true,
           tension: 0.4,
           pointRadius: 4,
           pointHoverRadius: 6,
-          pointBackgroundColor: "#14b8a6",
+          pointBackgroundColor: '#14b8a6',
         },
       ],
     };
@@ -328,20 +328,20 @@ export class MonthView {
         callbacks: {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           label: (ctx: any) =>
-            `${ctx.dataset.label}: ${Number(ctx.parsed.y).toLocaleString("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 0 })} €`,
+            `${ctx.dataset.label}: ${Number(ctx.parsed.y).toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 })} €`,
         },
       },
     },
     scales: {
       x: {
-        grid: { color: "rgba(255,255,255,0.06)" },
-        ticks: { color: "rgba(255,255,255,0.50)", font: { size: 11 } },
+        grid: { color: 'rgba(255,255,255,0.06)' },
+        ticks: { color: 'rgba(255,255,255,0.50)', font: { size: 11 } },
       },
       y: {
         beginAtZero: true,
-        grid: { color: "rgba(255,255,255,0.06)" },
+        grid: { color: 'rgba(255,255,255,0.06)' },
         ticks: {
-          color: "rgba(255,255,255,0.50)",
+          color: 'rgba(255,255,255,0.50)',
           font: { size: 11 },
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           callback: (v: any) => `${v} €`,
@@ -399,25 +399,25 @@ export class MonthView {
 
   protected categoryStatusSeverity(
     status: string,
-  ): "success" | "warn" | "danger" | "secondary" {
+  ): 'success' | 'warn' | 'danger' | 'secondary' {
     switch (status) {
-      case "ok":
-        return "success";
-      case "over":
-        return "danger";
+      case 'ok':
+        return 'success';
+      case 'over':
+        return 'danger';
       default:
-        return "secondary";
+        return 'secondary';
     }
   }
 
   protected categoryStatusLabel(status: string): string {
     switch (status) {
-      case "ok":
-        return "OK";
-      case "over":
-        return "Überschritten";
+      case 'ok':
+        return 'OK';
+      case 'over':
+        return 'Überschritten';
       default:
-        return "Kein Budget";
+        return 'Kein Budget';
     }
   }
 
@@ -436,13 +436,13 @@ export class MonthView {
   protected readonly monthlyRequirementBreakdown = computed(() => {
     const rules = this.contributionBreakdown();
     const base = rules
-      .filter((r) => r.type === "base")
+      .filter((r) => r.type === 'base')
       .reduce((s, r) => s + r.amountMinor, 0);
     const additional = rules
-      .filter((r) => r.type === "additional")
+      .filter((r) => r.type === 'additional')
       .reduce((s, r) => s + r.amountMinor, 0);
     const topup = rules
-      .filter((r) => r.type === "topup")
+      .filter((r) => r.type === 'topup')
       .reduce((s, r) => s + r.amountMinor, 0);
     const carryover = this.kpis()?.carryoverTotalMinor ?? 0;
     const total = base + additional + topup;
@@ -452,12 +452,12 @@ export class MonthView {
   /** Task 9.2: Human-readable label for rule type */
   protected ruleTypeLabel(type: string): string {
     switch (type) {
-      case "base":
-        return "Basis";
-      case "additional":
-        return "Zusatz";
-      case "topup":
-        return "TopUp";
+      case 'base':
+        return 'Basis';
+      case 'additional':
+        return 'Zusatz';
+      case 'topup':
+        return 'TopUp';
       default:
         return type;
     }
@@ -466,28 +466,28 @@ export class MonthView {
   /** Task 9.2: PrimeNG tag severity for rule type */
   protected ruleTypeSeverity(
     type: string,
-  ): "success" | "info" | "warn" | "secondary" {
+  ): 'success' | 'info' | 'warn' | 'secondary' {
     switch (type) {
-      case "base":
-        return "success";
-      case "additional":
-        return "info";
-      case "topup":
-        return "warn";
+      case 'base':
+        return 'success';
+      case 'additional':
+        return 'info';
+      case 'topup':
+        return 'warn';
       default:
-        return "secondary";
+        return 'secondary';
     }
   }
 
   /** Task 9.2: Human-readable label for distribution mode */
   protected distributionModeLabel(mode: string): string {
     switch (mode) {
-      case "proRataIncome":
-        return "ProRata (Einkommen)";
-      case "perMember":
-        return "Pro Mitglied";
-      case "customSplit":
-        return "Individuell";
+      case 'proRataIncome':
+        return 'ProRata (Einkommen)';
+      case 'perMember':
+        return 'Pro Mitglied';
+      case 'customSplit':
+        return 'Individuell';
       default:
         return mode;
     }
@@ -505,13 +505,13 @@ export class MonthView {
     const rules = this.contributionBreakdown();
     return members.map((member) => {
       const base = rules
-        .filter((r) => r.type === "base")
+        .filter((r) => r.type === 'base')
         .reduce((sum, r) => sum + (r.perMember[member.id] ?? 0), 0);
       const additional = rules
-        .filter((r) => r.type === "additional")
+        .filter((r) => r.type === 'additional')
         .reduce((sum, r) => sum + (r.perMember[member.id] ?? 0), 0);
       const topup = rules
-        .filter((r) => r.type === "topup")
+        .filter((r) => r.type === 'topup')
         .reduce((sum, r) => sum + (r.perMember[member.id] ?? 0), 0);
       // totalMinor = sum of per-rule distributed amounts (matches dueByMember in backend).
       // Use computed sum so table columns always add up correctly (avoids 1-cent Math.round drift).
@@ -533,7 +533,7 @@ export class MonthView {
    */
   protected readonly hasProRata = computed(() =>
     this.contributionBreakdown().some(
-      (r) => r.distributionMode === "proRataIncome",
+      (r) => r.distributionMode === 'proRataIncome',
     ),
   );
 
@@ -560,11 +560,11 @@ export class MonthView {
     spentMinor: number,
     budgetMinor: number | null,
   ): string {
-    if (budgetMinor == null) return "text-muted-color";
+    if (budgetMinor == null) return 'text-muted-color';
     const diff = spentMinor - budgetMinor;
-    if (diff > 0) return "text-red-400 font-semibold";
-    if (diff < 0) return "text-success-600";
-    return "text-color";
+    if (diff > 0) return 'text-red-400 font-semibold';
+    if (diff < 0) return 'text-success-600';
+    return 'text-color';
   }
 
   /** Opens the Einzahlung-Drawer pre-filled with the given member */

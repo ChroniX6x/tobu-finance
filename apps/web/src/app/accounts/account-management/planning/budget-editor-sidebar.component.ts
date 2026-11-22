@@ -5,33 +5,33 @@ import {
   effect,
   inject,
   signal,
-} from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { Store, select } from "@ngxs/store";
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Store, select } from '@ngxs/store';
 import {
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
   toMonthKey,
-} from "@/shared/utils/calendar-picker";
-import { DrawerModule } from "primeng/drawer";
-import { ButtonModule } from "primeng/button";
-import { InputNumberModule } from "primeng/inputnumber";
-import { SelectModule } from "primeng/select";
-import { MessageModule } from "primeng/message";
-import { FluidModule } from "primeng/fluid";
-import { DatePickerModule } from "primeng/datepicker";
-import { TooltipModule } from "primeng/tooltip";
-import { PlanningPageSelectors } from "./state/planning.selectors";
+} from '@/shared/utils/calendar-picker';
+import { DrawerModule } from 'primeng/drawer';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { MessageModule } from 'primeng/message';
+import { FluidModule } from 'primeng/fluid';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TooltipModule } from 'primeng/tooltip';
+import { PlanningPageSelectors } from './state/planning.selectors';
 import {
   ClosePlanningSidebar,
   CreateBudget,
   DeleteBudget,
   UpdateBudget,
-} from "./state/planning.actions";
-import { CreateBudgetPayload, UpdateBudgetPayload } from "./planning.models";
+} from './state/planning.actions';
+import { CreateBudgetPayload, UpdateBudgetPayload } from './planning.models';
 
 @Component({
-  selector: "tbf-budget-editor-sidebar",
+  selector: 'tbf-budget-editor-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
@@ -92,7 +92,7 @@ import { CreateBudgetPayload, UpdateBudgetPayload } from "./planning.models";
                 />
               } @else {
                 <span class="text-sm text-color py-2 pl-1">
-                  {{ currentBudget()?.categoryName ?? "—" }}
+                  {{ currentBudget()?.categoryName ?? '—' }}
                 </span>
               }
             </div>
@@ -250,23 +250,23 @@ export class BudgetEditorSidebarComponent {
   protected readonly showDeleteConfirm = signal(false);
 
   // Form fields
-  protected readonly categoryId = signal<string>("");
+  protected readonly categoryId = signal<string>('');
   protected readonly amountEur = signal<number | null>(null);
   protected readonly fromMonthDate = signal<Date | null>(null);
   protected readonly toMonthDate = signal<Date | null>(null);
 
-  protected readonly isOpen = computed(() => this.editor()?.kind === "budget");
+  protected readonly isOpen = computed(() => this.editor()?.kind === 'budget');
   protected readonly isCreate = computed(
-    () => this.editor()?.kind === "budget" && this.editor()!.mode === "create",
+    () => this.editor()?.kind === 'budget' && this.editor()!.mode === 'create',
   );
   protected readonly currentBudget = computed(() => {
     const ed = this.editor();
-    if (ed?.kind !== "budget" || !ed.budgetId) return null;
+    if (ed?.kind !== 'budget' || !ed.budgetId) return null;
     return this.allBudgets().find((b) => b.budgetId === ed.budgetId) ?? null;
   });
 
   protected readonly fromMonthLabel = computed(() =>
-    this.fromMonthDate() ? monthKeyFromPickerDate(this.fromMonthDate()!) : "",
+    this.fromMonthDate() ? monthKeyFromPickerDate(this.fromMonthDate()!) : '',
   );
   protected readonly toMonthLabel = computed(() => {
     const d = this.toMonthDate();
@@ -291,7 +291,7 @@ export class BudgetEditorSidebarComponent {
 
   private accountCurrentMonth(): string {
     const month = this.vm()?.calendar?.currentMonth;
-    if (!month) throw new Error("Kontomonat noch nicht geladen");
+    if (!month) throw new Error('Kontomonat noch nicht geladen');
     return month;
   }
 
@@ -299,18 +299,18 @@ export class BudgetEditorSidebarComponent {
     effect(() => {
       const ed = this.editor();
       if (!this.vm()?.calendar?.currentMonth) return;
-      if (ed?.kind !== "budget") return;
+      if (ed?.kind !== 'budget') return;
 
       this.saveError.set(null);
       this.showDeleteConfirm.set(false);
 
-      if (ed.mode === "edit") {
+      if (ed.mode === 'edit') {
         const budget = this.currentBudget();
         if (!budget) return;
         this.categoryId.set(budget.categoryId);
         this.amountEur.set(budget.amountMinor / 100);
         const fromLabel =
-          budget.fromMonth === "open"
+          budget.fromMonth === 'open'
             ? this.accountCurrentMonth()
             : budget.fromMonth;
         this.fromMonthDate.set(pickerDateFromMonthKey(toMonthKey(fromLabel)));
@@ -320,7 +320,7 @@ export class BudgetEditorSidebarComponent {
             : null,
         );
       } else {
-        this.categoryId.set(ed.categoryId ?? "");
+        this.categoryId.set(ed.categoryId ?? '');
         this.amountEur.set(null);
         this.fromMonthDate.set(
           pickerDateFromMonthKey(this.accountCurrentMonth()),
@@ -357,7 +357,7 @@ export class BudgetEditorSidebarComponent {
 
     if (this.isCreate()) {
       const payload: CreateBudgetPayload = {
-        accountId: this.vm()?.accountId ?? "",
+        accountId: this.vm()?.accountId ?? '',
         categoryId: this.categoryId(),
         amountMinor,
         fromMonth,
@@ -368,14 +368,14 @@ export class BudgetEditorSidebarComponent {
           this.saving.set(false);
           const body = (err as { error?: { code?: string; message?: string } })
             ?.error;
-          if (body?.code === "BUDGET_OVERLAP") {
+          if (body?.code === 'BUDGET_OVERLAP') {
             this.saveError.set(
-              "Für diese Kategorie existiert bereits ein Budget mit überschneidendem Zeitraum.",
+              'Für diese Kategorie existiert bereits ein Budget mit überschneidendem Zeitraum.',
             );
           } else {
             this.saveError.set(
               body?.message ??
-                "Speichern fehlgeschlagen – bitte erneut versuchen.",
+                'Speichern fehlgeschlagen – bitte erneut versuchen.',
             );
           }
         },
@@ -383,7 +383,7 @@ export class BudgetEditorSidebarComponent {
       });
     } else {
       const budgetId = (
-        this.editor() as { kind: "budget"; mode: "edit"; budgetId?: string }
+        this.editor() as { kind: 'budget'; mode: 'edit'; budgetId?: string }
       ).budgetId!;
       const payload: UpdateBudgetPayload = {
         amountMinor,
@@ -395,14 +395,14 @@ export class BudgetEditorSidebarComponent {
           this.saving.set(false);
           const body = (err as { error?: { code?: string; message?: string } })
             ?.error;
-          if (body?.code === "BUDGET_OVERLAP") {
+          if (body?.code === 'BUDGET_OVERLAP') {
             this.saveError.set(
-              "Für diese Kategorie existiert bereits ein Budget mit überschneidendem Zeitraum.",
+              'Für diese Kategorie existiert bereits ein Budget mit überschneidendem Zeitraum.',
             );
           } else {
             this.saveError.set(
               body?.message ??
-                "Speichern fehlgeschlagen – bitte erneut versuchen.",
+                'Speichern fehlgeschlagen – bitte erneut versuchen.',
             );
           }
         },
@@ -413,7 +413,7 @@ export class BudgetEditorSidebarComponent {
 
   protected deleteBudget(): void {
     const budgetId = (
-      this.editor() as { kind: "budget"; mode: "edit"; budgetId?: string }
+      this.editor() as { kind: 'budget'; mode: 'edit'; budgetId?: string }
     ).budgetId;
     if (!budgetId) return;
     this.saving.set(true);
@@ -422,7 +422,7 @@ export class BudgetEditorSidebarComponent {
         this.saving.set(false);
         const msg = (err as { error?: { message?: string } })?.error?.message;
         this.saveError.set(
-          msg ?? "Löschen fehlgeschlagen – bitte erneut versuchen.",
+          msg ?? 'Löschen fehlgeschlagen – bitte erneut versuchen.',
         );
         this.showDeleteConfirm.set(false);
       },

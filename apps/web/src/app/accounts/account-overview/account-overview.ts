@@ -1,21 +1,21 @@
-import { Component, computed, effect, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { CardModule } from "primeng/card";
-import { ButtonModule } from "primeng/button";
-import { ChartModule } from "primeng/chart";
-import { AvatarModule } from "primeng/avatar";
-import { TooltipModule } from "primeng/tooltip";
-import { TimelineModule } from "primeng/timeline";
-import { MessageModule } from "primeng/message";
-import { select, Store } from "@ngxs/store";
-import { AccountOverviewState } from "../state/account-overview.state";
-import { AccountMemberUi } from "@/accounts/domain/account-overview.ui-model";
-import { formatMonthValue } from "@/shared/utils/calendar-picker";
-import { RouterLink } from "@angular/router";
-import { formatActivityInstant } from "../activity/activity-presentation";
+import { Component, computed, effect, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
+import { ChartModule } from 'primeng/chart';
+import { AvatarModule } from 'primeng/avatar';
+import { TooltipModule } from 'primeng/tooltip';
+import { TimelineModule } from 'primeng/timeline';
+import { MessageModule } from 'primeng/message';
+import { select, Store } from '@ngxs/store';
+import { AccountOverviewState } from '../state/account-overview.state';
+import { AccountMemberUi } from '@/accounts/domain/account-overview.ui-model';
+import { formatMonthValue } from '@/shared/utils/calendar-picker';
+import { RouterLink } from '@angular/router';
+import { formatActivityInstant } from '../activity/activity-presentation';
 
 @Component({
-  selector: "tbf-account-overview",
+  selector: 'tbf-account-overview',
   standalone: true,
   imports: [
     CommonModule,
@@ -28,24 +28,24 @@ import { formatActivityInstant } from "../activity/activity-presentation";
     MessageModule,
     RouterLink,
   ],
-  templateUrl: "./account-overview.html",
-  styleUrls: ["./account-overview.scss"],
+  templateUrl: './account-overview.html',
+  styleUrls: ['./account-overview.scss'],
 })
 export class AccountOverview {
   protected readonly activityDate = formatActivityInstant;
   protected timelinePt = {
-    eventOpposite: { class: "!p-0 !flex-none" },
-    eventSeparator: { class: "items-center" },
-    eventMarker: { class: "!m-0" },
-    eventConnector: { class: "h-[2px] mx-1.5 bg-surface-border" },
-    eventContent: { class: "pt-3.5" },
+    eventOpposite: { class: '!p-0 !flex-none' },
+    eventSeparator: { class: 'items-center' },
+    eventMarker: { class: '!m-0' },
+    eventConnector: { class: 'h-[2px] mx-1.5 bg-surface-border' },
+    eventContent: { class: 'pt-3.5' },
   };
 
   private store = inject(Store);
 
   currentMember = computed<AccountMemberUi | undefined>(() =>
     this.members().find(
-      (m: AccountMemberUi) => m.id === "m1" || m.id === "4a7b",
+      (m: AccountMemberUi) => m.id === 'm1' || m.id === '4a7b',
     ),
   ); // TODO aktueller User (über AuthService)
   account = select(AccountOverviewState.account);
@@ -78,7 +78,7 @@ export class AccountOverview {
     maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      y: { ticks: { callback: (v: number) => v + " €" } },
+      y: { ticks: { callback: (v: number) => v + ' €' } },
       x: { display: true },
     },
   };
@@ -97,7 +97,7 @@ export class AccountOverview {
     },
     plugins: {
       legend: {
-        position: "bottom",
+        position: 'bottom',
         labels: {
           usePointStyle: true,
           boxWidth: 8,
@@ -106,14 +106,14 @@ export class AccountOverview {
         },
       },
     },
-    cutout: "58%",
+    cutout: '58%',
   };
 
   // Pie-Chart (Top Kategorien)
   pieChartOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { position: "bottom" } },
+    plugins: { legend: { position: 'bottom' } },
   };
 
   ngOnInit() {}

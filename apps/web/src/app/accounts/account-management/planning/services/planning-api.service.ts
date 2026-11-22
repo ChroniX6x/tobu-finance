@@ -1,7 +1,7 @@
-import { Injectable, inject } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { Observable } from "rxjs";
-import { API_BASE_URL } from "@/core/api-base-url.token";
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { API_BASE_URL } from '@/core/api-base-url.token';
 import {
   AccountPlanningResponse,
   CreateBudgetPayload,
@@ -10,9 +10,9 @@ import {
   UpdateIncomePayload,
   CreateContributionRulePayload,
   UpdateContributionRulePayload,
-} from "../planning.models";
+} from '../planning.models';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class PlanningApiService {
   private http = inject(HttpClient);
   private baseUrl = inject(API_BASE_URL);

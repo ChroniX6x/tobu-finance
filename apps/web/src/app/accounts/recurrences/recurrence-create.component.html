@@ -27,7 +27,7 @@
         <h2>Vorlage angelegt</h2>
         <p>Die Buchungsvorlage wurde gespeichert.</p>
         <p-button
-          label="Zum Konto"
+          [label]="finishLabel()"
           icon="pi pi-arrow-left"
           (onClick)="finish()"
         />

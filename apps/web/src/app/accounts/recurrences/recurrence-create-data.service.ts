@@ -1,14 +1,14 @@
-import { Injectable, inject } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { map } from "rxjs";
-import { API_BASE_URL } from "@/core/api-base-url.token";
-import { AccountMasterDataResponseSchema } from "@tobu/contracts/master-data";
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { map } from 'rxjs';
+import { API_BASE_URL } from '@/core/api-base-url.token';
+import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
 import {
   RecurrenceMutationResultSchema,
   type CreateRecurrenceMvpDto,
-} from "@tobu/contracts/recurrence-mvp";
+} from '@tobu/contracts/recurrence-mvp';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class RecurrenceCreateDataService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);

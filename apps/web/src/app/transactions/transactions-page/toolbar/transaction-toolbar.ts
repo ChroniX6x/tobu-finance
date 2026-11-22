@@ -6,32 +6,32 @@ import {
   input,
   signal,
   effect,
-} from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormsModule } from "@angular/forms";
-import { Store, select } from "@ngxs/store";
-import { debounceTime, distinctUntilChanged, Subject } from "rxjs";
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Store, select } from '@ngxs/store';
+import { debounceTime, distinctUntilChanged, Subject } from 'rxjs';
 import {
   bankDateFromPickerDate,
   formatBankDate,
   monthKeyFromPickerDate,
-} from "@/shared/utils/calendar-picker";
-import { ButtonModule } from "primeng/button";
-import { InputTextModule } from "primeng/inputtext";
-import { IconFieldModule } from "primeng/iconfield";
-import { InputIconModule } from "primeng/inputicon";
-import { SelectModule } from "primeng/select";
-import { MultiSelectModule } from "primeng/multiselect";
-import { DatePickerModule } from "primeng/datepicker";
-import { ChipModule } from "primeng/chip";
-import { AccountState } from "@/shared/state/account.state";
-import { CategoriesState } from "@/shared/state/categories.state";
-import { TransactionPageState } from "../../state/transaction-page.state";
-import { TransactionCaptureState } from "../../state/transaction-capture.state";
+} from '@/shared/utils/calendar-picker';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { DatePickerModule } from 'primeng/datepicker';
+import { ChipModule } from 'primeng/chip';
+import { AccountState } from '@/shared/state/account.state';
+import { CategoriesState } from '@/shared/state/categories.state';
+import { TransactionPageState } from '../../state/transaction-page.state';
+import { TransactionCaptureState } from '../../state/transaction-capture.state';
 import {
   LoadTransactions,
   SelectTransaction,
-} from "../../state/transaction-page.actions";
+} from '../../state/transaction-page.actions';
 
 interface ActiveFilter {
   key: string;
@@ -44,9 +44,9 @@ interface SourceOption {
 }
 
 @Component({
-  selector: "tbf-transaction-toolbar",
-  templateUrl: "./transaction-toolbar.html",
-  styleUrl: "./transaction-toolbar.scss",
+  selector: 'tbf-transaction-toolbar',
+  templateUrl: './transaction-toolbar.html',
+  styleUrl: './transaction-toolbar.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
@@ -71,63 +71,63 @@ export class TransactionToolbar {
   protected account = select(AccountState.account);
 
   // Local filter form state
-  protected searchValue = signal("");
+  protected searchValue = signal('');
   protected selectedCategoryIds = signal<string[]>([]);
   protected selectedSource = signal<string | null>(null);
   protected selectedPaidBy = signal<string | null>(null);
   protected dateRange = signal<Date[]>([]);
 
   protected sourceOptions: SourceOption[] = [
-    { label: "Alle", value: null },
-    { label: "Gemeinschaftskonto", value: "shared" },
-    { label: "Privat", value: "private" },
+    { label: 'Alle', value: null },
+    { label: 'Gemeinschaftskonto', value: 'shared' },
+    { label: 'Privat', value: 'private' },
   ];
 
   protected membersOptions = computed(() => {
     const acc = this.account();
     if (!acc?.members?.length) return [];
     return [
-      { label: "Alle", value: null },
+      { label: 'Alle', value: null },
       ...acc.members.map((m) => ({ label: m.name, value: m.id })),
     ];
   });
 
   protected categoryOptions = computed(() => [
-    { label: "Nicht kategorisiert", value: "__UNCATEGORIZED__" },
+    { label: 'Nicht kategorisiert', value: '__UNCATEGORIZED__' },
     ...this.categories().map((c) => ({ label: c.name, value: c._id })),
   ]);
 
   protected activeFilters = computed<ActiveFilter[]>(() => {
     const chips: ActiveFilter[] = [];
     if (this.searchValue()) {
-      chips.push({ key: "q", label: `Suche: ${this.searchValue()}` });
+      chips.push({ key: 'q', label: `Suche: ${this.searchValue()}` });
     }
     if (this.selectedCategoryIds().length) {
       const names = this.selectedCategoryIds()
         .map((id) => {
-          if (id === "__UNCATEGORIZED__") return "Nicht kategorisiert";
+          if (id === '__UNCATEGORIZED__') return 'Nicht kategorisiert';
           return this.categories().find((c) => c._id === id)?.name ?? id;
         })
-        .join(", ");
-      chips.push({ key: "categories", label: `Kategorie: ${names}` });
+        .join(', ');
+      chips.push({ key: 'categories', label: `Kategorie: ${names}` });
     }
     if (this.selectedSource()) {
       const label =
         this.sourceOptions.find((s) => s.value === this.selectedSource())
-          ?.label ?? "";
-      chips.push({ key: "source", label: `Quelle: ${label}` });
+          ?.label ?? '';
+      chips.push({ key: 'source', label: `Quelle: ${label}` });
     }
     if (this.selectedPaidBy()) {
       const m = this.account()?.members?.find(
         (m) => m.id === this.selectedPaidBy(),
       );
-      chips.push({ key: "paidBy", label: `Bezahlt von: ${m?.name ?? ""}` });
+      chips.push({ key: 'paidBy', label: `Bezahlt von: ${m?.name ?? ''}` });
     }
     if (this.dateRange().length === 2 && this.dateRange()[1]) {
       const start = this.dateRange()[0];
       const end = this.dateRange()[1];
       chips.push({
-        key: "dateRange",
+        key: 'dateRange',
         label: `Zeitraum: ${this.formatDateTime(start)} – ${this.formatDateTime(end)}`,
       });
     }
@@ -163,23 +163,23 @@ export class TransactionToolbar {
 
   protected removeFilter(key: string): void {
     switch (key) {
-      case "q":
-        this.searchValue.set("");
+      case 'q':
+        this.searchValue.set('');
         this.dispatchLoad({ q: undefined });
         break;
-      case "categories":
+      case 'categories':
         this.selectedCategoryIds.set([]);
         this.dispatchLoad();
         break;
-      case "source":
+      case 'source':
         this.selectedSource.set(null);
         this.dispatchLoad();
         break;
-      case "paidBy":
+      case 'paidBy':
         this.selectedPaidBy.set(null);
         this.dispatchLoad();
         break;
-      case "dateRange":
+      case 'dateRange':
         this.dateRange.set([]);
         this.dispatchLoad();
         break;
@@ -187,7 +187,7 @@ export class TransactionToolbar {
   }
 
   protected resetAll(): void {
-    this.searchValue.set("");
+    this.searchValue.set('');
     this.selectedCategoryIds.set([]);
     this.selectedSource.set(null);
     this.selectedPaidBy.set(null);
@@ -198,7 +198,7 @@ export class TransactionToolbar {
   }
 
   protected newTransaction(): void {
-    this.store.dispatch(new SelectTransaction("__new__"));
+    this.store.dispatch(new SelectTransaction('__new__'));
   }
 
   private dispatchLoad(extra?: { q?: string }): void {

@@ -5,7 +5,7 @@ test('P03 readiness is fixed off, immutable, and has no environment-enable escap
     const original = process.env.TOBU_RECURRENCE_ENABLED;
     try {
         process.env.TOBU_RECURRENCE_ENABLED = 'true';
-        assert.deepEqual(recurrenceFeatures, { implemented: false, enabled: false, autoEnsureEnabled: false });
+        assert.deepEqual(recurrenceFeatures, { implemented: false, enabled: false, accountEntryEnabled: false, autoEnsureEnabled: false, listEnabled: false });
         assert.throws(() => {
             recurrenceFeatures.enabled = true;
         }, TypeError);

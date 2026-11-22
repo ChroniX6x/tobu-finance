@@ -5,15 +5,15 @@ import {
   UpdateIncomePayload,
   CreateContributionRulePayload,
   UpdateContributionRulePayload,
-} from "../planning.models";
+} from '../planning.models';
 
-const prefix = "[Planning]";
+const prefix = '[Planning]';
 
 export class LoadPlanning {
   static readonly type = `${prefix} Load`;
   constructor(
     public accountId: string,
-    public referenceMonth: string = "",
+    public referenceMonth: string = '',
   ) {}
 }
 
@@ -31,7 +31,7 @@ export class ReloadPlanning {
 export class OpenBudgetSidebar {
   static readonly type = `${prefix} Open Budget Sidebar`;
   constructor(
-    public mode: "create" | "edit",
+    public mode: 'create' | 'edit',
     public budgetId?: string,
     public categoryId?: string,
   ) {}
@@ -40,7 +40,7 @@ export class OpenBudgetSidebar {
 export class OpenIncomeSidebar {
   static readonly type = `${prefix} Open Income Sidebar`;
   constructor(
-    public mode: "create" | "edit",
+    public mode: 'create' | 'edit',
     public incomeId?: string,
     public memberId?: string,
   ) {}
@@ -49,9 +49,9 @@ export class OpenIncomeSidebar {
 export class OpenRuleSidebar {
   static readonly type = `${prefix} Open Rule Sidebar`;
   constructor(
-    public mode: "create" | "edit",
+    public mode: 'create' | 'edit',
     public ruleId?: string,
-    public ruleType?: "additional" | "topup",
+    public ruleType?: 'additional' | 'topup',
   ) {}
 }
 

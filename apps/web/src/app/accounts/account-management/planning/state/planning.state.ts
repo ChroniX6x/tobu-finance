@@ -1,10 +1,10 @@
-import { Injectable, inject } from "@angular/core";
-import { State, Action, StateContext } from "@ngxs/store";
-import { tap, catchError } from "rxjs/operators";
-import { EMPTY, of } from "rxjs";
-import { MessageService } from "primeng/api";
-import { AccountPlanningResponse } from "../planning.models";
-import { PlanningApiService } from "../services/planning-api.service";
+import { Injectable, inject } from '@angular/core';
+import { State, Action, StateContext } from '@ngxs/store';
+import { tap, catchError } from 'rxjs/operators';
+import { EMPTY, of } from 'rxjs';
+import { MessageService } from 'primeng/api';
+import { AccountPlanningResponse } from '../planning.models';
+import { PlanningApiService } from '../services/planning-api.service';
 import {
   LoadPlanning,
   SetPlanningReferenceMonth,
@@ -22,26 +22,26 @@ import {
   CreateContributionRule,
   UpdateContributionRule,
   DeleteContributionRule,
-} from "./planning.actions";
+} from './planning.actions';
 
 export type PlanningEditor =
   | {
-      kind: "budget";
-      mode: "create" | "edit";
+      kind: 'budget';
+      mode: 'create' | 'edit';
       budgetId?: string;
       categoryId?: string;
     }
   | {
-      kind: "income";
-      mode: "create" | "edit";
+      kind: 'income';
+      mode: 'create' | 'edit';
       incomeId?: string;
       memberId?: string;
     }
   | {
-      kind: "rule";
-      mode: "create" | "edit";
+      kind: 'rule';
+      mode: 'create' | 'edit';
       ruleId?: string;
-      ruleType?: "additional" | "topup";
+      ruleType?: 'additional' | 'topup';
     }
   | null;
 
@@ -50,23 +50,23 @@ export interface PlanningPageStateModel {
   referenceMonth: string;
   loading: boolean;
   error: string | null;
-  activeSection: "overview" | "budgets" | "incomes" | "rules" | "specials";
+  activeSection: 'overview' | 'budgets' | 'incomes' | 'rules' | 'specials';
   editor: PlanningEditor;
   currentAccountId: string | null;
 }
 
 const defaults: PlanningPageStateModel = {
   vm: null,
-  referenceMonth: "",
+  referenceMonth: '',
   loading: false,
   error: null,
-  activeSection: "overview",
+  activeSection: 'overview',
   editor: null,
   currentAccountId: null,
 };
 
 @State<PlanningPageStateModel>({
-  name: "planningPage",
+  name: 'planningPage',
   defaults,
 })
 @Injectable()
@@ -97,7 +97,7 @@ export class PlanningPageState {
       ),
       catchError((err) => {
         ctx.patchState({
-          error: err?.message ?? "Laden fehlgeschlagen",
+          error: err?.message ?? 'Laden fehlgeschlagen',
           loading: false,
         });
         return EMPTY;
@@ -128,7 +128,7 @@ export class PlanningPageState {
     ctx: StateContext<PlanningPageStateModel>,
     { mode, budgetId, categoryId }: OpenBudgetSidebar,
   ) {
-    ctx.patchState({ editor: { kind: "budget", mode, budgetId, categoryId } });
+    ctx.patchState({ editor: { kind: 'budget', mode, budgetId, categoryId } });
   }
 
   @Action(OpenIncomeSidebar)
@@ -136,7 +136,7 @@ export class PlanningPageState {
     ctx: StateContext<PlanningPageStateModel>,
     { mode, incomeId, memberId }: OpenIncomeSidebar,
   ) {
-    ctx.patchState({ editor: { kind: "income", mode, incomeId, memberId } });
+    ctx.patchState({ editor: { kind: 'income', mode, incomeId, memberId } });
   }
 
   @Action(OpenRuleSidebar)
@@ -144,7 +144,7 @@ export class PlanningPageState {
     ctx: StateContext<PlanningPageStateModel>,
     { mode, ruleId, ruleType }: OpenRuleSidebar,
   ) {
-    ctx.patchState({ editor: { kind: "rule", mode, ruleId, ruleType } });
+    ctx.patchState({ editor: { kind: 'rule', mode, ruleId, ruleType } });
   }
 
   @Action(ClosePlanningSidebar)
@@ -163,8 +163,8 @@ export class PlanningPageState {
       tap(() => {
         ctx.dispatch(new ClosePlanningSidebar());
         this.toast.add({
-          severity: "success",
-          summary: "Budget gespeichert",
+          severity: 'success',
+          summary: 'Budget gespeichert',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -181,8 +181,8 @@ export class PlanningPageState {
       tap(() => {
         ctx.dispatch(new ClosePlanningSidebar());
         this.toast.add({
-          severity: "success",
-          summary: "Budget aktualisiert",
+          severity: 'success',
+          summary: 'Budget aktualisiert',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -198,8 +198,8 @@ export class PlanningPageState {
     return this.api.deleteBudget(budgetId).pipe(
       tap(() => {
         this.toast.add({
-          severity: "success",
-          summary: "Budget gelöscht",
+          severity: 'success',
+          summary: 'Budget gelöscht',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -218,8 +218,8 @@ export class PlanningPageState {
       tap(() => {
         ctx.dispatch(new ClosePlanningSidebar());
         this.toast.add({
-          severity: "success",
-          summary: "Einkommen gespeichert",
+          severity: 'success',
+          summary: 'Einkommen gespeichert',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -236,8 +236,8 @@ export class PlanningPageState {
       tap(() => {
         ctx.dispatch(new ClosePlanningSidebar());
         this.toast.add({
-          severity: "success",
-          summary: "Einkommen aktualisiert",
+          severity: 'success',
+          summary: 'Einkommen aktualisiert',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -253,8 +253,8 @@ export class PlanningPageState {
     return this.api.deleteIncome(incomeId).pipe(
       tap(() => {
         this.toast.add({
-          severity: "success",
-          summary: "Einkommen gelöscht",
+          severity: 'success',
+          summary: 'Einkommen gelöscht',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -273,8 +273,8 @@ export class PlanningPageState {
       tap(() => {
         ctx.dispatch(new ClosePlanningSidebar());
         this.toast.add({
-          severity: "success",
-          summary: "Beitragsbaustein gespeichert",
+          severity: 'success',
+          summary: 'Beitragsbaustein gespeichert',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -291,8 +291,8 @@ export class PlanningPageState {
       tap(() => {
         ctx.dispatch(new ClosePlanningSidebar());
         this.toast.add({
-          severity: "success",
-          summary: "Beitragsbaustein aktualisiert",
+          severity: 'success',
+          summary: 'Beitragsbaustein aktualisiert',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());
@@ -308,8 +308,8 @@ export class PlanningPageState {
     return this.api.deleteContributionRule(ruleId).pipe(
       tap(() => {
         this.toast.add({
-          severity: "success",
-          summary: "Beitragsbaustein gelöscht",
+          severity: 'success',
+          summary: 'Beitragsbaustein gelöscht',
           life: 3000,
         });
         ctx.dispatch(new ReloadPlanning());

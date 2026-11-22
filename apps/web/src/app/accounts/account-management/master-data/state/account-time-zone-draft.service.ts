@@ -1,10 +1,10 @@
-import { Injectable, inject } from "@angular/core";
+import { Injectable, inject } from '@angular/core';
 import {
   AccountTimeZoneSchema,
   ChangeAccountTimeZoneSchema,
   type ChangeAccountTimeZone,
-} from "@tobu/contracts/account-time-zone";
-import { AuthStore } from "@/core/auth/services/auth.store";
+} from '@tobu/contracts/account-time-zone';
+import { AuthStore } from '@/core/auth/services/auth.store';
 
 export interface AccountZoneDraft {
   selectedZone: string;
@@ -13,7 +13,7 @@ export interface AccountZoneDraft {
 }
 
 /** UI recovery only. The existing interceptor owns signed proofs; the server owns authorization and receipts. */
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class AccountTimeZoneDraftService {
   private readonly auth = inject(AuthStore);
 
@@ -22,15 +22,15 @@ export class AccountTimeZoneDraftService {
     if (!actor) {
       try {
         // Storage namespace only, never an authorization decision.
-        const payload = this.auth.getAccessToken()?.split(".")[1];
+        const payload = this.auth.getAccessToken()?.split('.')[1];
         actor = payload
-          ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))).sub
+          ? JSON.parse(atob(payload.replace(/-/g, '+').replace(/_/g, '/'))).sub
           : undefined;
       } catch {
         /* no restored identity */
       }
     }
-    return typeof actor === "string" && actor
+    return typeof actor === 'string' && actor
       ? `tobu-account-zone-draft-v1:${encodeURIComponent(actor)}:${encodeURIComponent(accountId)}`
       : null;
   }
@@ -43,11 +43,11 @@ export class AccountTimeZoneDraftService {
     };
     if (!key) return empty;
     try {
-      const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? "null");
-      if (!value || typeof value !== "object") return empty;
+      const value: unknown = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+      if (!value || typeof value !== 'object') return empty;
       const raw = value as Record<string, unknown>;
-      const selected = AccountTimeZoneSchema.safeParse(raw["selectedZone"]);
-      const pending = ChangeAccountTimeZoneSchema.safeParse(raw["pending"]);
+      const selected = AccountTimeZoneSchema.safeParse(raw['selectedZone']);
+      const pending = ChangeAccountTimeZoneSchema.safeParse(raw['pending']);
       return {
         selectedZone: pending.success
           ? pending.data.timeZone
@@ -56,10 +56,10 @@ export class AccountTimeZoneDraftService {
             : fallback,
         pending: pending.success ? pending.data : null,
         message:
-          typeof raw["message"] === "string"
-            ? raw["message"].slice(0, 500)
+          typeof raw['message'] === 'string'
+            ? raw['message'].slice(0, 500)
             : pending.success
-              ? "Ein früherer Speichervorgang ist noch nicht bestätigt. Erneutes Speichern wiederholt denselben Auftrag."
+              ? 'Ein früherer Speichervorgang ist noch nicht bestätigt. Erneutes Speichern wiederholt denselben Auftrag.'
               : null,
       };
     } catch {
@@ -73,7 +73,7 @@ export class AccountTimeZoneDraftService {
 
   prepare(accountId: string, selectedZone: string, expectedVersion: number) {
     const key = this.key(accountId);
-    if (!key) throw new Error("Session identity is not restored");
+    if (!key) throw new Error('Session identity is not restored');
     const current = this.load(key, selectedZone);
     // After an unknown response, keep the SAME version, UUID, body and signed-proof storage key.
     const body =

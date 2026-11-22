@@ -6,40 +6,40 @@ import {
   input,
   linkedSignal,
   signal,
-} from "@angular/core";
-import { Store, select } from "@ngxs/store";
-import { bankDateToCarrier } from "@tobu/contracts/calendar";
+} from '@angular/core';
+import { Store, select } from '@ngxs/store';
+import { bankDateToCarrier } from '@tobu/contracts/calendar';
 import {
   bankDateFromPickerDate,
   bankDateOfStoredValue,
   pickerDateFromBankDateOrCarrier,
-} from "@/shared/utils/calendar-picker";
-import { ButtonModule } from "primeng/button";
-import { InputTextModule } from "primeng/inputtext";
-import { InputNumberModule } from "primeng/inputnumber";
-import { SelectModule } from "primeng/select";
-import { DatePickerModule } from "primeng/datepicker";
-import { TextareaModule } from "primeng/textarea";
-import { TagModule } from "primeng/tag";
-import { ProgressBarModule } from "primeng/progressbar";
-import { DividerModule } from "primeng/divider";
-import { ToastModule } from "primeng/toast";
-import { MessageService } from "primeng/api";
-import { AccountState } from "@/shared/state/account.state";
-import { CategoriesState } from "@/shared/state/categories.state";
-import { TransactionPageState } from "../../state/transaction-page.state";
+} from '@/shared/utils/calendar-picker';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
+import { TagModule } from 'primeng/tag';
+import { ProgressBarModule } from 'primeng/progressbar';
+import { DividerModule } from 'primeng/divider';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
+import { AccountState } from '@/shared/state/account.state';
+import { CategoriesState } from '@/shared/state/categories.state';
+import { TransactionPageState } from '../../state/transaction-page.state';
 import {
   CreateTransactionOptimistic,
   PatchTransactionOptimistic,
   SelectTransaction,
-} from "../../state/transaction-page.actions";
+} from '../../state/transaction-page.actions';
 import {
   CreateTransactionDto,
   PatchTransactionDto,
   TransactionModel,
   TransactionStatus,
   TransactionType,
-} from "../../domain/transaction.model";
+} from '../../domain/transaction.model';
 import {
   disabled,
   form,
@@ -50,7 +50,7 @@ import {
   maxLength,
   required,
   validate,
-} from "@angular/forms/signals";
+} from '@angular/forms/signals';
 
 interface TypeOption {
   label: string;
@@ -73,13 +73,13 @@ interface TxFormModel {
 const EMPTY_TX_MODEL: TxFormModel = {
   type: null,
   amountMinor: null,
-  title: "",
+  title: '',
   notes: null,
   categoryId: null,
   isFromSharedAccount: true,
   paidByMemberId: null,
   bookDate: null,
-  month: "",
+  month: '',
   status: null,
 };
 
@@ -99,9 +99,9 @@ function txToFormModel(tx: TransactionModel): TxFormModel {
 }
 
 @Component({
-  selector: "tbf-transaction-detail-editor",
-  templateUrl: "./transaction-detail-editor.html",
-  styleUrl: "./transaction-detail-editor.scss",
+  selector: 'tbf-transaction-detail-editor',
+  templateUrl: './transaction-detail-editor.html',
+  styleUrl: './transaction-detail-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [
@@ -137,11 +137,11 @@ export class TransactionDetailEditor {
   private readonly account = select(AccountState.account);
 
   protected readonly saving = signal(false);
-  protected readonly isNew = computed(() => this.selectedId() === "__new__");
+  protected readonly isNew = computed(() => this.selectedId() === '__new__');
 
   protected readonly typeOptions: TypeOption[] = [
-    { label: "Ausgabe", value: "expense" },
-    { label: "Einnahme", value: "income" },
+    { label: 'Ausgabe', value: 'expense' },
+    { label: 'Einnahme', value: 'income' },
   ];
 
   protected readonly categoryOptions = computed(() =>
@@ -188,46 +188,46 @@ export class TransactionDetailEditor {
       tx
         ? txToFormModel(tx)
         : {
-            type: "expense" as TransactionType,
+            type: 'expense' as TransactionType,
             amountMinor: null,
-            title: "",
+            title: '',
             notes: null,
             categoryId: null,
             isFromSharedAccount: true,
             paidByMemberId: null,
             bookDate: new Date(),
-            month: "",
-            status: "booked",
+            month: '',
+            status: 'booked',
           },
   });
 
   protected readonly txForm = form(
     this.txModel,
     (p) => {
-      required(p.type, { message: "Pflichtfeld" });
-      required(p.amountMinor, { message: "Pflichtfeld" });
-      min(p.amountMinor, 0, { message: "Muss ≥ 0 sein" });
-      required(p.title, { message: "Pflichtfeld" });
-      minLength(p.title, 2, { message: "Mind. 2 Zeichen" });
-      maxLength(p.title, 80, { message: "Max. 80 Zeichen" });
-      required(p.isFromSharedAccount, { message: "Pflichtfeld" });
-      required(p.status, { message: "Pflichtfeld" });
+      required(p.type, { message: 'Pflichtfeld' });
+      required(p.amountMinor, { message: 'Pflichtfeld' });
+      min(p.amountMinor, 0, { message: 'Muss ≥ 0 sein' });
+      required(p.title, { message: 'Pflichtfeld' });
+      minLength(p.title, 2, { message: 'Mind. 2 Zeichen' });
+      maxLength(p.title, 80, { message: 'Max. 80 Zeichen' });
+      required(p.isFromSharedAccount, { message: 'Pflichtfeld' });
+      required(p.status, { message: 'Pflichtfeld' });
       validate(p.bookDate, ({ value, valueOf }) =>
-        valueOf(p.status) === "booked" && !value()
+        valueOf(p.status) === 'booked' && !value()
           ? {
-              kind: "required",
-              message: "Gebuchte Buchungen benötigen ein Datum.",
+              kind: 'required',
+              message: 'Gebuchte Buchungen benötigen ein Datum.',
             }
           : null,
       );
       validate(p.month, ({ value, valueOf }) =>
         !valueOf(p.bookDate) && !/^\d{4}-(0[1-9]|1[0-2])$/.test(value())
-          ? { kind: "required", message: "Bitte einen Monat auswählen." }
+          ? { kind: 'required', message: 'Bitte einen Monat auswählen.' }
           : null,
       );
       validate(p.paidByMemberId, ({ value, valueOf }) => {
         if (valueOf(p.isFromSharedAccount) === false && !value()) {
-          return { kind: "required", message: "Pflichtfeld bei Privat" };
+          return { kind: 'required', message: 'Pflichtfeld bei Privat' };
         }
         return null;
       });
@@ -258,13 +258,13 @@ export class TransactionDetailEditor {
     if (!tx) return false;
     const m = this.txModel();
     const fields = [
-      "type",
-      "title",
-      "notes",
-      "categoryId",
-      "isFromSharedAccount",
-      "paidByMemberId",
-      "status",
+      'type',
+      'title',
+      'notes',
+      'categoryId',
+      'isFromSharedAccount',
+      'paidByMemberId',
+      'status',
     ] as const;
     if (fields.some((k) => m[k] !== (tx[k] ?? null))) return true;
     if (Math.round((m.amountMinor ?? 0) * 100) !== tx.amountMinor) return true;
@@ -289,13 +289,13 @@ export class TransactionDetailEditor {
     const patch: PatchTransactionDto = {};
 
     const fields = [
-      "type",
-      "title",
-      "notes",
-      "categoryId",
-      "isFromSharedAccount",
-      "paidByMemberId",
-      "status",
+      'type',
+      'title',
+      'notes',
+      'categoryId',
+      'isFromSharedAccount',
+      'paidByMemberId',
+      'status',
     ] as const;
     for (const key of fields) {
       const newVal = m[key];
@@ -326,8 +326,8 @@ export class TransactionDetailEditor {
 
     if (!Object.keys(patch).length) {
       this.messageService.add({
-        severity: "info",
-        summary: "Keine \u00c4nderungen",
+        severity: 'info',
+        summary: 'Keine \u00c4nderungen',
         life: 2000,
       });
       return;
@@ -339,8 +339,8 @@ export class TransactionDetailEditor {
     this.store.dispatch(new PatchTransactionOptimistic(tx._id, patch));
     this.saving.set(false);
     this.messageService.add({
-      severity: "success",
-      summary: "Gespeichert",
+      severity: 'success',
+      summary: 'Gespeichert',
       life: 2000,
     });
   }
@@ -358,7 +358,7 @@ export class TransactionDetailEditor {
 
     const dto: CreateTransactionDto = {
       accountId: this.accountId(),
-      type: m.type ?? "expense",
+      type: m.type ?? 'expense',
       amountMinor: Math.round((m.amountMinor ?? 0) * 100),
       title: m.title,
       notes: m.notes,
@@ -367,13 +367,13 @@ export class TransactionDetailEditor {
       paidByMemberId: m.paidByMemberId,
       bookDate: bookDate,
       ...(!bookDate ? { month: m.month } : {}),
-      status: (m.status ?? "booked") as TransactionStatus,
+      status: (m.status ?? 'booked') as TransactionStatus,
       parentTransactionId: null,
     };
     this.store.dispatch(new CreateTransactionOptimistic(dto));
     this.messageService.add({
-      severity: "success",
-      summary: "Buchung angelegt",
+      severity: 'success',
+      summary: 'Buchung angelegt',
       life: 2000,
     });
   }

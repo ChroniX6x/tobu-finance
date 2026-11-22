@@ -1,7 +1,7 @@
-import { test as base, expect } from "@playwright/test";
-import { assertResponse, findEndpoint } from "@tobu/contracts/endpoints";
-import { installMockGuard } from "./mock-guard";
-export type { Page } from "@playwright/test";
+import { test as base, expect } from '@playwright/test';
+import { assertResponse, findEndpoint } from '@tobu/contracts/endpoints';
+import { installMockGuard } from './mock-guard';
+export type { Page } from '@playwright/test';
 
 export type TestOptions = {
   /**
@@ -26,7 +26,7 @@ export const test = base.extend<TestOptions>({
     // Fail closed instead of forwarding forgotten mocks to Vite/the real API.
     if (useMocks)
       await installMockGuard(page, (message) => errors.push(message));
-    page.on("response", (response) => {
+    page.on('response', (response) => {
       const request = response.request();
       const path = new URL(response.url()).pathname;
       // Proxy/network failures remain separately tracked; every successful API JSON response is checked.
@@ -47,7 +47,7 @@ export const test = base.extend<TestOptions>({
     });
     await use(page);
     await Promise.all(pending);
-    expect(errors, "HTTP contract violations (including test mocks)").toEqual(
+    expect(errors, 'HTTP contract violations (including test mocks)').toEqual(
       [],
     );
   },

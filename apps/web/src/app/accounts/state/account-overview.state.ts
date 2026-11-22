@@ -1,12 +1,12 @@
-import { State, Selector, Action, StateContext } from "@ngxs/store";
-import { Injectable, inject } from "@angular/core";
-import { AccountOverviewUi } from "@/accounts/domain/account-overview.ui-model";
-import { tap, catchError } from "rxjs/operators";
-import { of } from "rxjs";
-import { AccountOverviewDataService } from "@/accounts/domain/account-overview-data.service";
-import { LoadAccountOverview } from "./account-overview.actions";
-import { cloneDeep } from "lodash";
-import { formatMonthValue } from "@/shared/utils/calendar-picker";
+import { State, Selector, Action, StateContext } from '@ngxs/store';
+import { Injectable, inject } from '@angular/core';
+import { AccountOverviewUi } from '@/accounts/domain/account-overview.ui-model';
+import { tap, catchError } from 'rxjs/operators';
+import { of } from 'rxjs';
+import { AccountOverviewDataService } from '@/accounts/domain/account-overview-data.service';
+import { LoadAccountOverview } from './account-overview.actions';
+import { cloneDeep } from 'lodash';
+import { formatMonthValue } from '@/shared/utils/calendar-picker';
 
 // Model
 export interface AccountOverviewStateModel {
@@ -29,7 +29,7 @@ export interface AccountOverviewStateModel {
 }
 
 @State<AccountOverviewStateModel>({
-  name: "accountOverview",
+  name: 'accountOverview',
   defaults: {
     data: null,
     loading: false,
@@ -94,7 +94,7 @@ export class AccountOverviewState {
 
     const toMajor = (v?: number) => (v ?? 0) / 100;
     const fmtMonth = (iso?: string) =>
-      formatMonthValue(iso, { month: "short", year: "2-digit" });
+      formatMonthValue(iso, { month: 'short', year: '2-digit' });
 
     return this.svc.getAccountOverview(accountId).pipe(
       tap((apiUi) => {
@@ -108,13 +108,13 @@ export class AccountOverviewState {
         const lineChartData = {
           labels: lineLabels,
           datasets: [
-            { label: "Kontostand", data: lineData, fill: true, tension: 0.4 },
+            { label: 'Kontostand', data: lineData, fill: true, tension: 0.4 },
           ],
         };
 
         const doughnutLabels = apiUi.doughnutDataMinor.labels ?? [
-          "Einnahmen",
-          "Ausgaben",
+          'Einnahmen',
+          'Ausgaben',
         ];
         const doughnutData = (
           apiUi.doughnutDataMinor.datasets?.[0]?.dataMinor ?? []
@@ -142,7 +142,7 @@ export class AccountOverviewState {
       }),
       catchError((err) => {
         ctx.patchState({
-          error: err?.message ?? "Load failed",
+          error: err?.message ?? 'Load failed',
           loading: false,
         });
         return of(null);

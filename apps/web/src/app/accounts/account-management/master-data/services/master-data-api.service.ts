@@ -1,12 +1,12 @@
-import { Injectable, inject } from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { Observable, map } from "rxjs";
-import { API_BASE_URL } from "@/core/api-base-url.token";
+import { Injectable, inject } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable, map } from 'rxjs';
+import { API_BASE_URL } from '@/core/api-base-url.token';
 import type {
   AccountCalendar,
   ChangeAccountTimeZone,
-} from "@tobu/contracts/account-time-zone";
-import { AccountCalendarSchema } from "@tobu/contracts/account-time-zone";
+} from '@tobu/contracts/account-time-zone';
+import { AccountCalendarSchema } from '@tobu/contracts/account-time-zone';
 import {
   AccountMasterDataResponse,
   CreateCategoryPayload,
@@ -14,9 +14,9 @@ import {
   SaveAccountMasterDataPayload,
   UpdateCategoryPayload,
   UpdateMemberPayload,
-} from "../account-master-data.models";
+} from '../account-master-data.models';
 
-@Injectable({ providedIn: "root" })
+@Injectable({ providedIn: 'root' })
 export class MasterDataApiService {
   private http = inject(HttpClient);
   private baseUrl = inject(API_BASE_URL);
@@ -64,7 +64,7 @@ export class MasterDataApiService {
 
   addMemberToAccount(
     accountId: string,
-    body: { memberId: string; role: "owner" | "member" },
+    body: { memberId: string; role: 'owner' | 'member' },
   ): Observable<unknown> {
     return this.http.post(
       `${this.baseUrl}/api/accounts/${accountId}/members`,
@@ -74,7 +74,7 @@ export class MasterDataApiService {
 
   patchMember(
     memberId: string,
-    payload: Pick<UpdateMemberPayload, "name" | "email">,
+    payload: Pick<UpdateMemberPayload, 'name' | 'email'>,
   ): Observable<unknown> {
     return this.http.patch(`${this.baseUrl}/api/members/${memberId}`, payload);
   }
@@ -83,7 +83,7 @@ export class MasterDataApiService {
   patchMemberRole(
     accountId: string,
     memberId: string,
-    role: "owner" | "member",
+    role: 'owner' | 'member',
   ): Observable<unknown> {
     return this.http.post(`${this.baseUrl}/api/accounts/${accountId}/members`, {
       memberId,

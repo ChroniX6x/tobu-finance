@@ -1,6 +1,6 @@
-import { creationPost } from "./creation-request";
-import { expect, type Page } from "@playwright/test";
-import { randomUUID } from "node:crypto";
+import { creationPost } from './creation-request';
+import { expect, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
 
 /**
  * Real-stack fixtures (H08-NACHTRAG-TESTS). Every test registers its own user: registration signs the browser
@@ -16,10 +16,10 @@ export async function registerRealUser(
   page: Page,
   label: string,
 ): Promise<RealUser> {
-  const response = await creationPost(page, "/api/auth/register", {
+  const response = await creationPost(page, '/api/auth/register', {
     data: {
-      email: `${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${randomUUID()}@example.test`,
-      password: "Real-stack-test-password-1",
+      email: `${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${randomUUID()}@example.test`,
+      password: 'Real-stack-test-password-1',
       name: label,
     },
   });
@@ -65,23 +65,23 @@ export async function createRealAccount(
   name: string,
   otherMembers: string[] = [],
 ) {
-  const owner = await postJson<{ _id: string }>(page, user, "/api/members", {
+  const owner = await postJson<{ _id: string }>(page, user, '/api/members', {
     name: `${name} owner`,
     userId: user.userId,
   });
   const others: { _id: string }[] = [];
   for (const memberName of otherMembers) {
     others.push(
-      await postJson<{ _id: string }>(page, user, "/api/members", {
+      await postJson<{ _id: string }>(page, user, '/api/members', {
         name: memberName,
       }),
     );
   }
-  const account = await postJson<{ _id: string }>(page, user, "/api/accounts", {
+  const account = await postJson<{ _id: string }>(page, user, '/api/accounts', {
     name,
     members: [
-      { memberId: owner._id, role: "owner" },
-      ...others.map((m) => ({ memberId: m._id, role: "member" })),
+      { memberId: owner._id, role: 'owner' },
+      ...others.map((m) => ({ memberId: m._id, role: 'member' })),
     ],
   });
   return { account, owner, others };

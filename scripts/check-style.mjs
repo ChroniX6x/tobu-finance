@@ -30,7 +30,7 @@ for (const path of paths) {
         } // New files never receive baseline exceptions.
     } else text = await readFile(resolve(root, path), 'utf8');
     if (mode === 'format') {
-        const options = { ...(await prettier.resolveConfig(resolve(root, path))), filepath: resolve(root, path) };
+        const options = { ...(await prettier.resolveConfig(resolve(root, path), { editorconfig: true })), filepath: resolve(root, path) };
         if (await prettier.check(text.replaceAll('\r\n', '\n'), options)) continue;
         if (baselineRef) baseline[path] = hash(text);
         else if (baseline[path] !== hash(text)) errors.push(`${path}: run Prettier on this new/changed file`);

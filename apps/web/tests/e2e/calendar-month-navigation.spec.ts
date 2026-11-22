@@ -6,23 +6,23 @@
  * zones; this fixture explicitly uses a UTC ACCOUNT, so its business month is the UTC month. Mock routes fulfil with
  * contract-valid responses (the fixture validates them) and record the requested month keys.
  */
-import { expect, test, type Page } from "./helpers/test-fixture";
-import { accountCalendarFixture } from "./helpers/account-calendar";
+import { expect, test, type Page } from './helpers/test-fixture';
+import { accountCalendarFixture } from './helpers/account-calendar';
 import {
   ACCOUNT_ID,
   CAT_1_ID,
   MEMBER_1_ID,
   mockAccountOverviewRoutes,
-} from "./helpers/mocks";
+} from './helpers/mocks';
 
 const ZONES = [
-  "Europe/Berlin",
-  "America/New_York",
-  "America/Los_Angeles",
-  "Asia/Tokyo",
+  'Europe/Berlin',
+  'America/New_York',
+  'America/Los_Angeles',
+  'Asia/Tokyo',
 ] as const;
 
-type Step = readonly ["prev" | "next", string];
+type Step = readonly ['prev' | 'next', string];
 const CASES: {
   name: string;
   now: string;
@@ -30,51 +30,51 @@ const CASES: {
   steps: readonly Step[];
 }[] = [
   {
-    name: "January (UTC) while Berlin/Tokyo are already or still in another month",
-    now: "2026-01-01T00:30:00.000Z",
-    start: "2026-01",
+    name: 'January (UTC) while Berlin/Tokyo are already or still in another month',
+    now: '2026-01-01T00:30:00.000Z',
+    start: '2026-01',
     steps: [
-      ["prev", "2025-12"],
-      ["next", "2026-01"],
-      ["next", "2026-02"],
+      ['prev', '2025-12'],
+      ['next', '2026-01'],
+      ['next', '2026-02'],
     ],
   },
   {
-    name: "December and the year change",
-    now: "2026-12-31T23:30:00.000Z",
-    start: "2026-12",
+    name: 'December and the year change',
+    now: '2026-12-31T23:30:00.000Z',
+    start: '2026-12',
     steps: [
-      ["next", "2027-01"],
-      ["prev", "2026-12"],
-      ["next", "2027-01"],
-      ["next", "2027-02"],
+      ['next', '2027-01'],
+      ['prev', '2026-12'],
+      ['next', '2027-01'],
+      ['next', '2027-02'],
     ],
   },
   {
-    name: "leap-year February",
-    now: "2028-02-29T23:30:00.000Z",
-    start: "2028-02",
+    name: 'leap-year February',
+    now: '2028-02-29T23:30:00.000Z',
+    start: '2028-02',
     steps: [
-      ["next", "2028-03"],
-      ["prev", "2028-02"],
-      ["prev", "2028-01"],
-      ["prev", "2027-12"],
+      ['next', '2028-03'],
+      ['prev', '2028-02'],
+      ['prev', '2028-01'],
+      ['prev', '2027-12'],
     ],
   },
   {
-    name: "non-leap February",
-    now: "2027-02-28T23:30:00.000Z",
-    start: "2027-02",
+    name: 'non-leap February',
+    now: '2027-02-28T23:30:00.000Z',
+    start: '2027-02',
     steps: [
-      ["next", "2027-03"],
-      ["prev", "2027-02"],
-      ["prev", "2027-01"],
+      ['next', '2027-03'],
+      ['prev', '2027-02'],
+      ['prev', '2027-01'],
     ],
   },
 ];
 
 const monthView = (month: string) => ({
-  account: { id: ACCOUNT_ID, name: "E2E Konto", monthIso: month },
+  account: { id: ACCOUNT_ID, name: 'E2E Konto', monthIso: month },
   kpis: {
     totalDueMinor: 10000,
     totalPaidMinor: 0,
@@ -84,9 +84,9 @@ const monthView = (month: string) => ({
   members: [
     {
       id: MEMBER_1_ID,
-      name: "Alice",
+      name: 'Alice',
       avatar: null,
-      role: "owner" as const,
+      role: 'owner' as const,
       monthlyDueMinor: 10000,
       paidAmountMinor: 0,
       openAmountMinor: 10000,
@@ -104,14 +104,14 @@ const monthView = (month: string) => ({
 });
 
 const planning = (month: string, instant: string) => ({
-  calendar: accountCalendarFixture("UTC", instant),
+  calendar: accountCalendarFixture('UTC', instant),
   accountId: ACCOUNT_ID,
   referenceMonth: month,
   overview: {
     activeBudgetSumMinor: 0,
     activeBudgetCount: 0,
     activeContributionBlockCount: 0,
-    proRataStatus: "notUsed" as const,
+    proRataStatus: 'notUsed' as const,
     hintCount: 0,
   },
   budgets: [],
@@ -120,35 +120,35 @@ const planning = (month: string, instant: string) => ({
   specialBlocks: [],
   preview: { month, plannedNeedMinor: 0, memberDuePreview: [] },
   hints: [],
-  categories: [{ id: CAT_1_ID, name: "Lebensmittel" }],
+  categories: [{ id: CAT_1_ID, name: 'Lebensmittel' }],
 });
 
 async function mockRoute(
   page: Page,
-  kind: "month-view" | "planning",
+  kind: 'month-view' | 'planning',
   requested: string[],
   instant: string,
 ) {
   await mockAccountOverviewRoutes(
     page,
     true,
-    accountCalendarFixture("UTC", instant),
+    accountCalendarFixture('UTC', instant),
   );
   await page.route(
     (url) => url.pathname === `/api/accounts/${ACCOUNT_ID}/${kind}`,
     (route) => {
-      if (route.request().method() !== "GET") return route.fallback();
-      const rawMonth = new URL(route.request().url()).searchParams.get("month");
+      if (route.request().method() !== 'GET') return route.fallback();
+      const rawMonth = new URL(route.request().url()).searchParams.get('month');
       if (!requested.length) expect(rawMonth).toBeNull();
       else expect(rawMonth).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
       const month =
-        rawMonth ?? accountCalendarFixture("UTC", instant).currentMonth;
+        rawMonth ?? accountCalendarFixture('UTC', instant).currentMonth;
       requested.push(month);
       return route.fulfill({
         status: 200,
-        contentType: "application/json",
+        contentType: 'application/json',
         body: JSON.stringify(
-          kind === "month-view" ? monthView(month) : planning(month, instant),
+          kind === 'month-view' ? monthView(month) : planning(month, instant),
         ),
       });
     },
@@ -162,24 +162,24 @@ async function pickMonth(
   monthIndex: number,
   targetYear: number,
 ) {
-  const yearLabel = page.locator(".p-datepicker-select-year");
-  await page.locator("p-datepicker input").click();
+  const yearLabel = page.locator('.p-datepicker-select-year');
+  await page.locator('p-datepicker input').click();
   await expect(yearLabel).toHaveText(String(shownYear));
   for (let y = shownYear; y !== targetYear; y += Math.sign(targetYear - y)) {
     const next = y + Math.sign(targetYear - y);
     await page
       .locator(
-        next > y ? ".p-datepicker-next-button" : ".p-datepicker-prev-button",
+        next > y ? '.p-datepicker-next-button' : '.p-datepicker-prev-button',
       )
-      .dispatchEvent("click");
+      .dispatchEvent('click');
     await expect(yearLabel).toHaveText(String(next));
   }
   await page
-    .locator(".p-datepicker-month-view .p-datepicker-month")
+    .locator('.p-datepicker-month-view .p-datepicker-month')
     .nth(monthIndex)
     // PrimeNG re-renders the cells during its overlay animation under automation, so they never become `stable`.
-    .dispatchEvent("click");
-  await expect(page.locator(".p-datepicker-month-view")).toHaveCount(0);
+    .dispatchEvent('click');
+  await expect(page.locator('.p-datepicker-month-view')).toHaveCount(0);
 }
 for (const timezoneId of ZONES) {
   test.describe(`month navigation in ${timezoneId}`, () => {
@@ -189,7 +189,7 @@ for (const timezoneId of ZONES) {
       test(`month view chevrons: ${c.name} (CAL-08)`, async ({ page }) => {
         const months: string[] = [];
         await page.clock.setFixedTime(new Date(c.now));
-        await mockRoute(page, "month-view", months, c.now);
+        await mockRoute(page, 'month-view', months, c.now);
 
         await page.goto(`/accounts/${ACCOUNT_ID}/month`);
         await expect.poll(() => months.at(-1)).toBe(c.start);
@@ -199,7 +199,7 @@ for (const timezoneId of ZONES) {
           const before = months.length;
           await page
             .locator(
-              `button:has(.pi-chevron-${direction === "next" ? "right" : "left"})`,
+              `button:has(.pi-chevron-${direction === 'next' ? 'right' : 'left'})`,
             )
             .first()
             .click();
@@ -213,7 +213,7 @@ for (const timezoneId of ZONES) {
       }) => {
         const months: string[] = [];
         await page.clock.setFixedTime(new Date(c.now));
-        await mockRoute(page, "month-view", months, c.now);
+        await mockRoute(page, 'month-view', months, c.now);
         await page.goto(`/accounts/${ACCOUNT_ID}/month`);
         await expect.poll(() => months.at(-1)).toBe(c.start);
 
@@ -232,28 +232,28 @@ for (const timezoneId of ZONES) {
         expect(await pick(1, year)).toBe(`${year}-02`);
         expect(await pick(0, year - 1)).toBe(`${year - 1}-01`);
         await expect
-          .poll(() => page.locator("p-datepicker input").inputValue())
+          .poll(() => page.locator('p-datepicker input').inputValue())
           .toMatch(new RegExp(`${year - 1}$`));
       });
     }
 
-    test("planning month picker requests the selected month across the year change (CAL-08)", async ({
+    test('planning month picker requests the selected month across the year change (CAL-08)', async ({
       page,
     }) => {
       const months: string[] = [];
-      await page.clock.setFixedTime(new Date("2026-12-31T23:30:00.000Z"));
-      await mockRoute(page, "planning", months, "2026-12-31T23:30:00.000Z");
+      await page.clock.setFixedTime(new Date('2026-12-31T23:30:00.000Z'));
+      await mockRoute(page, 'planning', months, '2026-12-31T23:30:00.000Z');
       await page.goto(`/accounts/${ACCOUNT_ID}/planning`);
-      await expect.poll(() => months.at(-1)).toBe("2026-12");
+      await expect.poll(() => months.at(-1)).toBe('2026-12');
 
       const start = months.length;
       await pickMonth(page, 2026, 0, 2027);
       await expect.poll(() => months.length).toBe(start + 1);
-      expect(months.at(-1)).toBe("2027-01");
+      expect(months.at(-1)).toBe('2027-01');
 
       await pickMonth(page, 2027, 1, 2026);
       await expect.poll(() => months.length).toBe(start + 2);
-      expect(months.at(-1)).toBe("2026-02");
+      expect(months.at(-1)).toBe('2026-02');
     });
   });
 }

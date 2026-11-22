@@ -1,24 +1,24 @@
-import { test, expect } from "./helpers/test-fixture";
-import { accountCalendarFixture } from "./helpers/account-calendar";
+import { test, expect } from './helpers/test-fixture';
+import { accountCalendarFixture } from './helpers/account-calendar';
 import {
   ACCOUNT_ID,
   MEMBER_1_ID,
   mockAccountOverview,
   mockAccountOverviewRoutes,
-} from "./helpers/mocks";
-import type { AccountMasterDataResponse } from "@tobu/contracts/master-data";
+} from './helpers/mocks';
+import type { AccountMasterDataResponse } from '@tobu/contracts/master-data';
 
-for (const editor of ["account", "member"] as const) {
+for (const editor of ['account', 'member'] as const) {
   test(`P02 ${editor} editor closes after owner capability is lost`, async ({
     page,
   }) => {
     await mockAccountOverviewRoutes(page);
-    let role: "owner" | "member" = "owner";
+    let role: 'owner' | 'member' = 'owner';
     const mutations: string[] = [];
-    page.on("request", (request) => {
+    page.on('request', (request) => {
       if (
-        new URL(request.url()).pathname.startsWith("/api/") &&
-        ["PATCH", "DELETE", "PUT"].includes(request.method())
+        new URL(request.url()).pathname.startsWith('/api/') &&
+        ['PATCH', 'DELETE', 'PUT'].includes(request.method())
       )
         mutations.push(request.url());
     });
@@ -27,8 +27,8 @@ for (const editor of ["account", "member"] as const) {
         account: {
           calendar: accountCalendarFixture(),
           _id: ACCOUNT_ID,
-          name: "P02 account",
-          currency: "EUR",
+          name: 'P02 account',
+          currency: 'EUR',
           memberCount: 1,
           callerRole: role,
           settings: {
@@ -43,7 +43,7 @@ for (const editor of ["account", "member"] as const) {
         members: [
           {
             memberId: MEMBER_1_ID,
-            name: "Self",
+            name: 'Self',
             email: null,
             avatar: null,
             role,
@@ -65,30 +65,30 @@ for (const editor of ["account", "member"] as const) {
     });
     await page.goto(`/accounts/${ACCOUNT_ID}/manage/master-data`);
     await expect(
-      page.getByRole("heading", { name: "Stammdaten" }),
+      page.getByRole('heading', { name: 'Stammdaten' }),
     ).toBeVisible();
-    if (editor === "account") {
+    if (editor === 'account') {
       await page
-        .locator("tbf-account-master-section")
-        .getByRole("button", { name: /Bearbeiten$/ })
+        .locator('tbf-account-master-section')
+        .getByRole('button', { name: /Bearbeiten$/ })
         .click();
       await expect(
-        page.getByRole("button", { name: /Speichern$/ }),
+        page.getByRole('button', { name: /Speichern$/ }),
       ).toBeVisible();
     } else {
-      await page.getByRole("button", { name: /Mitglied hinzufügen$/ }).click();
-      await expect(page.locator("#mem-name")).toBeVisible();
+      await page.getByRole('button', { name: /Mitglied hinzufügen$/ }).click();
+      await expect(page.locator('#mem-name')).toBeVisible();
       await expect(
-        page.locator(".p-drawer:visible").getByRole("combobox"),
+        page.locator('.p-drawer:visible').getByRole('combobox'),
       ).toBeVisible();
     }
-    role = "member";
+    role = 'member';
     const loaded = page.waitForResponse(
-      (response) => response.url().endsWith("/master-data") && response.ok(),
+      (response) => response.url().endsWith('/master-data') && response.ok(),
     );
     // Invoke the existing reload action through the development component; no store state is forged.
     await page.evaluate(() => {
-      const component = document.querySelector("tbf-master-data-page")!;
+      const component = document.querySelector('tbf-master-data-page')!;
       const debug = (
         window as unknown as {
           ng: { getComponent(element: Element): { retry(): void } };
@@ -98,32 +98,32 @@ for (const editor of ["account", "member"] as const) {
     });
     await loaded;
     await expect(
-      page.getByRole("button", { name: /Mitglied hinzufügen$/ }),
+      page.getByRole('button', { name: /Mitglied hinzufügen$/ }),
     ).toHaveCount(0);
     await expect(
       page
-        .locator("tbf-account-master-section")
-        .getByRole("button", { name: /Bearbeiten$/ }),
+        .locator('tbf-account-master-section')
+        .getByRole('button', { name: /Bearbeiten$/ }),
     ).toHaveCount(0);
-    await expect(page.locator("#mem-name")).not.toBeVisible();
-    await expect(page.getByRole("button", { name: /Speichern$/ })).toHaveCount(
+    await expect(page.locator('#mem-name')).not.toBeVisible();
+    await expect(page.getByRole('button', { name: /Speichern$/ })).toHaveCount(
       0,
     );
     await expect(
-      page.getByRole("button", { name: /Mitglied bearbeiten$/ }),
+      page.getByRole('button', { name: /Mitglied bearbeiten$/ }),
     ).toHaveCount(0);
     await expect(
-      page.getByRole("button", { name: /Kategorie hinzufügen$/ }),
+      page.getByRole('button', { name: /Kategorie hinzufügen$/ }),
     ).toBeVisible();
     expect(mutations).toEqual([]);
   });
 }
 
-test("P02 same-leaf SPA navigation replaces owner account A with member account B and closes its editor", async ({
+test('P02 same-leaf SPA navigation replaces owner account A with member account B and closes its editor', async ({
   page,
 }) => {
   await mockAccountOverviewRoutes(page);
-  const otherId = "100000000000000000000002";
+  const otherId = '100000000000000000000002';
   await page.route(`**/api/accounts/${otherId}/overview`, (route) =>
     route.fulfill({
       json: {
@@ -131,14 +131,14 @@ test("P02 same-leaf SPA navigation replaces owner account A with member account 
         account: {
           ...mockAccountOverview.account,
           id: otherId,
-          name: "P02 member B",
+          name: 'P02 member B',
         },
       },
     }),
   );
   for (const [id, role] of [
-    [ACCOUNT_ID, "owner"],
-    [otherId, "member"],
+    [ACCOUNT_ID, 'owner'],
+    [otherId, 'member'],
   ] as const) {
     await page.route(`**/api/accounts/${id}/master-data`, (route) =>
       route.fulfill({
@@ -146,8 +146,8 @@ test("P02 same-leaf SPA navigation replaces owner account A with member account 
           account: {
             _id: id,
             calendar: accountCalendarFixture(),
-            name: role === "owner" ? "P02 owner A" : "P02 member B",
-            currency: "EUR",
+            name: role === 'owner' ? 'P02 owner A' : 'P02 member B',
+            currency: 'EUR',
             memberCount: 1,
             callerRole: role,
             settings: {
@@ -172,53 +172,53 @@ test("P02 same-leaf SPA navigation replaces owner account A with member account 
     );
   }
   const mutations: string[] = [];
-  page.on("request", (request) => {
+  page.on('request', (request) => {
     if (
-      new URL(request.url()).pathname.startsWith("/api/") &&
-      ["PATCH", "PUT", "DELETE"].includes(request.method())
+      new URL(request.url()).pathname.startsWith('/api/') &&
+      ['PATCH', 'PUT', 'DELETE'].includes(request.method())
     )
       mutations.push(request.url());
   });
   await page.goto(`/accounts/${ACCOUNT_ID}/manage/master-data`);
   await page
-    .locator("tbf-account-master-section")
-    .getByRole("button", { name: /Bearbeiten$/ })
+    .locator('tbf-account-master-section')
+    .getByRole('button', { name: /Bearbeiten$/ })
     .click();
-  await expect(page.getByRole("button", { name: /Speichern$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Speichern$/ })).toBeVisible();
   await page.evaluate(async (target) => {
     const debug = (
       window as unknown as { ng: { getComponent(element: Element): unknown } }
     ).ng;
     const leaf = debug.getComponent(
-      document.querySelector("tbf-master-data-page")!,
+      document.querySelector('tbf-master-data-page')!,
     );
     const shell = debug.getComponent(
-      document.querySelector("tbf-account-shell")!,
+      document.querySelector('tbf-account-shell')!,
     ) as { router: { navigateByUrl(url: string): Promise<boolean> } };
     if (!(await shell.router.navigateByUrl(target)))
-      throw new Error("SPA navigation failed");
+      throw new Error('SPA navigation failed');
     if (
-      debug.getComponent(document.querySelector("tbf-master-data-page")!) !==
+      debug.getComponent(document.querySelector('tbf-master-data-page')!) !==
       leaf
     )
-      throw new Error("Test must exercise reuse of the actual leaf component");
+      throw new Error('Test must exercise reuse of the actual leaf component');
   }, `/accounts/${otherId}/manage/master-data`);
   await expect(
     page
-      .locator("tbf-account-master-section")
-      .getByText("P02 member B", { exact: true }),
+      .locator('tbf-account-master-section')
+      .getByText('P02 member B', { exact: true }),
   ).toBeVisible();
   await expect(
     page
-      .locator("tbf-account-master-section")
-      .getByRole("button", { name: /Bearbeiten$/ }),
+      .locator('tbf-account-master-section')
+      .getByRole('button', { name: /Bearbeiten$/ }),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Speichern$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Speichern$/ })).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Mitglied hinzufügen$/ }),
+    page.getByRole('button', { name: /Mitglied hinzufügen$/ }),
   ).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: /Kategorie hinzufügen$/ }),
+    page.getByRole('button', { name: /Kategorie hinzufügen$/ }),
   ).toBeVisible();
   expect(mutations).toEqual([]);
 });

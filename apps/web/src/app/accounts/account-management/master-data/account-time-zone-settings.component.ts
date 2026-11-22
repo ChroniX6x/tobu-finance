@@ -7,20 +7,20 @@ import {
   inject,
   input,
   signal,
-} from "@angular/core";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { FormsModule } from "@angular/forms";
-import { Store } from "@ngxs/store";
-import { DateTime } from "luxon";
-import type { AccountMasterVm } from "@tobu/contracts/master-data";
-import { AccountTimeZoneSchema } from "@tobu/contracts/account-time-zone";
-import { MasterDataApiService } from "./services/master-data-api.service";
-import { ReloadMasterData } from "./state/master-data-page.actions";
-import { LoadAccountOverview } from "../../state/account-overview.actions";
-import { AccountTimeZoneDraftService } from "./state/account-time-zone-draft.service";
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Store } from '@ngxs/store';
+import { DateTime } from 'luxon';
+import type { AccountMasterVm } from '@tobu/contracts/master-data';
+import { AccountTimeZoneSchema } from '@tobu/contracts/account-time-zone';
+import { MasterDataApiService } from './services/master-data-api.service';
+import { ReloadMasterData } from './state/master-data-page.actions';
+import { LoadAccountOverview } from '../../state/account-overview.actions';
+import { AccountTimeZoneDraftService } from './state/account-time-zone-draft.service';
 
 @Component({
-  selector: "tbf-account-time-zone-settings",
+  selector: 'tbf-account-time-zone-settings',
   standalone: true,
   imports: [FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,7 +44,7 @@ import { AccountTimeZoneDraftService } from "./state/account-time-zone-draft.ser
           Änderungen gelten erst ab einer sicheren zukünftigen Monatsgrenze.
           Bestehende Buchungen bleiben erhalten.
         </p>
-        @if (account().callerRole === "owner") {
+        @if (account().callerRole === 'owner') {
           <form
             (ngSubmit)="save()"
             class="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end"
@@ -76,7 +76,7 @@ import { AccountTimeZoneDraftService } from "./state/account-time-zone-draft.ser
               class="p-2 border rounded"
               [disabled]="saving() || !valid()"
             >
-              {{ saving() ? "Speichern …" : "Zeitzone speichern" }}
+              {{ saving() ? 'Speichern …' : 'Zeitzone speichern' }}
             </button>
           </form>
         }
@@ -89,7 +89,7 @@ import { AccountTimeZoneDraftService } from "./state/account-time-zone-draft.ser
 })
 export class AccountTimeZoneSettingsComponent {
   readonly account = input.required<AccountMasterVm>();
-  readonly selectedZone = signal("Europe/Berlin");
+  readonly selectedZone = signal('Europe/Berlin');
   readonly saving = signal(false);
   readonly unresolved = signal(false);
   readonly message = signal<string | null>(null);
@@ -107,10 +107,10 @@ export class AccountTimeZoneSettingsComponent {
     [
       ...new Set(
         [
-          "UTC",
+          'UTC',
           this.account().calendar.zone.effectiveZone,
           this.account().calendar.zone.pendingZone,
-          ...Intl.supportedValuesOf("timeZone"),
+          ...Intl.supportedValuesOf('timeZone'),
         ].filter((zone): zone is string => !!zone),
       ),
     ].sort(),
@@ -118,10 +118,10 @@ export class AccountTimeZoneSettingsComponent {
   readonly boundaryLabel = computed(() => {
     const boundary = this.account().calendar.zone.effectiveAtUTC;
     return boundary
-      ? DateTime.fromISO(boundary, { zone: "utc" }).toFormat(
-          "dd.LL.yyyy HH:mm",
-        ) + " UTC"
-      : "";
+      ? DateTime.fromISO(boundary, { zone: 'utc' }).toFormat(
+          'dd.LL.yyyy HH:mm',
+        ) + ' UTC'
+      : '';
   });
   constructor() {
     effect(() => {
@@ -139,7 +139,7 @@ export class AccountTimeZoneSettingsComponent {
         this.message.set(draft.message);
         this.unresolved.set(!!draft.pending);
         this.selectedZone.set(
-          account.callerRole === "owner" ? draft.selectedZone : fallback,
+          account.callerRole === 'owner' ? draft.selectedZone : fallback,
         );
       }
     });
@@ -148,7 +148,7 @@ export class AccountTimeZoneSettingsComponent {
     if (
       this.saving() ||
       this.unresolved() ||
-      this.account().callerRole !== "owner"
+      this.account().callerRole !== 'owner'
     )
       return;
     this.selectedZone.set(zone);
@@ -161,7 +161,7 @@ export class AccountTimeZoneSettingsComponent {
         });
       } catch {
         this.message.set(
-          "Die Auswahl konnte lokal nicht gesichert werden. Vor dem Speichern muss die Sitzungsablage verfügbar sein.",
+          'Die Auswahl konnte lokal nicht gesichert werden. Vor dem Speichern muss die Sitzungsablage verfügbar sein.',
         );
       }
     }
@@ -169,14 +169,14 @@ export class AccountTimeZoneSettingsComponent {
   save() {
     const account = this.account();
     if (
-      account.callerRole !== "owner" ||
+      account.callerRole !== 'owner' ||
       !account.calendar ||
       this.saving() ||
       !this.valid()
     )
       return;
     const epoch = this.epoch;
-    let intent: ReturnType<AccountTimeZoneDraftService["prepare"]>;
+    let intent: ReturnType<AccountTimeZoneDraftService['prepare']>;
     try {
       intent = this.drafts.prepare(
         account._id,
@@ -185,7 +185,7 @@ export class AccountTimeZoneSettingsComponent {
       );
     } catch {
       this.message.set(
-        "Speichern nicht gestartet: Sitzung oder lokale Wiederholungsablage ist nicht verfügbar.",
+        'Speichern nicht gestartet: Sitzung oder lokale Wiederholungsablage ist nicht verfügbar.',
       );
       return;
     }
@@ -202,7 +202,7 @@ export class AccountTimeZoneSettingsComponent {
             this.drafts.store(intent.key, {
               selectedZone,
               pending: null,
-              message: "Kontozeitzone gespeichert.",
+              message: 'Kontozeitzone gespeichert.',
             });
           } catch {
             /* Retaining the old intent remains safe: a future retry replays the committed action. */
@@ -210,13 +210,13 @@ export class AccountTimeZoneSettingsComponent {
           if (
             epoch !== this.epoch ||
             this.account()._id !== account._id ||
-            this.account().callerRole !== "owner"
+            this.account().callerRole !== 'owner'
           )
             return;
           this.saving.set(false);
           this.unresolved.set(false);
           this.selectedZone.set(selectedZone);
-          this.message.set("Kontozeitzone gespeichert.");
+          this.message.set('Kontozeitzone gespeichert.');
           this.store.dispatch([
             new ReloadMasterData(),
             new LoadAccountOverview(account._id),
@@ -228,14 +228,14 @@ export class AccountTimeZoneSettingsComponent {
             error.status >= 500 ||
             error.status === undefined;
           const message = unknown
-            ? "Speichern nicht bestätigt. Die Auswahl bleibt gesperrt, damit derselbe Auftrag sicher wiederholt werden kann."
+            ? 'Speichern nicht bestätigt. Die Auswahl bleibt gesperrt, damit derselbe Auftrag sicher wiederholt werden kann.'
             : error.status === 409
-              ? "Das Konto wurde inzwischen geändert. Bitte den aktualisierten Stand prüfen und erneut entscheiden."
+              ? 'Das Konto wurde inzwischen geändert. Bitte den aktualisierten Stand prüfen und erneut entscheiden.'
               : error.status === 401 ||
                   error.status === 403 ||
                   error.status === 404
-                ? "Diese Änderung ist nicht mehr erlaubt. Der Kontostand wird neu geladen."
-                : "Die Änderung wurde abgelehnt. Bitte die Auswahl prüfen.";
+                ? 'Diese Änderung ist nicht mehr erlaubt. Der Kontostand wird neu geladen.'
+                : 'Die Änderung wurde abgelehnt. Bitte die Auswahl prüfen.';
           try {
             this.drafts.store(intent.key, {
               selectedZone: intent.body.timeZone,

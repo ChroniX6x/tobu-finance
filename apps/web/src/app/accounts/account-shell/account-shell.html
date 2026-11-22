@@ -1,10 +1,20 @@
 <div class="relative">
-  <p-tabs [value]="activeTab()" (valueChange)="navigateTab($event)" styleClass="-mx-8 mb-5">
+  <p-tabs
+    [value]="activeTab()"
+    (valueChange)="navigateTab($event)"
+    styleClass="-mx-8 mb-5"
+  >
     <p-tablist>
-      <p-tab value="overview"><i class="pi pi-home mr-2"></i>&#220;bersicht</p-tab>
-      <p-tab value="transactions"><i class="pi pi-list mr-2"></i>Buchungen</p-tab>
+      <p-tab value="overview"
+        ><i class="pi pi-home mr-2"></i>&#220;bersicht</p-tab
+      >
+      <p-tab value="transactions"
+        ><i class="pi pi-list mr-2"></i>Buchungen</p-tab
+      >
       <p-tab value="month"><i class="pi pi-calendar mr-2"></i>Monat</p-tab>
-      <p-tab value="planning"><i class="pi pi-sliders-h mr-2"></i>Planung</p-tab>
+      <p-tab value="planning"
+        ><i class="pi pi-sliders-h mr-2"></i>Planung</p-tab
+      >
     </p-tablist>
   </p-tabs>
 
@@ -15,9 +25,30 @@
     [class.text-muted-color]="activeTab() !== 'manage'"
     (click)="navigateToManage()"
     title="Account verwalten"
-    aria-label="Account verwalten">
+    aria-label="Account verwalten"
+  >
     <i class="pi pi-cog text-lg"></i>
   </button>
 </div>
+
+@if (ensureState() === "partial" || ensureState() === "failed") {
+  <div
+    class="mb-4 flex items-center justify-between gap-3 rounded border border-orange-300 bg-orange-50 p-3 text-orange-950"
+    role="alert"
+  >
+    <span
+      >Der Abgleich aktueller Buchungsvorlagen wurde nicht vollständig
+      bestätigt.</span
+    >
+    <button
+      type="button"
+      class="rounded border border-current px-3 py-1"
+      (click)="retryCurrentEnsure()"
+      [disabled]="retryingEnsure()"
+    >
+      {{ retryingEnsure() ? "Prüfung läuft …" : "Erneut versuchen" }}
+    </button>
+  </div>
+}
 
 <router-outlet />

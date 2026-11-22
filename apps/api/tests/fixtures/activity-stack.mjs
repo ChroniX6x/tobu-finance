@@ -29,7 +29,10 @@ const stop = async (child) => {
     await exited;
 };
 
-export async function activityStack(t, { instant, zone, apiEntry, enableD07 = false, enableV08 = false, apiAppName, dropCommitReply = false, d07FailureMode, d07AuthRace = false } = {}) {
+export async function activityStack(
+    t,
+    { instant, zone, apiEntry, enableD07 = false, enableV08 = false, enableV09Ui = false, enableV09AutoEnsure = false, enableV10List = false, apiAppName, dropCommitReply = false, d07FailureMode, d07AuthRace = false } = {}
+) {
     const isolated = await temporaryDatabase();
     let release = async () => {};
     t.after(async () => {
@@ -80,6 +83,12 @@ export async function activityStack(t, { instant, zone, apiEntry, enableD07 = fa
     if (enableD07) env.TOBU_TEST_ENABLE_D07 = '1';
     delete env.TOBU_TEST_ENABLE_V08;
     if (enableV08) env.TOBU_TEST_ENABLE_V08 = '1';
+    delete env.TOBU_TEST_ENABLE_V09_UI;
+    if (enableV09Ui) env.TOBU_TEST_ENABLE_V09_UI = '1';
+    delete env.TOBU_TEST_ENABLE_V09_AUTOENSURE;
+    if (enableV09AutoEnsure) env.TOBU_TEST_ENABLE_V09_AUTOENSURE = '1';
+    delete env.TOBU_TEST_ENABLE_V10_LIST;
+    if (enableV10List) env.TOBU_TEST_ENABLE_V10_LIST = '1';
     delete env.TOBU_TEST_D07_FAILURE_MODE;
     if (d07FailureMode) env.TOBU_TEST_D07_FAILURE_MODE = d07FailureMode;
     delete env.TOBU_TEST_D07_AUTH_RACE;

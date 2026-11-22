@@ -5,26 +5,26 @@ import {
   effect,
   inject,
   signal,
-} from "@angular/core";
-import { ActivatedRoute } from "@angular/router";
-import { Store, select } from "@ngxs/store";
-import { BreakpointObserver } from "@angular/cdk/layout";
-import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
-import { distinctUntilChanged, map } from "rxjs";
-import { AccordionModule } from "primeng/accordion";
-import { ButtonModule } from "primeng/button";
-import { MessageModule } from "primeng/message";
-import { AccountMasterSectionComponent } from "./account-master-section.component";
-import { MemberMasterSectionComponent } from "./member-master-section.component";
-import { CategoryMasterSectionComponent } from "./category-master-section.component";
-import { MasterDataPageState } from "./state/master-data-page.state";
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { Store, select } from '@ngxs/store';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { distinctUntilChanged, map } from 'rxjs';
+import { AccordionModule } from 'primeng/accordion';
+import { ButtonModule } from 'primeng/button';
+import { MessageModule } from 'primeng/message';
+import { AccountMasterSectionComponent } from './account-master-section.component';
+import { MemberMasterSectionComponent } from './member-master-section.component';
+import { CategoryMasterSectionComponent } from './category-master-section.component';
+import { MasterDataPageState } from './state/master-data-page.state';
 import {
   LoadMasterData,
   ReloadMasterData,
-} from "./state/master-data-page.actions";
+} from './state/master-data-page.actions';
 
 @Component({
-  selector: "tbf-master-data-page",
+  selector: 'tbf-master-data-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     AccountMasterSectionComponent,
@@ -34,8 +34,8 @@ import {
     ButtonModule,
     MessageModule,
   ],
-  templateUrl: "./master-data-page.component.html",
-  styleUrls: ["./master-data-page.component.scss"],
+  templateUrl: './master-data-page.component.html',
+  styleUrls: ['./master-data-page.component.scss'],
 })
 export class MasterDataPageComponent {
   private readonly route = inject(ActivatedRoute);
@@ -48,18 +48,18 @@ export class MasterDataPageComponent {
   protected readonly vm = select(MasterDataPageState.vm);
   protected readonly isMobile = signal(false);
   protected readonly activeSection = signal<
-    "account" | "members" | "categories"
-  >("account");
+    'account' | 'members' | 'categories'
+  >('account');
   protected readonly currentAccountId = signal<string | null>(null);
 
   constructor() {
     // The leaf is reused during same-route account navigation; follow the owning ancestor's parameters.
     const accountRoute = this.route.pathFromRoot.find((route) =>
-      route.snapshot.paramMap.has("accountId"),
+      route.snapshot.paramMap.has('accountId'),
     );
     accountRoute?.paramMap
       .pipe(
-        map((params) => params.get("accountId")),
+        map((params) => params.get('accountId')),
         distinctUntilChanged(),
         takeUntilDestroyed(),
       )
@@ -70,7 +70,7 @@ export class MasterDataPageComponent {
 
     // Mobile breakpoint detection
     this.breakpointObserver
-      .observe("(max-width: 767px)")
+      .observe('(max-width: 767px)')
       .pipe(takeUntilDestroyed())
       .subscribe((state) => this.isMobile.set(state.matches));
 
@@ -94,17 +94,17 @@ export class MasterDataPageComponent {
   }
 
   protected scrollToSection(
-    section: "account" | "members" | "categories",
+    section: 'account' | 'members' | 'categories',
   ): void {
     this.activeSection.set(section);
     const idMap: Record<string, string> = {
-      account: "account-section",
-      members: "members-section",
-      categories: "categories-section",
+      account: 'account-section',
+      members: 'members-section',
+      categories: 'categories-section',
     };
     document
       .getElementById(idMap[section])
-      ?.scrollIntoView({ behavior: "smooth" });
+      ?.scrollIntoView({ behavior: 'smooth' });
   }
 
   private setupSectionObserver(): void {
@@ -114,17 +114,17 @@ export class MasterDataPageComponent {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             const id = entry.target.id;
-            if (id === "account-section") this.activeSection.set("account");
-            else if (id === "members-section")
-              this.activeSection.set("members");
-            else if (id === "categories-section")
-              this.activeSection.set("categories");
+            if (id === 'account-section') this.activeSection.set('account');
+            else if (id === 'members-section')
+              this.activeSection.set('members');
+            else if (id === 'categories-section')
+              this.activeSection.set('categories');
           }
         });
       },
-      { rootMargin: "-30% 0px -60% 0px", threshold: 0 },
+      { rootMargin: '-30% 0px -60% 0px', threshold: 0 },
     );
-    ["account-section", "members-section", "categories-section"].forEach(
+    ['account-section', 'members-section', 'categories-section'].forEach(
       (id) => {
         const el = document.getElementById(id);
         if (el) this.sectionObserver!.observe(el);

@@ -5,43 +5,43 @@ import {
   effect,
   inject,
   signal,
-} from "@angular/core";
-import { Store, select } from "@ngxs/store";
+} from '@angular/core';
+import { Store, select } from '@ngxs/store';
 import {
   form,
   FormField,
   required,
   minLength,
   maxLength,
-} from "@angular/forms/signals";
-import { FormsModule } from "@angular/forms";
-import { DrawerModule } from "primeng/drawer";
-import { ButtonModule } from "primeng/button";
-import { InputTextModule } from "primeng/inputtext";
-import { ToggleSwitchModule } from "primeng/toggleswitch";
-import { MessageModule } from "primeng/message";
-import { FluidModule } from "primeng/fluid";
-import { MasterDataPageState } from "./state/master-data-page.state";
+} from '@angular/forms/signals';
+import { FormsModule } from '@angular/forms';
+import { DrawerModule } from 'primeng/drawer';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { MessageModule } from 'primeng/message';
+import { FluidModule } from 'primeng/fluid';
+import { MasterDataPageState } from './state/master-data-page.state';
 import {
   CloseMasterDataSidebar,
   CreateCategory,
   UpdateCategory,
-} from "./state/master-data-page.actions";
+} from './state/master-data-page.actions';
 import {
   CreateCategoryPayload,
   UpdateCategoryPayload,
-} from "./account-master-data.models";
+} from './account-master-data.models';
 import {
   CustomSplitEditorComponent,
   SplitRow,
-} from "./custom-split-editor.component";
+} from './custom-split-editor.component';
 
 interface CategoryFormModel {
   name: string;
 }
 
 @Component({
-  selector: "tbf-category-editor-sidebar",
+  selector: 'tbf-category-editor-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     DrawerModule,
@@ -150,8 +150,8 @@ interface CategoryFormModel {
                 <i class="pi pi-tag text-xs"></i>
                 <span>{{
                   currentCategory()!.hasBudget
-                    ? "Budget vorhanden"
-                    : "Kein Budget"
+                    ? 'Budget vorhanden'
+                    : 'Kein Budget'
                 }}</span>
               </div>
             }
@@ -190,23 +190,23 @@ export class CategoryEditorSidebarComponent {
   protected readonly saveError = signal<string | null>(null);
 
   protected readonly isOpen = computed(
-    () => this.editor()?.kind === "category",
+    () => this.editor()?.kind === 'category',
   );
   protected readonly isCreate = computed(
     () =>
-      this.editor()?.kind === "category" && this.editor()!.mode === "create",
+      this.editor()?.kind === 'category' && this.editor()!.mode === 'create',
   );
   protected readonly currentCategory = computed(() => {
     const ed = this.editor();
-    if (ed?.kind !== "category" || !ed.categoryId) return null;
+    if (ed?.kind !== 'category' || !ed.categoryId) return null;
     return (
       this.categories().find(
         (c) =>
           c.categoryId ===
           (
             ed as {
-              kind: "category";
-              mode: "create" | "edit";
+              kind: 'category';
+              mode: 'create' | 'edit';
               categoryId?: string;
             }
           ).categoryId,
@@ -220,11 +220,11 @@ export class CategoryEditorSidebarComponent {
     this.splitRows().reduce((acc, r) => acc + r.split, 0),
   );
 
-  private readonly formModel = signal<CategoryFormModel>({ name: "" });
+  private readonly formModel = signal<CategoryFormModel>({ name: '' });
   protected readonly categoryForm = form(this.formModel, (p) => {
-    required(p.name, { message: "Name ist erforderlich" });
-    minLength(p.name, 2, { message: "Mind. 2 Zeichen" });
-    maxLength(p.name, 64, { message: "Max. 64 Zeichen" });
+    required(p.name, { message: 'Name ist erforderlich' });
+    minLength(p.name, 2, { message: 'Mind. 2 Zeichen' });
+    maxLength(p.name, 64, { message: 'Max. 64 Zeichen' });
   });
 
   protected readonly canSave = computed(() => {
@@ -238,7 +238,7 @@ export class CategoryEditorSidebarComponent {
       () => {
         const cat = this.currentCategory();
         if (cat) {
-          this.formModel.set({ name: cat.name ?? "" });
+          this.formModel.set({ name: cat.name ?? '' });
           this.hasCustomSplit.set(cat.hasCustomSplit);
           if (cat.hasCustomSplit) {
             const members = this.members();
@@ -247,7 +247,7 @@ export class CategoryEditorSidebarComponent {
                 memberId: s.memberId,
                 name:
                   members.find((m) => m.memberId === s.memberId)?.name ??
-                  "Unbenanntes Mitglied",
+                  'Unbenanntes Mitglied',
                 split: s.split,
               })),
             );
@@ -256,7 +256,7 @@ export class CategoryEditorSidebarComponent {
           }
           this.saveError.set(null);
         } else if (this.isCreate() && this.isOpen()) {
-          this.formModel.set({ name: "" });
+          this.formModel.set({ name: '' });
           this.hasCustomSplit.set(false);
           this.splitRows.set([]);
           this.saveError.set(null);
@@ -273,7 +273,7 @@ export class CategoryEditorSidebarComponent {
       this.splitRows.set(
         members.map((m) => ({
           memberId: m.memberId,
-          name: m.name ?? "Unbenanntes Mitglied",
+          name: m.name ?? 'Unbenanntes Mitglied',
           split:
             this.splitRows().find((r) => r.memberId === m.memberId)?.split ?? 0,
         })),
@@ -307,14 +307,14 @@ export class CategoryEditorSidebarComponent {
         error: (err: unknown) => {
           this.saving.set(false);
           const msg = (err as { error?: { message?: string } })?.error?.message;
-          this.saveError.set(msg ?? "Fehler beim Erstellen der Kategorie");
+          this.saveError.set(msg ?? 'Fehler beim Erstellen der Kategorie');
         },
         complete: () => this.saving.set(false),
       });
     } else {
       const ed = this.editor() as {
-        kind: "category";
-        mode: "create" | "edit";
+        kind: 'category';
+        mode: 'create' | 'edit';
         categoryId?: string;
       };
       const categoryId = ed.categoryId!;
@@ -323,7 +323,7 @@ export class CategoryEditorSidebarComponent {
         error: (err: unknown) => {
           this.saving.set(false);
           const msg = (err as { error?: { message?: string } })?.error?.message;
-          this.saveError.set(msg ?? "Fehler beim Speichern der Kategorie");
+          this.saveError.set(msg ?? 'Fehler beim Speichern der Kategorie');
         },
         complete: () => this.saving.set(false),
       });

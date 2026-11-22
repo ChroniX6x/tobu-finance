@@ -49,8 +49,11 @@ try {
     const selectedFiles = process.argv.slice(3);
     const filePattern = mode === 'browser' ? /^[a-z0-9-]+\.real\.spec\.ts$/ : /^[a-z0-9-]+\.test\.mjs$/;
     if (selectedFiles.some((file) => !filePattern.test(file))) throw new Error('Only explicit test filenames for the selected mode are supported');
-    const integrationConcurrency = process.env.TOBU_INTEGRATION_CONCURRENCY;
-    if (mode === 'integration' && integrationConcurrency !== undefined && (!/^[1-9]\d*$/.test(integrationConcurrency) || !Number.isSafeInteger(Number(integrationConcurrency)) || Number(integrationConcurrency) > 32))
+    // All integration files share TEST_MONGODB_URI; several deliberately reset their database.
+    // Run files serially by default to prevent cross-file data and DDL races. An explicit higher
+    // concurrency override is diagnostic-only and can reintroduce shared-database races.
+    const integrationConcurrency = process.env.TOBU_INTEGRATION_CONCURRENCY ?? '1';
+    if (mode === 'integration' && (!/^[1-9]\d*$/.test(integrationConcurrency) || !Number.isSafeInteger(Number(integrationConcurrency)) || Number(integrationConcurrency) > 32))
         throw new Error('TOBU_INTEGRATION_CONCURRENCY must be an integer from 1 to 32');
     database = await temporaryDatabase(abort.signal);
     abort.signal.throwIfAborted();
@@ -58,11 +61,7 @@ try {
     const env = { ...process.env, NODE_ENV: 'test', TEST_MONGODB_URI: database.uri, MONGODB_URI: database.uri, TOBU_MIGRATION_BACKUP_DIR: backupRoot, TOBU_MIGRATION_BACKUP_MODE: 'docker-local' };
     delete env.MONGOD_BIN; // Tests never inherit a native or developer fallback.
     if (mode === 'integration') {
-        await run(
-            process.execPath,
-            ['--test', ...(integrationConcurrency === undefined ? [] : [`--test-concurrency=${integrationConcurrency}`]), ...(selectedFiles.length ? selectedFiles.map((file) => `tests/integration/${file}`) : ['tests/integration/*.test.mjs'])],
-            { cwd: apiRoot, env }
-        );
+        await run(process.execPath, ['--test', `--test-concurrency=${integrationConcurrency}`, ...(selectedFiles.length ? selectedFiles.map((file) => `tests/integration/${file}`) : ['tests/integration/*.test.mjs'])], { cwd: apiRoot, env });
     } else {
         scratch = await mkdtemp(join(tmpdir(), 'tobu-e2e-'));
         env.PORT = String(await freePort());
@@ -71,6 +70,12 @@ try {
         } while (env.WEB_PORT === env.PORT);
         env.HOST = '127.0.0.1';
         env.CORS_ORIGIN = `http://localhost:${env.WEB_PORT}`;
+        // Real-browser suites run only against the fresh, isolated test DB above.
+        // Keep both account-entry switches explicit and test-runtime-only.
+        env.TOBU_TEST_ENABLE_V08 = '1';
+        env.TOBU_TEST_ENABLE_V09_UI = '1';
+        env.TOBU_TEST_ENABLE_V09_AUTOENSURE = '1';
+        env.TOBU_TEST_ENABLE_V10_LIST = '1';
         for (const kind of ['ACCESS', 'REFRESH']) {
             const keys = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
             env[`JWT_${kind}_PRIVATE_KEY_PEM`] = keys.privateKey;
