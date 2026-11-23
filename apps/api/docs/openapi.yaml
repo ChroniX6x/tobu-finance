@@ -6032,10 +6032,13 @@ components:
           enum:
             - create
             - skip
+        confirmPendingConflicts:
+          type: boolean
       required:
         - expectedVersion
         - commandId
         - config
+        - confirmPendingConflicts
       additionalProperties: false
       description: P03 contract-only. No recurrence domain handler is implemented or
         enabled. Cross-field/domain rules require the shared schema and later
@@ -7100,6 +7103,7 @@ components:
             - INVALID_REFERENCE
             - INVALID_STATE
             - CURRENT_CHOICE_REQUIRED
+            - PENDING_CONFLICTS
             - FINANCIAL_REFERENCE_BLOCKS_DELETE
             - REVISION_IN_USE
             - COMMIT_UNKNOWN

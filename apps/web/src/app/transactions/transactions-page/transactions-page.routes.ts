@@ -7,6 +7,7 @@ import { LoadTransactions } from '../state/transaction-page.actions';
 import { LoadAccounts } from '@/shared/state/account.state';
 import { LoadCategories } from '@/shared/state/categories.state';
 import { RecurrenceListState } from '@/accounts/recurrences/recurrence-list.state';
+import { recurrenceEditCanDeactivate } from '@/accounts/recurrences/recurrence-edit.guard';
 
 function pageRoute(path: string): Route {
   return {
@@ -39,6 +40,14 @@ function pageRoute(path: string): Route {
 }
 
 export default [
+  {
+    path: 'recurrences/:recurrenceId/edit',
+    canDeactivate: [recurrenceEditCanDeactivate],
+    loadComponent: () =>
+      import('@/accounts/recurrences/recurrence-edit.component').then(
+        (m) => m.RecurrenceEditComponent,
+      ),
+  },
   pageRoute('recurrences/:recurrenceId/history'),
   pageRoute('recurrences/:recurrenceId/revisions'),
   pageRoute('recurrences/:recurrenceId'),

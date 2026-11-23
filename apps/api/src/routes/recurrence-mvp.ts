@@ -5,6 +5,7 @@ import { requireAccountContext } from '../auth/account-context.js';
 import Account from '../models/Account.js';
 import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-writer.js';
 import { RecurrenceCreateError, createRecurrence } from '../services/recurrence-create.js';
+import { RecurrenceUpdateError, updateRecurrence } from '../services/recurrence-update.js';
 
 const router = Router({ mergeParams: true });
 
@@ -35,6 +36,42 @@ router.post('/', async (req, res, next) => {
                       : error.code === 'UNAUTHENTICATED'
                         ? 'Bitte erneut anmelden.'
                         : 'Die Vorlage konnte mit diesen Angaben nicht angelegt werden.';
+            res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
+            return;
+        }
+        if (error instanceof ActivityWriteError) {
+            const unavailable = ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message);
+            const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
+            const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
+            const status = unavailable ? 404 : unauthenticated ? 401 : 409;
+            res.status(status).json(RecurrenceErrorSchema.parse({ code, message: 'Autorisierung oder Datenstand hat sich geändert.' }));
+            return;
+        }
+        next(error);
+    }
+});
+
+router.patch('/:recurrenceId', async (req, res, next) => {
+    const context = await requireAccountContext(req, res, (req.params as Record<string, string>)['accountId']);
+    if (!context) return;
+    try {
+        res.status(200).json(await updateRecurrence(context, (req.params as Record<string, string>)['recurrenceId'] ?? '', req.body));
+    } catch (error) {
+        if (error instanceof ActivityCommitUnknown) {
+            res.status(503).json(RecurrenceErrorSchema.parse({ code: 'COMMIT_UNKNOWN', message: 'Das Ergebnis ist noch nicht bestätigt. Bitte erneut laden.' }));
+            return;
+        }
+        if (error instanceof RecurrenceUpdateError || error instanceof RecurrenceCreateError) {
+            const message =
+                error.code === 'CURRENT_CHOICE_REQUIRED'
+                    ? 'Der aktuelle Monat ist fällig. Bitte Erzeugen oder Aussetzen wählen.'
+                    : error.code === 'PENDING_CONFLICTS'
+                      ? 'Es gibt aktuelle oder zukünftige offene Buchungen. Bitte diese im Formular prüfen und ihren Erhalt bestätigen.'
+                      : error.code === 'VERSION_STALE'
+                        ? 'Die Vorlage wurde zwischenzeitlich geändert. Bitte den aktuellen Stand neu laden.'
+                        : error.code === 'NOT_FOUND'
+                          ? 'Konto oder Vorlage nicht gefunden.'
+                          : 'Die Vorlage konnte mit diesen Angaben nicht geändert werden.';
             res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
             return;
         }

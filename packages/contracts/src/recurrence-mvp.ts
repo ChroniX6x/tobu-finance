@@ -179,7 +179,7 @@ const mutation = { expectedVersion: Version, commandId: RecurrenceCommandIdSchem
 const currentChoice = z.enum(['create', 'skip']);
 const releaseChoice = z.enum(['generate', 'release']);
 export const RecurrenceCreateSchema = z.strictObject({ config: RecurrenceConfigSchema, currentChoice: currentChoice.optional(), commandId: RecurrenceCommandIdSchema });
-export const RecurrenceUpdateSchema = z.strictObject({ ...mutation, config: RecurrenceConfigPatchSchema, currentChoice: currentChoice.optional() });
+export const RecurrenceUpdateSchema = z.strictObject({ ...mutation, config: RecurrenceConfigPatchSchema, currentChoice: currentChoice.optional(), confirmPendingConflicts: z.boolean() });
 export const RecurrenceLifecycleSchema = z.strictObject({ ...mutation, currentChoice: currentChoice.optional() });
 export const RecurrenceDeactivateSchema = z.strictObject(mutation);
 export const RecurrenceSkipSchema = z.strictObject({ ...mutation, confirmPendingRemoval: z.boolean() });
@@ -226,6 +226,7 @@ export const RecurrenceErrorCodeSchema = z.enum([
     'INVALID_REFERENCE',
     'INVALID_STATE',
     'CURRENT_CHOICE_REQUIRED',
+    'PENDING_CONFLICTS',
     'FINANCIAL_REFERENCE_BLOCKS_DELETE',
     'REVISION_IN_USE',
     'COMMIT_UNKNOWN',
@@ -319,6 +320,7 @@ export const recurrenceMvpOperations = [
 ] as const satisfies readonly PlannedOperation[];
 export type RecurrenceConfig = z.output<typeof RecurrenceConfigSchema>;
 export type CreateRecurrenceMvpDto = z.input<typeof RecurrenceCreateSchema>;
+export type UpdateRecurrenceMvpDto = z.input<typeof RecurrenceUpdateSchema>;
 export type RecurrenceMvp = z.output<typeof RecurrenceRootSchema>;
 export type RecurrenceOccurrence = z.output<typeof RecurrenceOccurrenceSchema>;
 export const RecurrenceCallerRoleSchema = Role;

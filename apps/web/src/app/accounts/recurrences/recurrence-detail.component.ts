@@ -275,6 +275,17 @@ export class RecurrenceDetailComponent {
     });
   }
 
+  protected edit(): void {
+    void this.router.navigate([
+      '/accounts',
+      this.accountId(),
+      'transactions',
+      'recurrences',
+      this.recurrenceId(),
+      'edit',
+    ]);
+  }
+
   private navigateQuery(queryParams: Record<string, string | null>): void {
     void this.router.navigate([], {
       relativeTo: this.route,

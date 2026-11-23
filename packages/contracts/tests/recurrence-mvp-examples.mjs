@@ -54,7 +54,7 @@ export const mvpExamples = {
     RecurrenceRevisions: { items: [revision], previousCursor: null, nextCursor: null },
     RecurrenceCandidates: { items: [parent], nextCursor: null },
     RecurrenceCreate: { config, commandId, currentChoice: 'create' },
-    RecurrenceUpdate: { ...mutation, config: { expectedAmountMinor: 12500 } },
+    RecurrenceUpdate: { ...mutation, config: { expectedAmountMinor: 12500 }, confirmPendingConflicts: true },
     RecurrenceLifecycle: mutation,
     RecurrenceDeactivate: mutation,
     RecurrenceSkip: { ...mutation, confirmPendingRemoval: true },
