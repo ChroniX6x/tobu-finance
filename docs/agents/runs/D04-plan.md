@@ -1,6 +1,6 @@
 # D04 – Plan für den reinen Rhythmusrechner
 
-**Abgeschlossen18.11.2026: A-D04=PASS, Q-D04=PASS.** [Run und Quellbindung](D04.md), [unabhängiger Schlussreview](D04-evidence/review-final.md). Acht neue Unitgruppen und erster17-Gruppen-Vollgate bestanden, keine offenen bestätigten D04-Punkte. Alle Änderungen uncommittiert; keine Commit-/Folgefreigabe. **STOP D04.**
+**Abgeschlossen18.11.2026: A-D04=PASS, Q-D04=PASS.** [Run und Quellbindung](D04.md), [unabhängiger Schlussreview](../../../../tobu-finance-support/agent-runs/D04/evidence/review-final.md). Acht neue Unitgruppen und erster17-Gruppen-Vollgate bestanden, keine offenen bestätigten D04-Punkte. Alle Änderungen uncommittiert; keine Commit-/Folgefreigabe. **STOP D04.**
 
 **Implementierungs-GO erhalten:** Nach dem reinen Planauftrag hat der Nutzer ausdrücklich „ok go d04“ erteilt. Nur D04 umsetzen und abnehmen, anschließend STOP; keine neue Commitfreigabe. Die zunächst als „P05“ angefragte Planung wurde gemäß Originalregister §61.7 unter der richtigen ID D04 abgelegt.
 

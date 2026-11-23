@@ -1,5 +1,0 @@
-
-> tobu-finance@0.0.0 check:workspace
-> node scripts/check-workspace.mjs
-
-Workspace checks passed: pinned dependencies, API provenance (f4b65f6547b5620a5dc92d4711649f5cd335c78b), 320 web assets, no nested locks/repositories or imported user export.

@@ -9,6 +9,8 @@ Du startest jetzt **Baustein $args**.
 
 ## Pflicht-Schritte vor der Implementierung
 
+0. Lies [AGENTS.md](../../AGENTS.md), die Copilot-Projektregeln und [das Run-Evidence-Verfahren](../../docs/agents/runs/evidence-archive.md). Run-Berichte gehören ins Repo; Logs, Screenshots und Rohbelege gehören in `../tobu-finance-support/agent-runs/<RUN>/evidence/`, nicht in den Git-Index.
+
 1. **Taskliste und Konzept lokalisieren:**
    - Wenn der User Pfade zu Taskliste und/oder Konzept-Dokument mitgegeben hat → diese lesen
    - Andernfalls den User fragen: *„Wo liegt die Taskliste / das Konzept-Dokument für diesen Baustein?"*
@@ -37,6 +39,7 @@ Du startest jetzt **Baustein $args**.
    - Übergib: Baustein-Scope, alle betroffenen Dateien, Pfad zu Konzept/Taskliste
    - Gefundene Fehler **vor dem Commit** beheben
 4. Commit-bereiten Zustand bestätigen und den User informieren
+5. Run-Bericht in `docs/agents/runs/<RUN>.md` mit HEAD/Dirty, tatsächlichen Checks und Ergebnis aktualisieren. Rohbelege extern archivieren und `MANIFEST.json` mit Run-Bindung und Datei-SHA-256 schreiben. Vor einem Commit mit `git status`/`git diff --cached --name-only` sicherstellen, dass keine Evidence-Dateien gestaged sind. Fehlendes Archiv offen melden, nicht als archiviert oder PASS darstellen.
 
 ## Wiederkehrende Referenzen (projektspezifisch)
 

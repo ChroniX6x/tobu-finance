@@ -1,5 +1,0 @@
-
-> tobu-finance@0.0.0 package:artifact
-> node scripts/package-artifact.mjs
-
-Release prepared in dist/release. Install with npm ci --omit=dev; start with npm start.

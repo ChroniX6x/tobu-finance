@@ -1,6 +1,0 @@
-
-> tobu-finance@0.0.0 lint
-> node scripts/check-source.mjs lint && node scripts/check-style.mjs lint
-
-Source safety rules passed
-apps/api/tests/integration/account-time-zone-races.test.mjs:19: @typescript-eslint/no-unused-expressions: Expected an assignment or function call and instead saw an expression.

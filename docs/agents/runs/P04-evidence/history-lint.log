@@ -1,6 +1,0 @@
-
-C:\Users\hoffm\Documents\DevProjects\tobu-finance\scripts\test-stack.mjs
-  7:10  error  'root' is defined but never used  @typescript-eslint/no-unused-vars
-
-✖ 1 problem (1 error, 0 warnings)
-
