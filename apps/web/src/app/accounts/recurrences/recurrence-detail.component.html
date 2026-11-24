@@ -14,9 +14,81 @@
         <button type="button" class="revision-link" (click)="edit()">
           Vorlage bearbeiten
         </button>
+        <button
+          type="button"
+          class="revision-link"
+          [disabled]="lifecycleBusy()"
+          (click)="changeLifecycle()"
+        >
+          {{
+            lifecycleBusy()
+              ? "Wird gespeichert …"
+              : value.recurrence.isActive
+                ? "Deaktivieren"
+                : "Aktivieren"
+          }}
+        </button>
       </div>
+      @if (lifecycleError()) {
+        <p role="alert">{{ lifecycleError() }}</p>
+      }
     }
   </header>
+
+  @if (pendingLoading()) {
+    <p role="status">Offene Buchungen werden geladen …</p>
+  }
+  @if (pendingPreview(); as pending) {
+    <section
+      class="detail-card lifecycle-confirmation"
+      role="alertdialog"
+      aria-labelledby="deactivate-title"
+    >
+      <h3 id="deactivate-title">Vorlage deaktivieren?</h3>
+      <p>
+        Es werden keine weiteren automatischen Buchungen erzeugt. Bestehende
+        vorgemerkte und gebuchte Buchungen bleiben unverändert.
+      </p>
+      @if (pending.length === 0) {
+        <p>Für diese Vorlage gibt es derzeit keine offenen Buchungen.</p>
+      } @else {
+        <p>
+          Diese offenen Buchungen bleiben bestehen. Öffne sie bei Bedarf direkt:
+        </p>
+        <ul>
+          @for (item of pending; track item.id) {
+            @if (item.parent; as transaction) {
+              <li>
+                <a
+                  [routerLink]="['/accounts', accountId(), 'transactions']"
+                  [queryParams]="{ transactionId: transaction.id }"
+                >
+                  {{ item.occurrenceKey }} · {{ transaction.title }}
+                </a>
+              </li>
+            }
+          }
+        </ul>
+      }
+      <div class="lifecycle-confirmation-actions">
+        <button
+          type="button"
+          class="back-button"
+          (click)="cancelDeactivation()"
+        >
+          Abbrechen
+        </button>
+        <button
+          type="button"
+          class="revision-link"
+          [disabled]="lifecycleBusy()"
+          (click)="confirmDeactivation()"
+        >
+          Vorlage deaktivieren
+        </button>
+      </div>
+    </section>
+  }
 
   <nav class="detail-tabs" aria-label="Vorlagendetails">
     <button

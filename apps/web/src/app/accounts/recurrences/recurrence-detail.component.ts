@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   RecurrenceDetailSchema,
   RecurrenceHistorySchema,
@@ -21,6 +21,7 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  EMPTY,
   map,
   type Observable,
   of,
@@ -28,6 +29,7 @@ import {
   tap,
 } from 'rxjs';
 import { RecurrenceDetailService } from './recurrence-detail.service';
+import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 
 type Section = 'detail' | 'history' | 'revisions';
 type Category = AccountMasterDataResponse['categories'][number];
@@ -45,7 +47,7 @@ type Screen =
 @Component({
   selector: 'tbf-recurrence-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule],
+  imports: [CurrencyPipe, FormsModule, RouterLink],
   templateUrl: './recurrence-detail.component.html',
   styleUrl: './recurrence-detail.component.scss',
 })
@@ -60,9 +62,17 @@ export class RecurrenceDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly service = inject(RecurrenceDetailService);
+  private readonly lifecycle = inject(RecurrenceLifecycleService);
   private readonly destroyRef = inject(DestroyRef);
+  private lifecyclePreviewAccountId: string | null = null;
+  private lifecyclePreviewRecurrenceId: string | null = null;
+  private lifecyclePreviewRequest = 0;
 
   protected readonly loading = signal(true);
+  protected readonly lifecycleBusy = signal(false);
+  protected readonly lifecycleError = signal('');
+  protected readonly pendingPreview = signal<History['items'] | null>(null);
+  protected readonly pendingLoading = signal(false);
   protected readonly screen = signal<Screen | null>(null);
   protected readonly historyStatus = signal('');
   protected readonly historySource = signal('');
@@ -108,6 +118,17 @@ export class RecurrenceDetailComponent {
           (left, right) => JSON.stringify(left) === JSON.stringify(right),
         ),
         tap((value) => {
+          if (
+            value.accountId !== this.lifecyclePreviewAccountId ||
+            value.recurrenceId !== this.lifecyclePreviewRecurrenceId
+          ) {
+            this.lifecyclePreviewAccountId = value.accountId;
+            this.lifecyclePreviewRecurrenceId = value.recurrenceId;
+            this.lifecyclePreviewRequest += 1;
+            this.pendingPreview.set(null);
+            this.pendingLoading.set(false);
+            this.lifecycleError.set('');
+          }
           this.loading.set(true);
           this.historyStatus.set(value.historyStatus ?? '');
           this.historySource.set(value.historySource ?? '');
@@ -144,7 +165,15 @@ export class RecurrenceDetailComponent {
         tap(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((value) => this.screen.set(value));
+      .subscribe((value) => {
+        this.screen.set(value);
+        if (
+          value.kind === 'detail' &&
+          this.route.snapshot.queryParamMap.get('lifecycle') === 'deactivate'
+        ) {
+          this.openDeactivationPreview();
+        }
+      });
   }
 
   protected categoryName(categoryId: string): string {
@@ -201,6 +230,149 @@ export class RecurrenceDetailComponent {
     return parent?.status === 'booked' && parent.bookDate
       ? parent.bookDate.slice(0, 10)
       : null;
+  }
+
+  protected changeLifecycle(): void {
+    const detail = this.detail();
+    if (!detail || this.lifecycleBusy()) return;
+    const activate = !detail.recurrence.isActive;
+    if (!activate) {
+      this.openDeactivationPreview();
+      return;
+    }
+    if (
+      !window.confirm(
+        'Diese Vorlage wird wieder aktiviert. Vergangene Monate werden nicht nachgeholt. Möchtest du fortfahren?',
+      )
+    )
+      return;
+    this.submitLifecycle(true);
+  }
+
+  protected cancelDeactivation(): void {
+    this.pendingPreview.set(null);
+    this.clearLifecycleIntent();
+  }
+
+  protected confirmDeactivation(): void {
+    this.pendingPreview.set(null);
+    this.clearLifecycleIntent();
+    this.submitLifecycle(false);
+  }
+
+  private clearLifecycleIntent(): void {
+    if (this.route.snapshot.queryParamMap.has('lifecycle'))
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { lifecycle: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+  }
+
+  private openDeactivationPreview(): void {
+    const detail = this.detail();
+    if (!detail || this.pendingLoading() || this.pendingPreview()) return;
+    const accountId = this.accountId();
+    const recurrenceId = detail.recurrence.id;
+    const requestId = ++this.lifecyclePreviewRequest;
+    const isCurrentRequest = () =>
+      this.lifecyclePreviewRequest === requestId &&
+      this.accountId() === accountId &&
+      this.recurrenceId() === recurrenceId;
+    this.pendingLoading.set(true);
+    this.lifecycleError.set('');
+    this.service
+      .loadPending(accountId, recurrenceId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (items) => {
+          if (!isCurrentRequest()) return;
+          this.pendingPreview.set(items);
+          this.pendingLoading.set(false);
+        },
+        error: () => {
+          if (!isCurrentRequest()) return;
+          this.lifecycleError.set(
+            'Offene Buchungen konnten nicht sicher geladen werden. Die Vorlage wurde nicht deaktiviert.',
+          );
+          this.pendingLoading.set(false);
+        },
+        complete: () => {
+          if (isCurrentRequest()) this.pendingLoading.set(false);
+        },
+      });
+  }
+
+  private submitLifecycle(
+    activate: boolean,
+    currentChoice?: 'create' | 'skip',
+  ): void {
+    const detail = this.detail();
+    if (!detail || this.lifecycleBusy()) return;
+    const accountId = this.accountId();
+    const recurrenceId = detail.recurrence.id;
+    const isCurrentResource = () =>
+      this.accountId() === accountId && this.recurrenceId() === recurrenceId;
+    this.lifecycleBusy.set(true);
+    this.lifecycleError.set('');
+    const run = (choice?: 'create' | 'skip') =>
+      this.lifecycle.change(accountId, recurrenceId, activate, {
+        expectedVersion: detail.recurrence.mutationVersion,
+        commandId: crypto.randomUUID(),
+        ...(choice ? { currentChoice: choice } : {}),
+      });
+    run(currentChoice)
+      .pipe(
+        catchError((error: unknown) => {
+          const body = error as { error?: { code?: string } };
+          if (activate && body.error?.code === 'CURRENT_CHOICE_REQUIRED') {
+            const answer = window.prompt(
+              'Der aktuelle Monat ist fällig. Gib „erzeugen“ oder „auslassen“ ein. Abbrechen beendet die Aktivierung.',
+            );
+            if (answer === null) return EMPTY;
+            const choice =
+              answer.trim().toLowerCase() === 'erzeugen'
+                ? 'create'
+                : answer.trim().toLowerCase() === 'auslassen'
+                  ? 'skip'
+                  : null;
+            if (!choice) throw new Error('Ungültige Auswahl');
+            return run(choice);
+          }
+          throw error;
+        }),
+        switchMap(() => this.service.loadDetail(accountId, recurrenceId)),
+      )
+      .subscribe({
+        next: (value) => {
+          if (isCurrentResource())
+            this.screen.set({ kind: 'detail', data: value });
+          this.lifecycleBusy.set(false);
+        },
+        error: (error: unknown) => {
+          const body = error as { error?: { code?: string } };
+          this.lifecycleBusy.set(false);
+          if (!isCurrentResource()) return;
+          const stale = body.error?.code === 'VERSION_STALE';
+          this.lifecycleError.set(
+            stale
+              ? 'Die Vorlage wurde geändert. Der aktuelle Status wurde neu geladen.'
+              : 'Der Status konnte nicht geändert werden.',
+          );
+          if (stale) {
+            this.service.loadDetail(accountId, recurrenceId).subscribe({
+              next: (value) => {
+                if (isCurrentResource())
+                  this.screen.set({ kind: 'detail', data: value });
+              },
+            });
+          }
+        },
+        complete: () => {
+          this.lifecycleBusy.set(false);
+        },
+      });
   }
 
   protected allIntervalMonths(intervalMonths: number): string {

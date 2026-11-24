@@ -10,6 +10,7 @@ import {
 } from './recurrence-list.state';
 import { RecurrenceListService } from './recurrence-list.service';
 import { MasterDataApiService } from '../account-management/master-data/services/master-data-api.service';
+import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 import type { AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
 
 describe('V10 recurrence list filters and selectors', () => {
@@ -87,6 +88,10 @@ describe('V10 recurrence list filters and selectors', () => {
         { provide: Router, useValue: router },
         { provide: RecurrenceListService, useValue: listService },
         { provide: MasterDataApiService, useValue: masterData },
+        {
+          provide: RecurrenceLifecycleService,
+          useValue: { change: () => of(null) },
+        },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(RecurrenceListComponent);

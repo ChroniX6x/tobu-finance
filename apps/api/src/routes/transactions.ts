@@ -68,7 +68,7 @@ async function sumChildren(parentId: Types.ObjectId, session: ClientSession, exc
 // ─── GET /api/transactions ────────────────────────────────────────────────────
 
 r.get('/', validateQuery(QueryTx), async (req, res) => {
-    const { accountId, month, monthFrom, monthTo, status, q: search, parentTransactionId: ptxId, categoryIds, page, pageSize, sort } = (req as any).q;
+    const { accountId, transactionId, month, monthFrom, monthTo, status, q: search, parentTransactionId: ptxId, categoryIds, page, pageSize, sort } = (req as any).q;
     if (!(await requireAccountAccess(req, res, accountId))) return;
 
     // Determine mode: parent-list mode (default) vs. child-list mode (explicit ObjectId)
@@ -78,6 +78,7 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
         accountId: new Types.ObjectId(accountId),
         parentTransactionId: isParentMode ? null : new Types.ObjectId(ptxId)
     };
+    if (transactionId) filter._id = new Types.ObjectId(transactionId);
 
     if (status) filter.status = status;
 

@@ -1,0 +1,347 @@
+import { randomUUID } from 'node:crypto';
+import { MongoClient, ObjectId } from 'mongodb';
+import { expect, test } from './helpers/test-fixture';
+import {
+  createRealAccount,
+  getJson,
+  postJson,
+  registerRealUser,
+} from './helpers/real-api';
+import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
+
+test.use({ storageState: { cookies: [], origins: [] } });
+
+test('V13 real browser: pending links are reviewed before deactivation and remain unchanged', async ({
+  page,
+}) => {
+  const user = await registerRealUser(page, 'V13 lifecycle owner');
+  const { account } = await createRealAccount(
+    page,
+    user,
+    'V13 lifecycle account',
+  );
+  const category = await postJson<{ _id: string }>(
+    page,
+    user,
+    '/api/categories',
+    { accountId: account._id, name: 'V13 lifecycle category' },
+  );
+  const master = AccountMasterDataResponseSchema.parse(
+    await getJson(page, user, `/api/accounts/${account._id}/master-data`),
+  );
+  const currentMonth = master.account.calendar.currentMonth;
+  const created = await postJson<{
+    recurrence: { id: string; mutationVersion: number };
+    occurrence: { parent: { id: string } };
+  }>(page, user, `/api/accounts/${account._id}/recurrences`, {
+    config: {
+      title: 'Lifecycle pending bill',
+      type: 'expense',
+      expectedAmountMinor: 24500,
+      categoryId: category._id,
+      source: 'shared',
+      paidByMemberId: null,
+      startMonth: currentMonth,
+      intervalMonths: 1,
+      dayOfMonth: 12,
+      notes: null,
+    },
+    currentChoice: 'create',
+    commandId: randomUUID(),
+  });
+  const recurrenceId = new ObjectId(created.recurrence.id);
+  const transactionId = new ObjectId(created.occurrence.parent.id);
+  const accountId = new ObjectId(account._id);
+  const uri = new URL(process.env['TEST_MONGODB_URI']!);
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(uri.hostname);
+  expect(uri.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
+  const client = await new MongoClient(uri.toString()).connect();
+  try {
+    const transactionBefore = await client
+      .db()
+      .collection('transactions')
+      .findOne({ _id: transactionId, accountId });
+    const slotBefore = await client
+      .db()
+      .collection('recurrence_occurrences')
+      .findOne({ accountId, recurrenceId, occurrenceKey: currentMonth });
+    const revisionCount = await client
+      .db()
+      .collection('recurrence_revisions')
+      .countDocuments({ recurrenceId });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(
+      `/accounts/${account._id}/transactions?view=templates&preset=all`,
+    );
+    await expect(
+      page.getByRole('heading', { name: 'Lifecycle pending bill' }),
+    ).toBeVisible();
+    await page.locator('.item-menu summary').click();
+    await page.getByRole('button', { name: 'Deaktivieren' }).click();
+    await expect(
+      page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
+    ).toBeVisible();
+    const pendingLink = page.getByRole('link', {
+      name: `${currentMonth} · Lifecycle pending bill`,
+    });
+    await expect(pendingLink).toBeVisible();
+    expect(
+      new URL(
+        (await pendingLink.getAttribute('href'))!,
+        'http://localhost',
+      ).searchParams.get('transactionId'),
+    ).toBe(transactionId.toHexString());
+
+    await pendingLink.click();
+    await expect(page).toHaveURL(
+      new RegExp(`transactionId=${transactionId.toHexString()}`),
+    );
+    await expect(page.locator('#title')).toHaveValue('Lifecycle pending bill');
+    await page.goBack();
+    await expect(
+      page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    expect(
+      (
+        await client
+          .db()
+          .collection('recurrence_roots')
+          .findOne({ _id: recurrenceId })
+      )?.isActive,
+    ).toBe(true);
+
+    await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await page.locator('.item-menu summary').click();
+    await page.getByRole('button', { name: 'Deaktivieren' }).click();
+    await expect(
+      page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Vorlage deaktivieren' }).click();
+    await expect(
+      page
+        .getByRole('complementary', { name: 'Vorlagendetails' })
+        .getByText('Inaktiv', { exact: true }),
+    ).toBeVisible();
+    const root = await client
+      .db()
+      .collection('recurrence_roots')
+      .findOne({ _id: recurrenceId });
+    expect(root?.isActive).toBe(false);
+    expect(root?.mutationVersion).toBe(2);
+    expect(
+      await client
+        .db()
+        .collection('recurrence_revisions')
+        .countDocuments({ recurrenceId }),
+    ).toBe(revisionCount);
+    expect(
+      await client
+        .db()
+        .collection('transactions')
+        .findOne({ _id: transactionId, accountId }),
+    ).toEqual(transactionBefore);
+    expect(
+      await client
+        .db()
+        .collection('recurrence_occurrences')
+        .findOne({ accountId, recurrenceId, occurrenceKey: currentMonth }),
+    ).toEqual(slotBefore);
+    expect(
+      await client.db().collection('events').countDocuments({
+        accountId,
+        code: 'recurrence.deactivated',
+        'params.recurrenceId': recurrenceId.toHexString(),
+      }),
+    ).toBe(1);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(390);
+
+    await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await page.getByRole('button', { name: 'Inaktiv', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: 'Lifecycle pending bill' }),
+    ).toBeVisible();
+    await client
+      .db()
+      .collection('recurrence_roots')
+      .updateOne({ _id: recurrenceId }, { $inc: { mutationVersion: 1 } });
+    await page.locator('.item-menu summary').click();
+    // A short controlled delay makes the in-flight disabled state observable without changing the server response.
+    await page.route(/\/activate$/, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await route.continue();
+    });
+    page.once('dialog', (dialog) => dialog.accept());
+    const lifecycleButton = page.locator('.item-menu > button').nth(1);
+    await expect(lifecycleButton).toHaveText('Aktivieren');
+    await lifecycleButton.click();
+    // The action closes its details menu and changes its label while pending;
+    // keep a stable DOM locator so the disabled-state assertion survives both.
+    await expect(lifecycleButton).toBeDisabled();
+    await page.unroute(/\/activate$/);
+    await expect(page.getByRole('alert')).toContainText(
+      'zwischenzeitlich geändert',
+    );
+    const conflictedRoot = await client
+      .db()
+      .collection('recurrence_roots')
+      .findOne({ _id: recurrenceId });
+    expect(conflictedRoot?.isActive).toBe(false);
+    expect(conflictedRoot?.mutationVersion).toBe(3);
+    expect(
+      await client.db().collection('events').countDocuments({
+        accountId,
+        code: 'recurrence.activated',
+        'params.recurrenceId': recurrenceId.toHexString(),
+      }),
+    ).toBe(0);
+  } finally {
+    await client.close();
+  }
+});
+
+test('V13 real browser: a delayed pending preview cannot cross an account switch', async ({
+  page,
+}) => {
+  const user = await registerRealUser(page, 'V13 preview isolation owner');
+  const accountA = await createRealAccount(
+    page,
+    user,
+    'V13 preview isolation account A',
+  );
+  const accountB = await createRealAccount(
+    page,
+    user,
+    'V13 preview isolation account B',
+  );
+  const categoryA = await postJson<{ _id: string }>(
+    page,
+    user,
+    '/api/categories',
+    { accountId: accountA.account._id, name: 'V13 category A' },
+  );
+  const categoryB = await postJson<{ _id: string }>(
+    page,
+    user,
+    '/api/categories',
+    { accountId: accountB.account._id, name: 'V13 category B' },
+  );
+  const masterA = AccountMasterDataResponseSchema.parse(
+    await getJson(
+      page,
+      user,
+      `/api/accounts/${accountA.account._id}/master-data`,
+    ),
+  );
+  const currentMonth = masterA.account.calendar.currentMonth;
+  const [year, month] = currentMonth.split('-').map(Number);
+  const nextMonth =
+    month === 12
+      ? `${year + 1}-01`
+      : `${year}-${String(month + 1).padStart(2, '0')}`;
+  const pending = await postJson<{
+    recurrence: { id: string };
+  }>(page, user, `/api/accounts/${accountA.account._id}/recurrences`, {
+    config: {
+      title: 'Account A private pending title',
+      type: 'expense',
+      expectedAmountMinor: 1100,
+      categoryId: categoryA._id,
+      source: 'shared',
+      paidByMemberId: null,
+      startMonth: currentMonth,
+      intervalMonths: 1,
+      dayOfMonth: null,
+      notes: null,
+    },
+    currentChoice: 'create',
+    commandId: randomUUID(),
+  });
+  const empty = await postJson<{ recurrence: { id: string } }>(
+    page,
+    user,
+    `/api/accounts/${accountB.account._id}/recurrences`,
+    {
+      config: {
+        title: 'Account B future template',
+        type: 'expense',
+        expectedAmountMinor: 2200,
+        categoryId: categoryB._id,
+        source: 'shared',
+        paidByMemberId: null,
+        startMonth: nextMonth,
+        intervalMonths: 1,
+        dayOfMonth: null,
+        notes: null,
+      },
+      commandId: randomUUID(),
+    },
+  );
+
+  let releasePending!: () => void;
+  let signalPendingStarted!: () => void;
+  const pendingStarted = new Promise<void>((resolve) => {
+    signalPendingStarted = resolve;
+  });
+  const releaseGate = new Promise<void>((resolve) => {
+    releasePending = resolve;
+  });
+  const previewPath = `/api/accounts/${accountA.account._id}/recurrences/${pending.recurrence.id}/history`;
+  await page.route(
+    (url) =>
+      url.pathname === previewPath &&
+      url.searchParams.get('status') === 'pending',
+    async (route) => {
+      signalPendingStarted();
+      await releaseGate;
+      await route.continue();
+    },
+  );
+
+  try {
+    await page.goto(
+      `/accounts/${accountA.account._id}/transactions/recurrences/${pending.recurrence.id}?view=templates&lifecycle=deactivate`,
+    );
+    await pendingStarted;
+    const accountBUrl = `/accounts/${accountB.account._id}/transactions/recurrences/${empty.recurrence.id}?view=templates&lifecycle=deactivate`;
+    await page.evaluate((url) => {
+      window.history.pushState({}, '', url);
+      window.dispatchEvent(
+        new PopStateEvent('popstate', { state: window.history.state }),
+      );
+    }, accountBUrl);
+
+    const confirmation = page.getByRole('alertdialog', {
+      name: 'Vorlage deaktivieren?',
+    });
+    await expect(
+      page
+        .getByRole('complementary', { name: 'Vorlagendetails' })
+        .getByRole('heading', { name: 'Account B future template' }),
+    ).toBeVisible();
+    await expect(confirmation).toContainText(
+      'Für diese Vorlage gibt es derzeit keine offenen Buchungen.',
+    );
+
+    const pendingResponse = page.waitForResponse(
+      (response) =>
+        response.url().includes(previewPath) &&
+        response.url().includes('status=pending'),
+    );
+    releasePending();
+    await pendingResponse;
+    await expect(confirmation).toContainText(
+      'Für diese Vorlage gibt es derzeit keine offenen Buchungen.',
+    );
+    await expect(confirmation).not.toContainText(
+      'Account A private pending title',
+    );
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(confirmation).not.toBeVisible();
+  } finally {
+    releasePending();
+    await page.unroute((url) => url.pathname === previewPath);
+  }
+});

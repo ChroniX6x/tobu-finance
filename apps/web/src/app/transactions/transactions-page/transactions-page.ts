@@ -58,6 +58,7 @@ export class TransactionsPage {
   protected selectedId = select(TransactionPageState.selectedId);
   protected dockOpen = select(TransactionCaptureState.dockOpen);
   protected draftCount = select(TransactionCaptureState.draftCount);
+  private selectedTransactionQuery: string | null = null;
 
   constructor() {
     const accountRoute = this.route.pathFromRoot.find((route) =>
@@ -85,6 +86,27 @@ export class TransactionsPage {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
+        const transactionId = params.get('transactionId');
+        if (transactionId && transactionId !== this.selectedTransactionQuery) {
+          this.selectedTransactionQuery = transactionId;
+          const accountId = this.accountId();
+          if (accountId) {
+            this.store
+              .dispatch(
+                new LoadTransactions({
+                  accountId,
+                  transactionId,
+                  parentTransactionId: 'null',
+                  page: 1,
+                }),
+              )
+              .subscribe(() =>
+                this.store.dispatch(new SelectTransaction(transactionId)),
+              );
+          }
+        } else if (!transactionId) {
+          this.selectedTransactionQuery = null;
+        }
         const inDetailRoute = this.selectedRecurrenceId() !== null;
         this.showTemplates.set(
           params.get('view') === 'templates' || inDetailRoute,

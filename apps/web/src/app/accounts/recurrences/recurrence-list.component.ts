@@ -17,11 +17,15 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
+  EMPTY,
   map,
   of,
   switchMap,
 } from 'rxjs';
-import { RecurrenceListQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import {
+  RecurrenceListQuerySchema,
+  RecurrenceMutationResultSchema,
+} from '@tobu/contracts/recurrence-mvp';
 import { MasterDataApiService } from '../account-management/master-data/services/master-data-api.service';
 import type { AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
 import {
@@ -29,6 +33,7 @@ import {
   RecurrenceListState,
 } from './recurrence-list.state';
 import { RecurrenceDetailComponent } from './recurrence-detail.component';
+import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 
 registerLocaleData(localeDe);
 
@@ -85,6 +90,7 @@ export class RecurrenceListComponent {
   private readonly router = inject(Router);
   private readonly store = inject(Store);
   private readonly masterData = inject(MasterDataApiService);
+  private readonly lifecycle = inject(RecurrenceLifecycleService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly items = select(RecurrenceListState.items);
@@ -109,6 +115,8 @@ export class RecurrenceListComponent {
   protected readonly sort = signal<Sort>('nextDue');
   protected readonly direction = signal<'asc' | 'desc'>('asc');
   protected readonly filterError = signal(false);
+  protected readonly lifecycleError = signal('');
+  protected readonly lifecycleBusyId = signal<string | null>(null);
   protected readonly canGoBack = computed(() => !!this.query().cursor);
   protected readonly filterChips = computed(() => {
     const query = this.query();
@@ -336,6 +344,92 @@ export class RecurrenceListComponent {
       ['/accounts', this.accountId(), 'transactions', 'recurrences', id],
       { queryParamsHandling: 'preserve' },
     );
+  }
+
+  protected changeLifecycle(
+    item: {
+      recurrence: { id: string; isActive: boolean; mutationVersion: number };
+    },
+    event: MouseEvent,
+  ): void {
+    if (this.lifecycleBusyId()) return;
+    (event.currentTarget as HTMLButtonElement)
+      .closest('details')
+      ?.removeAttribute('open');
+    const activate = !item.recurrence.isActive;
+    if (!activate) {
+      void this.router.navigate(
+        [
+          '/accounts',
+          this.accountId(),
+          'transactions',
+          'recurrences',
+          item.recurrence.id,
+        ],
+        {
+          queryParams: { view: 'templates', lifecycle: 'deactivate' },
+          queryParamsHandling: 'merge',
+        },
+      );
+      return;
+    }
+    if (
+      !window.confirm(
+        'Vorlage aktivieren? Vergangene Monate werden nicht nachgeholt.',
+      )
+    )
+      return;
+    this.lifecycleError.set('');
+    this.lifecycleBusyId.set(item.recurrence.id);
+    const request = (currentChoice?: 'create' | 'skip') =>
+      this.lifecycle.change(this.accountId(), item.recurrence.id, activate, {
+        expectedVersion: item.recurrence.mutationVersion,
+        commandId: crypto.randomUUID(),
+        ...(currentChoice ? { currentChoice } : {}),
+      });
+    request()
+      .pipe(
+        catchError((error: unknown) => {
+          const body = error as { error?: { code?: string } };
+          if (activate && body.error?.code === 'CURRENT_CHOICE_REQUIRED') {
+            const answer = window.prompt(
+              'Der aktuelle Monat ist fällig. Gib „erzeugen“ oder „auslassen“ ein. Abbrechen beendet die Aktivierung.',
+            );
+            if (answer === null) return EMPTY;
+            const choice =
+              answer.trim().toLowerCase() === 'erzeugen'
+                ? 'create'
+                : answer.trim().toLowerCase() === 'auslassen'
+                  ? 'skip'
+                  : null;
+            if (!choice) throw new Error('Ungültige Auswahl');
+            return request(choice);
+          }
+          throw error;
+        }),
+      )
+      .subscribe({
+        next: (value) => {
+          RecurrenceMutationResultSchema.parse(value);
+          this.lifecycleError.set('');
+          this.lifecycleBusyId.set(null);
+          this.retry();
+        },
+        error: (error: unknown) => {
+          const body = error as { error?: { code?: string } };
+          this.lifecycleBusyId.set(null);
+          this.lifecycleError.set(
+            body.error?.code === 'VERSION_STALE'
+              ? 'Die Vorlage wurde zwischenzeitlich geändert. Die Liste wurde aktualisiert; bitte prüfe den aktuellen Status.'
+              : 'Die Vorlage konnte nicht aktiviert werden. Bitte prüfe den Status und versuche es erneut.',
+          );
+          this.retry();
+        },
+        complete: () => {
+          if (this.lifecycleBusyId() === item.recurrence.id)
+            this.lifecycleBusyId.set(null);
+        },
+      });
   }
 
   protected categoryName(item: {

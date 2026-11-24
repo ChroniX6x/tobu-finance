@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { map } from 'rxjs';
+import { EMPTY, expand, map, reduce } from 'rxjs';
 import {
   RecurrenceDetailSchema,
   RecurrenceHistoryQuerySchema,
@@ -46,6 +46,22 @@ export class RecurrenceDetailService {
         { params },
       )
       .pipe(map((body) => RecurrenceHistorySchema.parse(body)));
+  }
+
+  loadPending(accountId: string, recurrenceId: string) {
+    const page = (cursor?: string) =>
+      this.loadHistory(accountId, recurrenceId, {
+        status: 'pending',
+        limit: 100,
+        cursor,
+      });
+    return page().pipe(
+      expand((value) => (value.nextCursor ? page(value.nextCursor) : EMPTY)),
+      reduce(
+        (items, value) => items.concat(value.items),
+        [] as ReturnType<typeof RecurrenceHistorySchema.parse>['items'],
+      ),
+    );
   }
 
   loadRevisions(accountId: string, recurrenceId: string, rawQuery: unknown) {

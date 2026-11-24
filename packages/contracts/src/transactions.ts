@@ -66,6 +66,7 @@ export const PatchTx = z
 // ─── Query ────────────────────────────────────────────────────────────────────
 const QueryTxBase = z.object({
     accountId: ObjId,
+    transactionId: ObjId.optional(),
     month: Month.optional(),
     monthFrom: Month.optional(),
     monthTo: Month.optional(),

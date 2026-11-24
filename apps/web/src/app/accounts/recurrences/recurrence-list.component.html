@@ -13,6 +13,10 @@
     </button>
   </header>
 
+  @if (lifecycleError()) {
+    <p class="inline-error" role="alert">{{ lifecycleError() }}</p>
+  }
+
   <section class="master-panel" aria-label="Vorlagenliste">
     <nav class="preset-list" aria-label="Vorlagen schnell filtern">
       <button
@@ -229,6 +233,19 @@
                 (click)="showDetails(item.recurrence.id, $event)"
               >
                 Details anzeigen
+              </button>
+              <button
+                type="button"
+                [disabled]="lifecycleBusyId() !== null"
+                (click)="changeLifecycle(item, $event)"
+              >
+                {{
+                  lifecycleBusyId() === item.recurrence.id
+                    ? "Wird gespeichert …"
+                    : item.recurrence.isActive
+                      ? "Deaktivieren"
+                      : "Aktivieren"
+                }}
               </button>
             </details>
             <div class="item-main">

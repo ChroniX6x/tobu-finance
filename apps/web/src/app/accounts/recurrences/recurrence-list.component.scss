@@ -200,16 +200,23 @@ button:disabled {
   text-align: center;
 }
 
-.item-menu > button {
-  min-height: 2.5rem;
-  padding: 0.5rem;
-  cursor: pointer;
+.item-menu[open] {
+  display: grid;
+  min-width: 12rem;
+  padding: 0.25rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  background: var(--surface-card);
+  box-shadow: 0 0.5rem 1.25rem rgb(0 0 0 / 16%);
 }
 
 .item-menu > button {
-  position: absolute;
-  right: 0;
-  margin: 0.4rem 0 0;
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem;
+  cursor: pointer;
+  text-align: left;
 }
 
 .item-title {
