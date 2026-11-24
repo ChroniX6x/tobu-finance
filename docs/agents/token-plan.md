@@ -100,12 +100,13 @@ Empfohlene Arbeitsbudgets, keine harten Abbruchlimits: GO-Prompt etwa 100–250 
 
 ## Dateien verwenden
 
-- `AGENTS.md`: bestehende Codex-Projektregeln plus kurzer Verweis auf den sparsamen Arbeitsablauf. Keine neue automatisch geladene Langfassung.
-- `.github/copilot-instructions.md`: bestehende Konventionen plus derselbe Einstieg. Kein zweiter Fachvertrag.
+- `AGENTS.md`: bestehende Codex-Projektregeln plus kurzer Verweis auf den sparsamen Arbeitsablauf und verbindliche Run-Evidence-Ablage. Keine neue automatisch geladene Langfassung.
+- `.github/copilot-instructions.md`: bestehende Konventionen plus derselbe Einstieg und Evidence-Ablauf für Implementierer/Reviewer. Kein zweiter Fachvertrag.
+- `docs/agents/runs/evidence-archive.md`: verbindliche Run-Dateiverwaltung für Codex und Copilot: Rohbelege extern archivieren, Manifest/Hashes sichern, keine Evidence stagen.
 - `prompts.md`: kopierbare Aufträge und Berichtsvorlage; nur bei Bedarf laden.
 - `leitfaden-events.md`: Nutzeranleitung und einzelne E00–E09-Prompts; nicht bei jedem GO vollständig erneut laden. `leitfaden-ab-h03.md` verweist für bestehende Links darauf.
 - `source-index.md`: automatisch erzeugte lokale Hash-/Überschriften-Navigation, keine fachliche Abnahme.
 
-Die ältere `.github/prompts/start-baustein.prompt.md` bleibt unverändert. Für diese drei Features die hier bereitgestellten GO-Prompts verwenden: Das ältere Template verlangt zusätzliche Scope-Bestätigung und enthält direkte App-Kommandos; diese nicht blind aus dem Workspace-Root übernehmen.
+`.github/prompts/start-baustein.prompt.md` enthält jetzt ebenfalls den Evidence-Ablauf. Für diese drei Features weiterhin die hier bereitgestellten GO-Prompts verwenden: Das ältere Template verlangt zusätzliche Scope-Bestätigung und enthält direkte App-Kommandos; diese nicht blind aus dem Workspace-Root übernehmen.
 
 Offizielle Grundlagen für die Dateiplatzierung: [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [GitHub Copilot Repository Instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions). Die Einsparstrategie ist eine projektspezifische Empfehlung, keine zugesagte Produkteigenschaft. Anweisungsunterstützung hängt vom verwendeten Copilot-Client ab; beim Einstieg prüfen.
