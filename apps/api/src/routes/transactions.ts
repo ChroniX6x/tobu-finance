@@ -11,6 +11,8 @@ import type { ActivityIntent } from '../services/activity-writer.js';
 import { childDatesAgree, resolveCreateDates, resolvePatchDates, type MonthRuleError } from '../lib/transaction-dates.js';
 import { foreignReference, isObjectId, requireAccountAccess } from '../auth/account-access.js';
 import Recurrence from '../models/Recurrence.js';
+import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
+import RecurrenceRevision from '../models/RecurrenceRevision.js';
 
 const r = Router();
 
@@ -146,6 +148,9 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
     let items: unknown[];
 
     if (isParentMode && parents.length > 0) {
+        const revisionIds = parents.flatMap((parent) => (parent.provenance?.generatedFrom ? [parent.provenance.generatedFrom.sourceRevisionId] : []));
+        const revisions = revisionIds.length ? await RecurrenceRevision.find({ _id: { $in: revisionIds }, accountId }).lean() : [];
+        const revisionsById = new Map(revisions.map((revision) => [String(revision._id), revision]));
         // Batch-fetch all children for the returned page of parents in one query
         const parentIds = parents.map((p) => p._id);
         const allChildren = await Transaction.find({ accountId: new Types.ObjectId(accountId), parentTransactionId: { $in: parentIds } })
@@ -160,10 +165,17 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             childMap.get(pid)!.push(child);
         }
 
-        items = parents.map((p) => ({
-            ...p,
-            children: childMap.get((p._id as Types.ObjectId).toString()) ?? []
-        }));
+        items = parents.map((parent) => {
+            const origin = parent.provenance?.generatedFrom;
+            const revision = origin && revisionsById.get(String(origin.sourceRevisionId));
+            return {
+                ...parent,
+                ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
+                    ? { generatedBooking: { title: revision.config.title, occurrenceKey: origin.occurrenceKey, requiresPositiveAmount: revision.config.expectedAmountMinor === 0 } }
+                    : {}),
+                children: childMap.get(String(parent._id)) ?? []
+            };
+        });
     } else {
         // Child-list mode or empty page: no embedding needed
         items = parents;
@@ -224,7 +236,7 @@ r.post('/', validateBody(CreateTx), async (req, res) => {
                 amountMinor: b.amountMinor,
                 month: isChild ? parentDoc!.month : dates.value.month,
                 bookDate: isChild ? parentDoc!.bookDate : dates.value.bookDate,
-                status: b.status ?? 'pending',
+                status: parentDoc?.provenance?.origin === 'generated' ? parentDoc.status : (b.status ?? 'pending'),
                 isFromSharedAccount: isChild ? parentDoc!.isFromSharedAccount : b.isFromSharedAccount,
                 paidByMemberId: isChild ? parentDoc!.paidByMemberId : b.paidByMemberId ? new Types.ObjectId(b.paidByMemberId) : null,
                 parentTransactionId: isChild ? new Types.ObjectId(b.parentTransactionId) : null,
@@ -295,6 +307,36 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
         const nextIsShared = b.isFromSharedAccount ?? prev.isFromSharedAccount;
         const nextPaidBy = 'paidByMemberId' in b ? b.paidByMemberId : String(prev.paidByMemberId ?? '');
 
+        if (isChild && prev.status !== nextStatus) {
+            const generatedParent = await Transaction.exists({ _id: prev.parentTransactionId, accountId: prev.accountId, 'provenance.origin': 'generated' }).session(session);
+            if (generatedParent) throw new HttpError(422, { error: 'CHILD_FIELD_IMMUTABLE', field: 'status' });
+        }
+        if (prev.status === 'pending' && nextStatus === 'booked' && prev.provenance?.origin === 'generated') {
+            const origin = prev.provenance.generatedFrom;
+            const revision = origin && (await RecurrenceRevision.findOne({ _id: origin.sourceRevisionId, recurrenceId: origin.recurrenceId, accountId: prev.accountId }).session(session).lean());
+            const occurrence =
+                origin &&
+                (await RecurrenceOccurrence.exists({
+                    accountId: prev.accountId,
+                    recurrenceId: origin.recurrenceId,
+                    occurrenceKey: origin.occurrenceKey,
+                    sourceRevisionId: origin.sourceRevisionId,
+                    resolution: 'generated',
+                    parentTransactionId: prev._id
+                }).session(session));
+            const assignment = prev.provenance.currentAssignment;
+            if (
+                !origin ||
+                !revision ||
+                !occurrence ||
+                !assignment ||
+                String(assignment.recurrenceId) !== String(origin.recurrenceId) ||
+                String(assignment.sourceRevisionId) !== String(origin.sourceRevisionId) ||
+                assignment.occurrenceKey !== origin.occurrenceKey
+            )
+                throw new HttpError(422, { error: 'INVALID_GENERATED_BOOKING_SOURCE' });
+            if (revision.config.expectedAmountMinor === 0 && (b.amountMinor ?? prev.amountMinor) <= 0) throw new HttpError(422, { error: 'GENERATED_BOOKING_REQUIRES_AMOUNT' });
+        }
         if (nextStatus === 'booked' && !nextBookDate) throw new HttpError(422, { error: 'BOOKED_REQUIRES_BOOKDATE' });
         if (nextIsShared === false && !nextPaidBy) throw new HttpError(422, { error: 'PRIVATE_REQUIRES_PAIDBYMEMBER' });
         if ('bookDate' in b && b.bookDate === null && nextStatus === 'booked') throw new HttpError(422, { error: 'CANNOT_CLEAR_BOOKDATE_WHILE_BOOKED' });

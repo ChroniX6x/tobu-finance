@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ObjId, MoneyMinor, Month } from './common.js';
-import { BankDateCarrierSchema, monthKeyOfUtcDate, monthKeyToAnchor } from './calendar.js';
+import { BankDateCarrierSchema, MonthKeySchema, monthKeyOfUtcDate, monthKeyToAnchor } from './calendar.js';
 // ─── shared field definitions ───────────────────────────────────────────────
 const TxTitle = z.string().min(2).max(80);
 const TxNotes = z.string().max(1000).nullish();
@@ -113,6 +113,7 @@ export const TransactionSchema = z.object({
     paidByMemberId: ObjId.nullable(),
     parentTransactionId: ObjId.nullable(),
     recurrenceId: ObjId.nullish(),
+    generatedBooking: z.object({ title: TxTitle, occurrenceKey: MonthKeySchema, requiresPositiveAmount: z.boolean() }).optional(),
     isRecurring: z.boolean().optional()
 });
 export const TransactionWithChildrenSchema = TransactionSchema.extend({ children: z.array(TransactionSchema) });

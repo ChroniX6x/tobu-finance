@@ -97,6 +97,11 @@ export class TransactionsPage {
                   accountId,
                   transactionId,
                   parentTransactionId: 'null',
+                  monthFrom: null,
+                  monthTo: null,
+                  categoryIds: null,
+                  q: null,
+                  status: null,
                   page: 1,
                 }),
               )

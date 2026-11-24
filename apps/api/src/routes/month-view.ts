@@ -9,6 +9,7 @@ import { accountCalendar } from '../services/account-time-zone.js';
 import { requireAccountAccess } from '../auth/account-access.js';
 import Member from '../models/Member.js';
 import Transaction from '../models/Transaction.js';
+import { splitAmounts } from '../lib/transaction-split-totals.js';
 import Category from '../models/Category.js';
 import CategoryBudget from '../models/CategoryBudget.js';
 import MemberIncome from '../models/MemberIncome.js';
@@ -111,7 +112,7 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
                 status: 'booked',
                 month: { $gte: histStart, $lt: monthEnd }
             },
-            { month: 1, categoryId: 1, amountMinor: 1 }
+            { month: 1, categoryId: 1, amountMinor: 1, parentTransactionId: 1 }
         ).lean()
     ]);
 
@@ -188,7 +189,7 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
     let totalPaidMinor = 0;
     let totalSpentMinor = 0;
 
-    for (const tx of txDocs) {
+    for (const { row: tx, amountMinor: categoryAmount, allocatedToParent } of splitAmounts(txDocs.filter((row) => row.status === 'booked'))) {
         const t = tx as {
             type?: string;
             status?: string;
@@ -198,15 +199,11 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
             bookDate?: Date | null;
             isFromSharedAccount?: boolean | null;
         };
-        const amt = Number(t.amountMinor ?? 0);
-        // Only booked transactions count towards KPIs and aggregations
-        // MVP: booked transactions only for all aggregations (pending excluded).
-        // This ensures KPIs, per-member paid amounts and totalSpent are consistent.
-        if (t.status !== 'booked') continue;
+        const amt = allocatedToParent ? 0 : Number(t.amountMinor ?? 0);
 
         if (t.type === 'income') {
             totalPaidMinor += amt;
-            if (t.paidByMemberId) {
+            if (!allocatedToParent && t.paidByMemberId) {
                 const mid = String(t.paidByMemberId);
                 paidByMember[mid] = (paidByMember[mid] ?? 0) + amt;
                 // Track most recent payment date per member
@@ -221,10 +218,10 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
             totalSpentMinor += amt;
             if (t.categoryId) {
                 const cid = String(t.categoryId);
-                spentByCat[cid] = (spentByCat[cid] ?? 0) + amt;
+                spentByCat[cid] = (spentByCat[cid] ?? 0) + categoryAmount;
             }
             // Track private advances: expenses paid out-of-pocket by a specific member
-            if (t.isFromSharedAccount === false && t.paidByMemberId) {
+            if (!allocatedToParent && t.isFromSharedAccount === false && t.paidByMemberId) {
                 const mid = String(t.paidByMemberId);
                 privateAdvancesByMember[mid] = (privateAdvancesByMember[mid] ?? 0) + amt;
             }
@@ -307,14 +304,14 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
 
     // ---- Category history aggregation (last HIST_MONTHS months) ----
     const spentByCatByMonth: Record<string, Record<string, number>> = {};
-    for (const tx of histTxDocs) {
+    for (const { row: tx, amountMinor } of splitAmounts(histTxDocs)) {
         const t = tx as { month?: unknown; categoryId?: unknown; amountMinor?: number };
         if (!t.month || !t.categoryId) continue;
         const rawDate = t.month instanceof Date ? t.month : new Date(String(t.month));
         const monthKey = monthKeyOfUtcDate(rawDate);
         const catId = String(t.categoryId);
         if (!spentByCatByMonth[monthKey]) spentByCatByMonth[monthKey] = {};
-        (spentByCatByMonth[monthKey] as Record<string, number>)[catId] = ((spentByCatByMonth[monthKey] as Record<string, number>)[catId] ?? 0) + Number(t.amountMinor ?? 0);
+        (spentByCatByMonth[monthKey] as Record<string, number>)[catId] = ((spentByCatByMonth[monthKey] as Record<string, number>)[catId] ?? 0) + amountMinor;
     }
     const categoryHistory = Array.from({ length: HIST_MONTHS }, (_, i) => {
         const m = addMonthsToMonthKey(monthKeyOfUtcDate(monthStart), -(HIST_MONTHS - 1 - i));

@@ -207,6 +207,18 @@ export class TransactionDetailEditor {
       required(p.type, { message: 'Pflichtfeld' });
       required(p.amountMinor, { message: 'Pflichtfeld' });
       min(p.amountMinor, 0, { message: 'Muss ≥ 0 sein' });
+      validate(p.amountMinor, ({ value, valueOf }) =>
+        valueOf(p.status) === 'booked' &&
+        this.selectedTx()?.status === 'pending' &&
+        this.selectedTx()?.generatedBooking?.requiresPositiveAmount &&
+        Math.round((value() ?? 0) * 100) <= 0
+          ? {
+              kind: 'required',
+              message:
+                'Bitte einen tatsächlichen Betrag größer als 0 eingeben.',
+            }
+          : null,
+      );
       required(p.title, { message: 'Pflichtfeld' });
       minLength(p.title, 2, { message: 'Mind. 2 Zeichen' });
       maxLength(p.title, 80, { message: 'Max. 80 Zeichen' });
@@ -237,6 +249,7 @@ export class TransactionDetailEditor {
       disabled(p.paidByMemberId, () => this.isChild());
       disabled(p.bookDate, () => this.isChild());
       disabled(p.month, () => this.isChild());
+      disabled(p.status, () => !!this.parentTx()?.generatedBooking);
     },
     {
       submission: {
@@ -334,6 +347,27 @@ export class TransactionDetailEditor {
     }
 
     this.saving.set(true);
+    if (tx.generatedBooking) {
+      this.store
+        .dispatch(new PatchTransactionOptimistic(tx._id, patch))
+        .subscribe({
+          next: () =>
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Gespeichert',
+              life: 2000,
+            }),
+          error: () => {
+            this.saving.set(false);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Buchung konnte nicht gespeichert werden.',
+            });
+          },
+          complete: () => this.saving.set(false),
+        });
+      return;
+    }
     // The transaction ID is passed as the first argument and will be placed in the URL path
     // (/api/transactions/:id). It is NOT sent in the patch body.
     this.store.dispatch(new PatchTransactionOptimistic(tx._id, patch));

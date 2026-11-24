@@ -19850,6 +19850,22 @@ paths:
                             - type: string
                               pattern: ^[a-f\d]{24}$
                             - type: "null"
+                        generatedBooking:
+                          type: object
+                          properties:
+                            title:
+                              type: string
+                              minLength: 2
+                              maxLength: 80
+                            occurrenceKey:
+                              type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                            requiresPositiveAmount:
+                              type: boolean
+                          required:
+                            - title
+                            - occurrenceKey
+                            - requiresPositiveAmount
                         isRecurring:
                           type: boolean
                       required:
@@ -21485,6 +21501,22 @@ paths:
                             - type: string
                               pattern: ^[a-f\d]{24}$
                             - type: "null"
+                        generatedBooking:
+                          type: object
+                          properties:
+                            title:
+                              type: string
+                              minLength: 2
+                              maxLength: 80
+                            occurrenceKey:
+                              type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                            requiresPositiveAmount:
+                              type: boolean
+                          required:
+                            - title
+                            - occurrenceKey
+                            - requiresPositiveAmount
                         isRecurring:
                           type: boolean
                         children:
@@ -21552,6 +21584,22 @@ paths:
                                   - type: string
                                     pattern: ^[a-f\d]{24}$
                                   - type: "null"
+                              generatedBooking:
+                                type: object
+                                properties:
+                                  title:
+                                    type: string
+                                    minLength: 2
+                                    maxLength: 80
+                                  occurrenceKey:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  requiresPositiveAmount:
+                                    type: boolean
+                                required:
+                                  - title
+                                  - occurrenceKey
+                                  - requiresPositiveAmount
                               isRecurring:
                                 type: boolean
                             required:
@@ -21773,6 +21821,22 @@ paths:
                       - type: string
                         pattern: ^[a-f\d]{24}$
                       - type: "null"
+                  generatedBooking:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      occurrenceKey:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                      requiresPositiveAmount:
+                        type: boolean
+                    required:
+                      - title
+                      - occurrenceKey
+                      - requiresPositiveAmount
                   isRecurring:
                     type: boolean
                 required:
@@ -21976,6 +22040,22 @@ paths:
                       - type: string
                         pattern: ^[a-f\d]{24}$
                       - type: "null"
+                  generatedBooking:
+                    type: object
+                    properties:
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      occurrenceKey:
+                        type: string
+                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                      requiresPositiveAmount:
+                        type: boolean
+                    required:
+                      - title
+                      - occurrenceKey
+                      - requiresPositiveAmount
                   isRecurring:
                     type: boolean
                 required:

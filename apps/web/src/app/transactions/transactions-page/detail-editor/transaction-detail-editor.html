@@ -10,6 +10,12 @@
       </div>
     }
 
+    @if (selectedTx()?.generatedBooking; as origin) {
+      <p class="text-sm generated-booking-origin">
+        Aus Vorlage „{{ origin.title }}“ für {{ origin.occurrenceKey }}
+      </p>
+    }
+
     <!-- Child: "Teil von" info bar -->
     @if (isChild()) {
       <div
@@ -77,7 +83,10 @@
           "
           required
         />
-        @if (txForm.amountMinor().touched() && txForm.amountMinor().invalid()) {
+        @if (
+          (txForm.amountMinor().touched() || txForm.status().touched()) &&
+          txForm.amountMinor().invalid()
+        ) {
           @for (e of txForm.amountMinor().errors(); track e) {
             <small class="text-red-500 dark:text-red-400">{{
               e.message

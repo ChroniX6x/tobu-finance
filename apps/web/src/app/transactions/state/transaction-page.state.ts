@@ -55,7 +55,9 @@ interface TransactionPageUi {
 // Derived state (SplitMeta, effectiveAmounts) wird ausschließlich über @Selector berechnet,
 // kein persistiertes State nötig.
 
-export interface TransactionPageStateModel extends TransactionPageData, TransactionPageUi {}
+export interface TransactionPageStateModel
+  extends TransactionPageData,
+    TransactionPageUi {}
 
 export const DEFAULT_TRANSACTION_FILTERS: TransactionsFilters = {
   accountId: null,
@@ -91,27 +93,45 @@ export class TransactionPageState {
 
   // ─── Data-Selektoren ──────────────────────────────────────────────────────
 
-  @Selector() static entities(s: TransactionPageStateModel) { return s.entities; }
-  @Selector() static parentIds(s: TransactionPageStateModel) { return s.parentIds; }
-  @Selector() static total(s: TransactionPageStateModel) { return s.total; }
-  @Selector() static filters(s: TransactionPageStateModel) { return s.filters; }
-
-  @Selector()
-  static parents(s: TransactionPageStateModel): TransactionModel[] {
-    return s.parentIds.map(id => s.entities[id]).filter(Boolean);
+  @Selector() static entities(s: TransactionPageStateModel) {
+    return s.entities;
+  }
+  @Selector() static parentIds(s: TransactionPageStateModel) {
+    return s.parentIds;
+  }
+  @Selector() static total(s: TransactionPageStateModel) {
+    return s.total;
+  }
+  @Selector() static filters(s: TransactionPageStateModel) {
+    return s.filters;
   }
 
   @Selector()
-  static selectedTransaction(s: TransactionPageStateModel): TransactionModel | null {
+  static parents(s: TransactionPageStateModel): TransactionModel[] {
+    return s.parentIds.map((id) => s.entities[id]).filter(Boolean);
+  }
+
+  @Selector()
+  static selectedTransaction(
+    s: TransactionPageStateModel,
+  ): TransactionModel | null {
     return s.selectedId ? (s.entities[s.selectedId] ?? null) : null;
   }
 
   // ─── UI-Selektoren ────────────────────────────────────────────────────────
 
-  @Selector() static loading(s: TransactionPageStateModel) { return s.loading; }
-  @Selector() static error(s: TransactionPageStateModel) { return s.error; }
-  @Selector() static selectedId(s: TransactionPageStateModel) { return s.selectedId; }
-  @Selector() static expandedParents(s: TransactionPageStateModel) { return s.expandedParents; }
+  @Selector() static loading(s: TransactionPageStateModel) {
+    return s.loading;
+  }
+  @Selector() static error(s: TransactionPageStateModel) {
+    return s.error;
+  }
+  @Selector() static selectedId(s: TransactionPageStateModel) {
+    return s.selectedId;
+  }
+  @Selector() static expandedParents(s: TransactionPageStateModel) {
+    return s.expandedParents;
+  }
 
   // ─── Derived Selektoren (Split-Logik) ─────────────────────────────────────
 
@@ -120,7 +140,9 @@ export class TransactionPageState {
    * Nur Parents die tatsächlich Children haben tauchen hier auf.
    */
   @Selector()
-  static childrenByParentId(s: TransactionPageStateModel): Record<string, TransactionModel[]> {
+  static childrenByParentId(
+    s: TransactionPageStateModel,
+  ): Record<string, TransactionModel[]> {
     const map: Record<string, TransactionModel[]> = {};
     for (const tx of Object.values(s.entities)) {
       if (tx.parentTransactionId) {
@@ -134,7 +156,10 @@ export class TransactionPageState {
    * Record<parentId, SplitMeta> — Split-Kennzahlen pro Parent.
    * Nur Parents mit Children sind enthalten (kein Eintrag = splitCount=0, rest=amountMinor).
    */
-  @Selector([TransactionPageState.entities, TransactionPageState.childrenByParentId])
+  @Selector([
+    TransactionPageState.entities,
+    TransactionPageState.childrenByParentId,
+  ])
   static splitMetaMap(
     entities: Record<string, TransactionModel>,
     childrenMap: Record<string, TransactionModel[]>,
@@ -149,7 +174,8 @@ export class TransactionPageState {
         splitCount: children.length,
         assignedMinor,
         restMinor,
-        completionRatio: parent.amountMinor > 0 ? assignedMinor / parent.amountMinor : 0,
+        completionRatio:
+          parent.amountMinor > 0 ? assignedMinor / parent.amountMinor : 0,
       };
     }
     return result;
@@ -179,7 +205,10 @@ export class TransactionPageState {
    * Record<txId, signedAmountMinor> — für Charts.
    * type=expense → negativ, type=income → positiv.
    */
-  @Selector([TransactionPageState.entities, TransactionPageState.effectiveAmountMap])
+  @Selector([
+    TransactionPageState.entities,
+    TransactionPageState.effectiveAmountMap,
+  ])
   static signedAmountMap(
     entities: Record<string, TransactionModel>,
     effectiveMap: Record<string, number>,
@@ -195,8 +224,14 @@ export class TransactionPageState {
   // ─── Action-Handler ───────────────────────────────────────────────────────
 
   @Action(LoadTransactions)
-  load(ctx: StateContext<TransactionPageStateModel>, { filters }: LoadTransactions) {
-    const merged: TransactionsFilters = { ...ctx.getState().filters, ...filters };
+  load(
+    ctx: StateContext<TransactionPageStateModel>,
+    { filters }: LoadTransactions,
+  ) {
+    const merged: TransactionsFilters = {
+      ...ctx.getState().filters,
+      ...filters,
+    };
     ctx.patchState({ loading: true, error: null, filters: merged });
 
     return this.api.getTransactions(merged).pipe(
@@ -213,10 +248,18 @@ export class TransactionPageState {
           }
         }
 
-        ctx.patchState({ entities, parentIds, total: response.total, loading: false });
+        ctx.patchState({
+          entities,
+          parentIds,
+          total: response.total,
+          loading: false,
+        });
       }),
-      catchError(err => {
-        ctx.patchState({ loading: false, error: err?.message ?? 'Laden fehlgeschlagen' });
+      catchError((err) => {
+        ctx.patchState({
+          loading: false,
+          error: err?.message ?? 'Laden fehlgeschlagen',
+        });
         return of(null);
       }),
     );
@@ -224,49 +267,66 @@ export class TransactionPageState {
 
   @Action(SetPage)
   setPage(ctx: StateContext<TransactionPageStateModel>, { page }: SetPage) {
-    return ctx.dispatch(new LoadTransactions({ ...ctx.getState().filters, page }));
+    return ctx.dispatch(
+      new LoadTransactions({ ...ctx.getState().filters, page }),
+    );
   }
 
   @Action(SetSort)
   setSort(ctx: StateContext<TransactionPageStateModel>, { sort }: SetSort) {
-    return ctx.dispatch(new LoadTransactions({ ...ctx.getState().filters, sort, page: 1 }));
+    return ctx.dispatch(
+      new LoadTransactions({ ...ctx.getState().filters, sort, page: 1 }),
+    );
   }
 
   @Action(SelectTransaction)
-  select(ctx: StateContext<TransactionPageStateModel>, { id }: SelectTransaction) {
+  select(
+    ctx: StateContext<TransactionPageStateModel>,
+    { id }: SelectTransaction,
+  ) {
     ctx.patchState({ selectedId: id });
   }
 
   @Action(ToggleParentExpanded)
-  toggleExpanded(ctx: StateContext<TransactionPageStateModel>, { parentId }: ToggleParentExpanded) {
-    ctx.setState(produce(s => {
-      const idx = s.expandedParents.indexOf(parentId);
-      if (idx >= 0) {
-        s.expandedParents.splice(idx, 1);
-      } else {
-        s.expandedParents.push(parentId);
-      }
-    }));
+  toggleExpanded(
+    ctx: StateContext<TransactionPageStateModel>,
+    { parentId }: ToggleParentExpanded,
+  ) {
+    ctx.setState(
+      produce((s) => {
+        const idx = s.expandedParents.indexOf(parentId);
+        if (idx >= 0) {
+          s.expandedParents.splice(idx, 1);
+        } else {
+          s.expandedParents.push(parentId);
+        }
+      }),
+    );
   }
 
   @Action(CreateTransactionOptimistic)
-  createOptimistic(ctx: StateContext<TransactionPageStateModel>, { dto }: CreateTransactionOptimistic) {
+  createOptimistic(
+    ctx: StateContext<TransactionPageStateModel>,
+    { dto }: CreateTransactionOptimistic,
+  ) {
     return this.api.createTransaction(dto).pipe(
-      tap(created => {
-        ctx.setState(produce(s => {
-          s.entities[created._id] = created;
-          if (!created.parentTransactionId) {
-            s.parentIds.unshift(created._id);
-            s.total++;
-          }
-        }));
+      tap((created) => {
+        ctx.setState(
+          produce((s) => {
+            s.entities[created._id] = created;
+            if (!created.parentTransactionId) {
+              s.parentIds.unshift(created._id);
+              s.total++;
+            }
+          }),
+        );
         if (dto.parentTransactionId) {
           ctx.patchState({ selectedId: dto.parentTransactionId });
         } else {
           ctx.patchState({ selectedId: created._id });
         }
       }),
-      catchError(err => {
+      catchError((err) => {
         ctx.patchState({ error: err?.message ?? 'Erstellen fehlgeschlagen' });
         return of(null);
       }),
@@ -274,30 +334,72 @@ export class TransactionPageState {
   }
 
   @Action(PatchTransactionOptimistic)
-  patchOptimistic(ctx: StateContext<TransactionPageStateModel>, { id, patch }: PatchTransactionOptimistic) {
+  patchOptimistic(
+    ctx: StateContext<TransactionPageStateModel>,
+    { id, patch }: PatchTransactionOptimistic,
+  ) {
     const original = ctx.getState().entities[id];
     if (!original) return EMPTY;
 
-    ctx.setState(produce(s => {
-      Object.assign(s.entities[id], patch);
-      // UI-Cascade: spiegelt server-seitige Cascade für type/status/bookDate
-      if ('status' in patch || 'bookDate' in patch || 'type' in patch) {
-        for (const tx of Object.values(s.entities)) {
-          if (tx.parentTransactionId === id) {
-            if ('status' in patch) tx.status = (patch as PatchTransactionDto).status!;
-            if ('bookDate' in patch) tx.bookDate = (patch as PatchTransactionDto).bookDate!;
-            if ('type' in patch) tx.type = (patch as PatchTransactionDto).type!;
+    if (original.generatedBooking) {
+      return this.api.patchTransaction(id, patch).pipe(
+        tap((updated) => {
+          const current = ctx.getState().entities[id];
+          if (current?.accountId !== original.accountId) return;
+          ctx.setState(
+            produce((s) => {
+              s.entities[id] = {
+                ...updated,
+                generatedBooking: original.generatedBooking,
+              };
+              for (const child of Object.values(s.entities)) {
+                if (child.parentTransactionId !== id) continue;
+                child.status = updated.status;
+                child.bookDate = updated.bookDate;
+                child.month = updated.month;
+                child.type = updated.type;
+                child.isFromSharedAccount = updated.isFromSharedAccount;
+                child.paidByMemberId = updated.paidByMemberId;
+              }
+            }),
+          );
+        }),
+      );
+    }
+
+    ctx.setState(
+      produce((s) => {
+        Object.assign(s.entities[id], patch);
+        // UI-Cascade: spiegelt server-seitige Cascade für type/status/bookDate
+        if ('status' in patch || 'bookDate' in patch || 'type' in patch) {
+          for (const tx of Object.values(s.entities)) {
+            if (tx.parentTransactionId === id) {
+              if ('status' in patch)
+                tx.status = (patch as PatchTransactionDto).status!;
+              if ('bookDate' in patch)
+                tx.bookDate = (patch as PatchTransactionDto).bookDate!;
+              if ('type' in patch)
+                tx.type = (patch as PatchTransactionDto).type!;
+            }
           }
         }
-      }
-    }));
+      }),
+    );
 
     return this.api.patchTransaction(id, patch).pipe(
-      tap(updated => {
-        ctx.setState(produce(s => { s.entities[updated._id] = updated; }));
+      tap((updated) => {
+        ctx.setState(
+          produce((s) => {
+            s.entities[updated._id] = updated;
+          }),
+        );
       }),
-      catchError(err => {
-        ctx.setState(produce(s => { s.entities[id] = original; }));
+      catchError((err) => {
+        ctx.setState(
+          produce((s) => {
+            s.entities[id] = original;
+          }),
+        );
         ctx.patchState({ error: err?.message ?? 'Speichern fehlgeschlagen' });
         return of(null);
       }),
@@ -305,47 +407,81 @@ export class TransactionPageState {
   }
 
   @Action(DeleteTransactionOptimistic)
-  deleteOptimistic(ctx: StateContext<TransactionPageStateModel>, { id }: DeleteTransactionOptimistic) {
+  deleteOptimistic(
+    ctx: StateContext<TransactionPageStateModel>,
+    { id }: DeleteTransactionOptimistic,
+  ) {
     const state = ctx.getState();
     const tx = state.entities[id];
     if (!tx) return EMPTY;
 
     const children = tx.parentTransactionId
       ? []
-      : Object.values(state.entities).filter(e => e.parentTransactionId === id);
+      : Object.values(state.entities).filter(
+          (e) => e.parentTransactionId === id,
+        );
 
     ctx.patchState({ undoBuffer: { parent: tx, children } });
-    ctx.setState(produce(s => {
-      delete s.entities[id];
-      const idx = s.parentIds.indexOf(id);
-      if (idx >= 0) { s.parentIds.splice(idx, 1); s.total--; }
-      for (const child of children) { delete s.entities[child._id]; }
-      if (s.selectedId === id) s.selectedId = null;
-    }));
+    ctx.setState(
+      produce((s) => {
+        delete s.entities[id];
+        const idx = s.parentIds.indexOf(id);
+        if (idx >= 0) {
+          s.parentIds.splice(idx, 1);
+          s.total--;
+        }
+        for (const child of children) {
+          delete s.entities[child._id];
+        }
+        if (s.selectedId === id) s.selectedId = null;
+      }),
+    );
 
     return this.api.deleteTransaction(id).pipe(
-      catchError(err => {
-        ctx.setState(produce(s => {
-          s.entities[tx._id] = tx;
-          if (!tx.parentTransactionId) { s.parentIds.push(tx._id); s.total++; }
-          for (const child of children) { s.entities[child._id] = child; }
-        }));
-        ctx.patchState({ undoBuffer: null, error: err?.message ?? 'Löschen fehlgeschlagen' });
+      catchError((err) => {
+        ctx.setState(
+          produce((s) => {
+            s.entities[tx._id] = tx;
+            if (!tx.parentTransactionId) {
+              s.parentIds.push(tx._id);
+              s.total++;
+            }
+            for (const child of children) {
+              s.entities[child._id] = child;
+            }
+          }),
+        );
+        ctx.patchState({
+          undoBuffer: null,
+          error: err?.message ?? 'Löschen fehlgeschlagen',
+        });
         return of(null);
       }),
     );
   }
 
   @Action(DeleteTransactionConfirmed)
-  deleteConfirmed(ctx: StateContext<TransactionPageStateModel>, { id }: DeleteTransactionConfirmed) {
-    ctx.setState(produce(s => {
-      const children = Object.values(s.entities).filter(e => e.parentTransactionId === id);
-      delete s.entities[id];
-      const idx = s.parentIds.indexOf(id);
-      if (idx >= 0) { s.parentIds.splice(idx, 1); s.total--; }
-      for (const child of children) { delete s.entities[child._id]; }
-      if (s.selectedId === id) s.selectedId = null;
-    }));
+  deleteConfirmed(
+    ctx: StateContext<TransactionPageStateModel>,
+    { id }: DeleteTransactionConfirmed,
+  ) {
+    ctx.setState(
+      produce((s) => {
+        const children = Object.values(s.entities).filter(
+          (e) => e.parentTransactionId === id,
+        );
+        delete s.entities[id];
+        const idx = s.parentIds.indexOf(id);
+        if (idx >= 0) {
+          s.parentIds.splice(idx, 1);
+          s.total--;
+        }
+        for (const child of children) {
+          delete s.entities[child._id];
+        }
+        if (s.selectedId === id) s.selectedId = null;
+      }),
+    );
   }
 
   @Action(UndoDeleteTransaction)
@@ -353,27 +489,34 @@ export class TransactionPageState {
     const { undoBuffer } = ctx.getState();
     if (!undoBuffer) return;
 
-    ctx.setState(produce(s => {
-      s.entities[undoBuffer.parent._id] = undoBuffer.parent;
-      if (!undoBuffer.parent.parentTransactionId) {
-        s.parentIds.push(undoBuffer.parent._id);
-        s.total++;
-      }
-      for (const child of undoBuffer.children) {
-        s.entities[child._id] = child;
-      }
-      s.undoBuffer = null;
-    }));
+    ctx.setState(
+      produce((s) => {
+        s.entities[undoBuffer.parent._id] = undoBuffer.parent;
+        if (!undoBuffer.parent.parentTransactionId) {
+          s.parentIds.push(undoBuffer.parent._id);
+          s.total++;
+        }
+        for (const child of undoBuffer.children) {
+          s.entities[child._id] = child;
+        }
+        s.undoBuffer = null;
+      }),
+    );
   }
 
   @Action(TransactionCreatedFromFinalize)
-  addFromFinalize(ctx: StateContext<TransactionPageStateModel>, { transaction }: TransactionCreatedFromFinalize) {
-    ctx.setState(produce(s => {
-      s.entities[transaction._id] = transaction;
-      if (!transaction.parentTransactionId) {
-        s.parentIds.unshift(transaction._id);
-        s.total++;
-      }
-    }));
+  addFromFinalize(
+    ctx: StateContext<TransactionPageStateModel>,
+    { transaction }: TransactionCreatedFromFinalize,
+  ) {
+    ctx.setState(
+      produce((s) => {
+        s.entities[transaction._id] = transaction;
+        if (!transaction.parentTransactionId) {
+          s.parentIds.unshift(transaction._id);
+          s.total++;
+        }
+      }),
+    );
   }
 }

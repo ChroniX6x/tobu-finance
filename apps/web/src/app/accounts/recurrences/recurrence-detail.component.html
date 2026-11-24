@@ -271,7 +271,7 @@
           <ul class="occurrence-list recent-list">
             @for (item of value.recent; track item.id) {
               <li>
-                <span>{{ item.occurrenceKey }}</span>
+                <span>Geplant für: {{ item.occurrenceKey }}</span>
                 <span
                   class="occurrence-state"
                   [class.skipped]="item.resolution === 'skipped'"
@@ -353,10 +353,22 @@
         <ul class="occurrence-list">
           @for (item of value.items; track item.id) {
             <li>
-              <span>{{ item.occurrenceKey }}</span>
+              <span>Geplant für: {{ item.occurrenceKey }}</span>
               <span class="occurrence-state">{{ actualStatus(item) }}</span>
               @if (actualDate(item); as date) {
                 <span class="actual-date">Ist-Datum: {{ date }}</span>
+              }
+              @if (item.parent; as parent) {
+                <a
+                  [routerLink]="['/accounts', accountId(), 'transactions']"
+                  [queryParams]="{ transactionId: parent.id }"
+                >
+                  {{
+                    parent.status === "pending"
+                      ? "Offene Buchung bearbeiten"
+                      : "Buchung öffnen"
+                  }}
+                </a>
               }
             </li>
           }
