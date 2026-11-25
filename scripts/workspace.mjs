@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { root, apiRoot, webRoot, apiRequire, webRequire, initializeConfig, loadConfig, apiEnvironment } from './lib/config.mjs';
 import { databaseUp, databaseDown, pingDatabase, requireDocker } from './lib/docker.mjs';
 import { run, start, stop, assertPortFree, waitHttp, ownedChildren } from './lib/processes.mjs';
+import { waitForStartup } from './lib/startup.mjs';
 
 const command = process.argv[2];
 const children = [];
@@ -42,13 +43,26 @@ try {
             await run(process.execPath, ['--import', tsx, resolve(apiRoot, 'scripts/ensure-env.ts')], { cwd: apiRoot });
         }
         if (command !== 'init') {
+            const serving = command === 'dev' || command === 'debug';
             // Reject a duplicate start before rewriting shared output watched by the live API/Web.
             if (['dev', 'debug'].includes(command)) {
                 await assertPortFree(config.apiPort);
                 await assertPortFree(config.webPort);
             }
             if (command === 'debug') await assertPortFree(9229);
-            await run(process.execPath, [apiRequire.resolve('typescript/bin/tsc'), '-p', resolve(root, 'packages/contracts/tsconfig.json')], { cwd: root });
+            if (closing) throw new Error('Startup interrupted');
+            const contractsConfig = resolve(root, 'packages/contracts/tsconfig.json');
+            if (serving) {
+                const watcher = start(process.execPath, [resolve(root, 'scripts/watch-contracts.mjs'), contractsConfig], {
+                    cwd: root,
+                    stdio: ['ignore', 'inherit', 'inherit', 'ipc'],
+                    detached: process.platform !== 'win32'
+                });
+                children.push(watcher);
+                await waitForStartup(watcher, 'Contracts watcher', 90000);
+            } else {
+                await run(process.execPath, [apiRequire.resolve('typescript/bin/tsc'), '-p', contractsConfig], { cwd: root });
+            }
             if (closing) throw new Error('Startup interrupted');
             // Docker is also a prerequisite in external development mode (isolated tests).
             if (command === 'setup') await requireDocker();
@@ -63,13 +77,24 @@ try {
                 await dbCommand(command === 'init-db' ? 'init' : command, config, confirm ? { TOBU_RESET_CONFIRM: confirm } : {});
             } else if (['dev', 'debug'].includes(command)) {
                 await dbCommand('check', config);
-                children.push(start(process.execPath, [apiRequire.resolve('typescript/bin/tsc'), '-p', resolve(root, 'packages/contracts/tsconfig.json'), '--watch', '--preserveWatchOutput'], { cwd: root, detached: process.platform !== 'win32' }));
                 if (closing) throw new Error('Startup interrupted');
-                const api = start(process.execPath, [...(command === 'debug' ? ['--inspect=127.0.0.1:9229'] : []), '--watch', '--import', tsx, resolve(apiRoot, 'src/server.ts')], {
-                    cwd: apiRoot,
-                    env: apiEnvironment(config),
-                    detached: process.platform !== 'win32'
-                });
+                const api = start(
+                    process.execPath,
+                    [
+                        apiRequire.resolve('tsx/cli'),
+                        'watch',
+                        '--clear-screen=false',
+                        '--include',
+                        resolve(root, 'packages/contracts/dist').replaceAll('\\', '/') + '/**/*.js',
+                        ...(command === 'debug' ? ['--inspect=127.0.0.1:9229'] : []),
+                        resolve(apiRoot, 'src/server.ts')
+                    ],
+                    {
+                        cwd: apiRoot,
+                        env: apiEnvironment(config),
+                        detached: process.platform !== 'win32'
+                    }
+                );
                 children.push(api);
                 await waitHttp(`http://127.0.0.1:${config.apiPort}/ready`, api);
                 if (closing) throw new Error('Startup interrupted');
@@ -80,7 +105,10 @@ try {
                 });
                 children.push(web);
                 await waitHttp(`http://127.0.0.1:${config.webPort}`, web, 180000);
+                await waitHttp(`http://127.0.0.1:${config.apiPort}/ready`, api, 10000);
+                if (closing) throw new Error('Startup interrupted');
                 console.log(`ToBu ready: http://localhost:${config.webPort} | API http://127.0.0.1:${config.apiPort} | DB ${config.dbName} (${config.mode})`);
+                process.send?.('startup-ready');
                 // Also detect DB/API failure when a watcher remains alive after its child crashed.
                 let checking = false;
                 const monitor = setInterval(async () => {

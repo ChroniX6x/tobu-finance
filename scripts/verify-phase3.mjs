@@ -6,7 +6,8 @@ import { once } from 'node:events';
 import { resolve } from 'node:path';
 import { root, apiRoot, apiRequire, loadConfig } from './lib/config.mjs';
 import { requireDocker, pingDatabase } from './lib/docker.mjs';
-import { start, stop, run, capture, waitHttp, assertPortFree } from './lib/processes.mjs';
+import { start, stop, run, capture, assertPortFree } from './lib/processes.mjs';
+import { waitForStartup } from './lib/startup.mjs';
 
 const { MongoClient } = apiRequire('mongodb');
 async function freePort() {
@@ -53,8 +54,7 @@ async function startStack() {
     dev = start(process.execPath, [workspace, 'dev'], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe', 'ipc'], detached: process.platform !== 'win32' });
     dev.stdout.on('data', (chunk) => process.stdout.write(chunk));
     dev.stderr.on('data', (chunk) => process.stderr.write(chunk));
-    await waitHttp(`http://127.0.0.1:${apiPort}/ready`, dev);
-    await waitHttp(`http://127.0.0.1:${webPort}`, dev, 180000);
+    await waitForStartup(dev, 'Development stack', 300000);
 }
 async function stopStack() {
     if (!dev) return;

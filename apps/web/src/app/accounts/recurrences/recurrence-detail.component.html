@@ -35,6 +35,75 @@
     }
   </header>
 
+  @if (occurrenceError()) {
+    <p role="alert">{{ occurrenceError() }}</p>
+  }
+  @if (occurrenceDialog(); as dialog) {
+    <section
+      class="occurrence-confirmation"
+      role="alertdialog"
+      aria-labelledby="occurrence-confirm-title"
+    >
+      <h3 id="occurrence-confirm-title">
+        {{
+          dialog.action === "skip"
+            ? "Termin aussetzen?"
+            : "Aussetzung aufheben?"
+        }}
+      </h3>
+      <p>Termin: {{ dialog.month }}. Andere Monate bleiben regulär.</p>
+      @if (dialog.pending) {
+        <p>Die offene Buchung samt Teilbuchungen wird entfernt.</p>
+        @if (dialog.pending.version > 0) {
+          <p role="alert">
+            Änderungen an der offenen Buchung und ihre Teilbuchungen gehen dabei
+            verloren.
+          </p>
+        }
+      }
+      <div class="occurrence-confirmation-actions">
+        <button
+          type="button"
+          data-occurrence-cancel
+          [disabled]="occurrenceBusy()"
+          (click)="cancelOccurrenceAction()"
+        >
+          Abbrechen
+        </button>
+        @if (dialog.action === "unskip" && dialog.current) {
+          @if (dialog.canGenerate) {
+            <button
+              type="button"
+              [disabled]="occurrenceBusy()"
+              (click)="confirmOccurrenceAction('generate')"
+            >
+              Jetzt Buchung erzeugen
+            </button>
+          }
+          <button
+            type="button"
+            [disabled]="occurrenceBusy()"
+            (click)="confirmOccurrenceAction('release')"
+          >
+            Ohne Buchung freigeben
+          </button>
+        } @else {
+          <button
+            type="button"
+            [disabled]="occurrenceBusy()"
+            (click)="confirmOccurrenceAction()"
+          >
+            {{
+              dialog.action === "skip"
+                ? "Aussetzen bestätigen"
+                : "Aufheben bestätigen"
+            }}
+          </button>
+        }
+      </div>
+    </section>
+  }
+
   @if (pendingLoading()) {
     <p role="status">Offene Buchungen werden geladen …</p>
   }
@@ -244,6 +313,25 @@
                     item.state === "skipped" ? "Ausgesetzt" : "Virtuell geplant"
                   }}
                 </span>
+                @if (value.recurrence.isActive) {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="occurrenceBusy()"
+                    (click)="
+                      openOccurrenceAction(
+                        item.occurrenceKey,
+                        item.state === 'skipped' ? 'unskip' : 'skip'
+                      )
+                    "
+                  >
+                    {{
+                      item.state === "skipped"
+                        ? "Aussetzung aufheben"
+                        : "Diesen Termin aussetzen"
+                    }}
+                  </button>
+                }
               </li>
             }
           </ul>
@@ -279,6 +367,28 @@
                 >
                 @if (actualDate(item); as date) {
                   <span class="actual-date">Ist-Datum: {{ date }}</span>
+                }
+                @if (occurrenceAction(item); as action) {
+                  @if (
+                    value.recurrence.isActive ||
+                    !value.currentMonth ||
+                    item.occurrenceKey <= value.currentMonth
+                  ) {
+                    <button
+                      type="button"
+                      class="text-button"
+                      [disabled]="occurrenceBusy()"
+                      (click)="
+                        openOccurrenceAction(item.occurrenceKey, action, item)
+                      "
+                    >
+                      {{
+                        action === "skip"
+                          ? "Diesen Termin aussetzen"
+                          : "Aussetzung aufheben"
+                      }}
+                    </button>
+                  }
                 }
               </li>
             }
@@ -357,6 +467,28 @@
               <span class="occurrence-state">{{ actualStatus(item) }}</span>
               @if (actualDate(item); as date) {
                 <span class="actual-date">Ist-Datum: {{ date }}</span>
+              }
+              @if (occurrenceAction(item); as action) {
+                @if (
+                  value.isActive !== false ||
+                  !value.currentMonth ||
+                  item.occurrenceKey <= value.currentMonth
+                ) {
+                  <button
+                    type="button"
+                    class="text-button"
+                    [disabled]="occurrenceBusy()"
+                    (click)="
+                      openOccurrenceAction(item.occurrenceKey, action, item)
+                    "
+                  >
+                    {{
+                      action === "skip"
+                        ? "Diesen Termin aussetzen"
+                        : "Aussetzung aufheben"
+                    }}
+                  </button>
+                }
               }
               @if (item.parent; as parent) {
                 <a

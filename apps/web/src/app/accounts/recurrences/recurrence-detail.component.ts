@@ -1,10 +1,13 @@
 import { CurrencyPipe } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   DestroyRef,
+  ElementRef,
   inject,
+  Injector,
   input,
   signal,
 } from '@angular/core';
@@ -12,6 +15,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  isRecurrenceDue,
   RecurrenceDetailSchema,
   RecurrenceHistorySchema,
   RecurrenceRevisionsSchema,
@@ -30,6 +34,7 @@ import {
 } from 'rxjs';
 import { RecurrenceDetailService } from './recurrence-detail.service';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
+import { RecurrenceOccurrenceActionsService } from './recurrence-occurrence-actions.service';
 
 type Section = 'detail' | 'history' | 'revisions';
 type Category = AccountMasterDataResponse['categories'][number];
@@ -37,6 +42,17 @@ type Member = AccountMasterDataResponse['members'][number];
 type Detail = ReturnType<typeof RecurrenceDetailSchema.parse>;
 type History = ReturnType<typeof RecurrenceHistorySchema.parse>;
 type Revisions = ReturnType<typeof RecurrenceRevisionsSchema.parse>;
+type Occurrence = History['items'][number];
+type OccurrenceAction = {
+  accountId: string;
+  recurrenceId: string;
+  month: string;
+  action: 'skip' | 'unskip';
+  version: number;
+  current: boolean;
+  canGenerate: boolean;
+  pending?: { id: string; version: number };
+};
 type Screen =
   | { kind: 'detail'; data: Detail }
   | { kind: 'history'; data: History }
@@ -63,10 +79,21 @@ export class RecurrenceDetailComponent {
   private readonly router = inject(Router);
   private readonly service = inject(RecurrenceDetailService);
   private readonly lifecycle = inject(RecurrenceLifecycleService);
+  private readonly occurrenceActions = inject(
+    RecurrenceOccurrenceActionsService,
+  );
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private occurrenceTrigger: HTMLElement | null = null;
   private lifecyclePreviewAccountId: string | null = null;
   private lifecyclePreviewRecurrenceId: string | null = null;
   private lifecyclePreviewRequest = 0;
+  private occurrenceRequest = 0;
+  private readonly occurrenceReload = signal(0);
+  protected readonly occurrenceDialog = signal<OccurrenceAction | null>(null);
+  protected readonly occurrenceBusy = signal(false);
+  protected readonly occurrenceError = signal('');
 
   protected readonly loading = signal(true);
   protected readonly lifecycleBusy = signal(false);
@@ -101,12 +128,14 @@ export class RecurrenceDetailComponent {
       toObservable(this.recurrenceId),
       toObservable(this.section),
       this.route.queryParamMap,
+      toObservable(this.occurrenceReload),
     ])
       .pipe(
-        map(([accountId, recurrenceId, section, params]) => ({
+        map(([accountId, recurrenceId, section, params, reload]) => ({
           accountId,
           recurrenceId,
           section,
+          reload,
           historyCursor: params.get('historyCursor') ?? undefined,
           historyStatus: params.get('historyStatus') ?? undefined,
           historySource: params.get('historySource') ?? undefined,
@@ -125,9 +154,14 @@ export class RecurrenceDetailComponent {
             this.lifecyclePreviewAccountId = value.accountId;
             this.lifecyclePreviewRecurrenceId = value.recurrenceId;
             this.lifecyclePreviewRequest += 1;
+            this.occurrenceRequest += 1;
             this.pendingPreview.set(null);
             this.pendingLoading.set(false);
             this.lifecycleError.set('');
+            this.occurrenceDialog.set(null);
+            this.occurrenceTrigger = null;
+            this.occurrenceBusy.set(false);
+            this.occurrenceError.set('');
           }
           this.loading.set(true);
           this.historyStatus.set(value.historyStatus ?? '');
@@ -181,6 +215,170 @@ export class RecurrenceDetailComponent {
       this.categories().find((category) => category.categoryId === categoryId)
         ?.name ?? 'Unbekannte Kategorie'
     );
+  }
+
+  protected occurrenceAction(item: Occurrence): 'skip' | 'unskip' | null {
+    if (item.resolution === 'skipped') return 'unskip';
+    return item.resolution === 'generated' && item.parent.status === 'pending'
+      ? 'skip'
+      : null;
+  }
+
+  protected openOccurrenceAction(
+    month: string,
+    action: 'skip' | 'unskip',
+    item?: Occurrence,
+  ): void {
+    if (this.occurrenceBusy() || this.occurrenceDialog()) return;
+    const focused = this.host.nativeElement.ownerDocument.activeElement;
+    this.occurrenceTrigger = focused instanceof HTMLElement ? focused : null;
+    const accountId = this.accountId();
+    const recurrenceId = this.recurrenceId();
+    const parent = item?.parent;
+    const displayedVersion =
+      this.detail()?.recurrence.mutationVersion ??
+      this.history()?.mutationVersion;
+    const generation = this.occurrenceRequest;
+    this.occurrenceError.set('');
+    this.occurrenceBusy.set(true);
+    this.service
+      .loadDetail(accountId, recurrenceId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (detail) => {
+          if (
+            generation !== this.occurrenceRequest ||
+            !this.sameOccurrenceTarget(accountId, recurrenceId)
+          )
+            return;
+          this.occurrenceBusy.set(false);
+          if (
+            displayedVersion !== undefined &&
+            displayedVersion !== detail.recurrence.mutationVersion
+          ) {
+            this.occurrenceError.set(
+              'Der Terminstand hat sich geändert. Bitte prüfe den neu geladenen Stand.',
+            );
+            this.occurrenceReload.update((value) => value + 1);
+            return;
+          }
+          if (
+            !detail.currentMonth ||
+            (!detail.recurrence.isActive && month > detail.currentMonth)
+          ) {
+            this.occurrenceError.set(
+              'Dieser Termin kann derzeit nicht geändert werden.',
+            );
+            return;
+          }
+          const config = detail.recurrence.currentRevision.config;
+          this.occurrenceDialog.set({
+            accountId,
+            recurrenceId,
+            month,
+            action,
+            version: detail.recurrence.mutationVersion,
+            current: month === detail.currentMonth,
+            canGenerate:
+              detail.recurrence.isActive &&
+              isRecurrenceDue(month, config.startMonth, config.intervalMonths),
+            ...(parent
+              ? {
+                  pending: {
+                    id: parent.id,
+                    version: parent.mutationVersion ?? 0,
+                  },
+                }
+              : {}),
+          });
+          afterNextRender(
+            () =>
+              this.host.nativeElement
+                .querySelector<HTMLElement>('[data-occurrence-cancel]')
+                ?.focus(),
+            { injector: this.injector },
+          );
+        },
+        error: () => {
+          if (
+            generation !== this.occurrenceRequest ||
+            !this.sameOccurrenceTarget(accountId, recurrenceId)
+          )
+            return;
+          this.occurrenceBusy.set(false);
+          this.occurrenceError.set(
+            'Der aktuelle Terminstand konnte nicht geladen werden.',
+          );
+        },
+      });
+  }
+
+  protected confirmOccurrenceAction(choice?: 'generate' | 'release'): void {
+    const dialog = this.occurrenceDialog();
+    if (
+      !dialog ||
+      this.occurrenceBusy() ||
+      !this.sameOccurrenceTarget(dialog.accountId, dialog.recurrenceId)
+    )
+      return;
+    const command = {
+      expectedVersion: dialog.version,
+      commandId: crypto.randomUUID(),
+    };
+    const body =
+      dialog.action === 'skip'
+        ? {
+            ...command,
+            confirmPendingRemoval: !!dialog.pending,
+            ...(dialog.pending ? { pending: dialog.pending } : {}),
+          }
+        : { ...command, ...(choice ? { currentChoice: choice } : {}) };
+    this.occurrenceBusy.set(true);
+    this.occurrenceActions
+      .change(
+        dialog.accountId,
+        dialog.recurrenceId,
+        dialog.month,
+        dialog.action,
+        body,
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.finishOccurrenceAction(dialog),
+        error: () =>
+          this.finishOccurrenceAction(
+            dialog,
+            'Die Terminaktion wurde nicht bestätigt. Bitte prüfe den neu geladenen Stand.',
+          ),
+      });
+  }
+
+  protected cancelOccurrenceAction(): void {
+    this.occurrenceDialog.set(null);
+    this.occurrenceTrigger?.focus();
+    this.occurrenceTrigger = null;
+  }
+
+  private sameOccurrenceTarget(
+    accountId: string,
+    recurrenceId: string,
+  ): boolean {
+    return (
+      this.accountId() === accountId && this.recurrenceId() === recurrenceId
+    );
+  }
+
+  private finishOccurrenceAction(dialog: OccurrenceAction, message = ''): void {
+    if (
+      !this.sameOccurrenceTarget(dialog.accountId, dialog.recurrenceId) ||
+      this.occurrenceDialog() !== dialog
+    )
+      return;
+    this.occurrenceDialog.set(null);
+    this.occurrenceTrigger = null;
+    this.occurrenceBusy.set(false);
+    this.occurrenceError.set(message);
+    this.occurrenceReload.update((value) => value + 1);
   }
 
   protected memberName(memberId: string): string {

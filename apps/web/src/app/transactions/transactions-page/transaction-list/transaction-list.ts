@@ -6,6 +6,7 @@ import {
   output,
 } from '@angular/core';
 import { Store, select } from '@ngxs/store';
+import { RouterLink } from '@angular/router';
 import * as _ from 'lodash';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -43,6 +44,7 @@ import { formatBankDate } from '@/shared/utils/calendar-picker';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [ConfirmationService, MessageService],
   imports: [
+    RouterLink,
     TableModule,
     ButtonModule,
     BadgeModule,

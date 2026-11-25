@@ -79,6 +79,7 @@ type ParentRow = {
     month: Date;
     isFromSharedAccount: boolean;
     paidByMemberId: Types.ObjectId | null;
+    mutationVersion?: number;
     provenance?: {
         origin: 'manual' | 'generated';
         generatedFrom: Assignment | null;
@@ -156,6 +157,7 @@ function parentFor(occurrence: OccurrenceRow, parent: ParentRow | undefined) {
         amountMinor: parent.amountMinor,
         bookDate: parent.bookDate?.toISOString() ?? null,
         month: parent.month.toISOString(),
+        mutationVersion: parent.mutationVersion ?? 0,
         isFromSharedAccount: parent.isFromSharedAccount,
         paidByMemberId: parent.paidByMemberId ? id(parent.paidByMemberId) : null,
         provenance: {
@@ -249,6 +251,7 @@ async function readRows(context: AuthorizedContext, recurrenceId: string) {
             month: 1,
             isFromSharedAccount: 1,
             paidByMemberId: 1,
+            mutationVersion: 1,
             provenance: 1
         }
     ).lean<ParentRow[]>();
@@ -288,6 +291,7 @@ export async function getRecurrenceDetail(context: AuthorizedContext, recurrence
     return RecurrenceDetailSchema.parse({
         recurrence,
         callerRole: context.account.role,
+        currentMonth,
         pendingCount: counts.pendingCount,
         openTaskCount: counts.openTaskCount,
         nextDue: nextDue(config, recurrence.isActive, currentMonth, rows.occurrences),
@@ -319,7 +323,14 @@ export async function getRecurrenceHistory(context: AuthorizedContext, recurrenc
     const nextOffset = offset + items.length;
     const previousCursor = previousPageCursor(accountId, idValue, 'history', offset, query.limit);
     const nextCursor = nextOffset < all.length ? pageCursor(accountId, idValue, 'history', nextOffset) : null;
-    return RecurrenceHistorySchema.parse({ items, previousCursor, nextCursor });
+    return RecurrenceHistorySchema.parse({
+        items,
+        previousCursor,
+        nextCursor,
+        currentMonth: accountCalendar(rows.account, now()).currentMonth,
+        isActive: rows.root.isActive,
+        mutationVersion: rows.root.mutationVersion
+    });
 }
 
 export async function getRecurrenceRevisions(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrencePageQuerySchema.parse>) {

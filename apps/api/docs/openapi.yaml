@@ -3306,6 +3306,10 @@ components:
                 month:
                   type: string
                   pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                mutationVersion:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
                 provenance:
                   anyOf:
                     - type: object
@@ -3475,6 +3479,10 @@ components:
                 month:
                   type: string
                   pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                mutationVersion:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
                 provenance:
                   anyOf:
                     - type: object
@@ -3771,6 +3779,10 @@ components:
         month:
           type: string
           pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+        mutationVersion:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
         provenance:
           anyOf:
             - type: object
@@ -4508,6 +4520,9 @@ components:
           enum:
             - owner
             - member
+        currentMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
         pendingCount:
           type: integer
           minimum: 0
@@ -4617,6 +4632,10 @@ components:
                       month:
                         type: string
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      mutationVersion:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
                       provenance:
                         anyOf:
                           - type: object
@@ -4786,6 +4805,10 @@ components:
                       month:
                         type: string
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      mutationVersion:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
                       provenance:
                         anyOf:
                           - type: object
@@ -5067,6 +5090,10 @@ components:
                       month:
                         type: string
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      mutationVersion:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
                       provenance:
                         anyOf:
                           - type: object
@@ -5236,6 +5263,10 @@ components:
                       month:
                         type: string
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                      mutationVersion:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
                       provenance:
                         anyOf:
                           - type: object
@@ -5412,6 +5443,15 @@ components:
               minLength: 1
               maxLength: 512
             - type: "null"
+        currentMonth:
+          type: string
+          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+        isActive:
+          type: boolean
+        mutationVersion:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
       required:
         - items
         - previousCursor
@@ -5597,6 +5637,10 @@ components:
               month:
                 type: string
                 pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+              mutationVersion:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
               provenance:
                 anyOf:
                   - type: object
@@ -6097,6 +6141,20 @@ components:
           pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
         confirmPendingRemoval:
           type: boolean
+        pending:
+          type: object
+          properties:
+            id:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            version:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+            - id
+            - version
+          additionalProperties: false
       required:
         - expectedVersion
         - commandId
@@ -6479,6 +6537,10 @@ components:
                         month:
                           type: string
                           pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                        mutationVersion:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
                         provenance:
                           anyOf:
                             - type: object
@@ -6648,6 +6710,10 @@ components:
                         month:
                           type: string
                           pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                        mutationVersion:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
                         provenance:
                           anyOf:
                             - type: object
@@ -7781,6 +7847,9 @@ paths:
                     enum:
                       - owner
                       - member
+                  currentMonth:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
                   pendingCount:
                     type: integer
                     minimum: 0
@@ -7890,6 +7959,10 @@ paths:
                                 month:
                                   type: string
                                   pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                                mutationVersion:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
                                 provenance:
                                   anyOf:
                                     - type: object
@@ -8059,6 +8132,10 @@ paths:
                                 month:
                                   type: string
                                   pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                                mutationVersion:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
                                 provenance:
                                   anyOf:
                                     - type: object
@@ -8423,6 +8500,10 @@ paths:
                                 month:
                                   type: string
                                   pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                                mutationVersion:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
                                 provenance:
                                   anyOf:
                                     - type: object
@@ -8592,6 +8673,10 @@ paths:
                                 month:
                                   type: string
                                   pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-01T00:00:00\.000Z$
+                                mutationVersion:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
                                 provenance:
                                   anyOf:
                                     - type: object
@@ -8768,6 +8853,15 @@ paths:
                         minLength: 1
                         maxLength: 512
                       - type: "null"
+                  currentMonth:
+                    type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                  isActive:
+                    type: boolean
+                  mutationVersion:
+                    type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
                 required:
                   - items
                   - previousCursor
@@ -19857,6 +19951,9 @@ paths:
                               type: string
                               minLength: 2
                               maxLength: 80
+                            recurrenceId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
                             occurrenceKey:
                               type: string
                               pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
@@ -21508,6 +21605,9 @@ paths:
                               type: string
                               minLength: 2
                               maxLength: 80
+                            recurrenceId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
                             occurrenceKey:
                               type: string
                               pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
@@ -21591,6 +21691,9 @@ paths:
                                     type: string
                                     minLength: 2
                                     maxLength: 80
+                                  recurrenceId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
                                   occurrenceKey:
                                     type: string
                                     pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
@@ -21828,6 +21931,9 @@ paths:
                         type: string
                         minLength: 2
                         maxLength: 80
+                      recurrenceId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
                       occurrenceKey:
                         type: string
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
@@ -22047,6 +22153,9 @@ paths:
                         type: string
                         minLength: 2
                         maxLength: 80
+                      recurrenceId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
                       occurrenceKey:
                         type: string
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$

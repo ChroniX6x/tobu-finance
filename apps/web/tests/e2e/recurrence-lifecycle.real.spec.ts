@@ -157,29 +157,109 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
-
     await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await expect(page).toHaveURL((url) =>
+      url.pathname.endsWith('/transactions'),
+    );
     await page.getByRole('button', { name: 'Inaktiv', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Lifecycle pending bill' }),
     ).toBeVisible();
+  } finally {
+    await client.close();
+  }
+});
+
+test('V13 real browser: stale activation stays disabled in flight and reports the conflict', async ({
+  page,
+}) => {
+  const user = await registerRealUser(page, 'V13 stale lifecycle owner');
+  const { account } = await createRealAccount(
+    page,
+    user,
+    'V13 stale lifecycle account',
+  );
+  const category = await postJson<{ _id: string }>(
+    page,
+    user,
+    '/api/categories',
+    { accountId: account._id, name: 'V13 stale category' },
+  );
+  const accountPath = `/api/accounts/${account._id}`;
+  const master = AccountMasterDataResponseSchema.parse(
+    await getJson(page, user, `${accountPath}/master-data`),
+  );
+  const title = 'Lifecycle stale bill';
+  const created = await postJson<{
+    recurrence: { id: string; mutationVersion: number };
+  }>(page, user, `${accountPath}/recurrences`, {
+    config: {
+      title,
+      type: 'expense',
+      expectedAmountMinor: 24500,
+      categoryId: category._id,
+      source: 'shared',
+      paidByMemberId: null,
+      startMonth: master.account.calendar.currentMonth,
+      intervalMonths: 1,
+      dayOfMonth: 12,
+      notes: null,
+    },
+    currentChoice: 'create',
+    commandId: randomUUID(),
+  });
+  const recurrenceId = new ObjectId(created.recurrence.id);
+  const accountId = new ObjectId(account._id);
+  const rootPath = `${accountPath}/recurrences/${created.recurrence.id}`;
+  await postJson(
+    page,
+    user,
+    `${rootPath}/deactivate`,
+    {
+      expectedVersion: created.recurrence.mutationVersion,
+      commandId: randomUUID(),
+    },
+    200,
+  );
+  const uri = new URL(process.env['TEST_MONGODB_URI']!);
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(uri.hostname);
+  expect(uri.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
+  const client = await new MongoClient(uri.toString()).connect();
+  try {
+    await page.goto(
+      `/accounts/${account._id}/transactions?view=templates&preset=inactive`,
+    );
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
     await client
       .db()
       .collection('recurrence_roots')
       .updateOne({ _id: recurrenceId }, { $inc: { mutationVersion: 1 } });
     await page.locator('.item-menu summary').click();
-    // A short controlled delay makes the in-flight disabled state observable without changing the server response.
+    // Keep the real request in flight until the disabled-state assertion has run.
+    let release: (() => void) | undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
     await page.route(/\/activate$/, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await held;
       await route.continue();
     });
-    page.once('dialog', (dialog) => dialog.accept());
-    const lifecycleButton = page.locator('.item-menu > button').nth(1);
-    await expect(lifecycleButton).toHaveText('Aktivieren');
-    await lifecycleButton.click();
-    // The action closes its details menu and changes its label while pending;
-    // keep a stable DOM locator so the disabled-state assertion survives both.
-    await expect(lifecycleButton).toBeDisabled();
+    try {
+      page.once('dialog', (dialog) => dialog.accept());
+      const lifecycleButton = page.locator('.item-menu > button').nth(1);
+      await expect(lifecycleButton).toHaveText('Aktivieren');
+      await lifecycleButton.click();
+      await expect(lifecycleButton).toBeDisabled();
+      const response = page.waitForResponse(
+        (result) =>
+          result.request().method() === 'POST' &&
+          new URL(result.url()).pathname === `${rootPath}/activate`,
+      );
+      release?.();
+      expect((await response).status()).toBe(409);
+    } finally {
+      release?.();
+    }
     await page.unroute(/\/activate$/);
     await expect(page.getByRole('alert')).toContainText(
       'zwischenzeitlich geändert',

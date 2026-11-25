@@ -1,8 +1,8 @@
 import { MongoClient, ObjectId } from 'mongodb';
-import { mkdir } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { test, expect } from './helpers/test-fixture';
 import { registerRealUser, postJson, getJson } from './helpers/real-api';
+import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import type {
   AccountCalendar,
   ChangeAccountTimeZone,
@@ -12,9 +12,16 @@ test.use({
   storageState: { cookies: [], origins: [] },
   timezoneId: 'Pacific/Auckland',
 });
-test('P04 real owner save, lost reply recovery, account isolation, keyboard/mobile and read-only member', async ({
+function isolatedClient() {
+  const uri = new URL(process.env['TEST_MONGODB_URI']!);
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(uri.hostname);
+  expect(uri.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
+  return new MongoClient(uri.toString()).connect();
+}
+
+test('P04 real owner save and lost reply recovery', async ({
   page,
-}) => {
+}, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
@@ -25,16 +32,7 @@ test('P04 real owner save, lost reply recovery, account isolation, keyboard/mobi
   const a = await postJson<{ _id: string }>(page, user, '/api/accounts', {
     name: 'P04 Berlin',
   });
-  const b = await postJson<{ _id: string }>(page, user, '/api/accounts', {
-    name: 'P04 Tokyo',
-    timeZone: 'Asia/Tokyo',
-  });
-  const uri = new URL(process.env['TEST_MONGODB_URI']!);
-  expect(['localhost', '127.0.0.1', '[::1]']).toContain(uri.hostname);
-  expect(uri.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
-  const client = await new MongoClient(uri.toString()).connect();
-  const output = resolve('../../docs/agents/runs/P04-evidence');
-  await mkdir(output, { recursive: true });
+  const client = await isolatedClient();
   try {
     await page.goto(`/accounts/${a._id}/manage/master-data`);
     const section = page.locator('tbf-account-time-zone-settings');
@@ -96,9 +94,62 @@ test('P04 real owner save, lost reply recovery, account isolation, keyboard/mobi
     );
     await expect(section).toContainText(saved.calendar.currentMonth);
     await page.screenshot({
-      path: resolve(output, 'account-zone-owner.png'),
+      path: testInfo.outputPath('account-zone-owner.png'),
       fullPage: true,
     });
+    expect(errors).toEqual([]);
+  } finally {
+    await client.close();
+  }
+});
+
+test('P04 real account isolation, keyboard/mobile and read-only member', async ({
+  page,
+}, testInfo) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /NG\d{4,5}/.test(message.text()))
+      errors.push(message.text());
+  });
+  const user = await registerRealUser(page, 'P04 mobile owner');
+  const a = await postJson<{ _id: string }>(page, user, '/api/accounts', {
+    name: 'P04 mobile Berlin',
+  });
+  const b = await postJson<{ _id: string }>(page, user, '/api/accounts', {
+    name: 'P04 Tokyo',
+    timeZone: 'Asia/Tokyo',
+  });
+  const { calendar } = await getJson<{ calendar: AccountCalendar }>(
+    page,
+    user,
+    `/api/accounts/${a._id}`,
+  );
+  const path = `/api/accounts/${a._id}/time-zone`;
+  const data = {
+    timeZone: 'America/New_York',
+    expectedVersion: calendar.zone.accountVersion,
+    commandId: randomUUID(),
+  };
+  const challenge = await page.request.post(path, {
+    headers: user.headers,
+    data,
+  });
+  expect(challenge.status(), await challenge.text()).toBe(428);
+  const proof = MutationProofRequiredSchema.parse(await challenge.json());
+  const pending = await page.request.post(path, {
+    headers: { ...user.headers, 'X-Tobu-Mutation': proof.mutationProof },
+    data,
+  });
+  expect(pending.status(), await pending.text()).toBe(200);
+  const client = await isolatedClient();
+  try {
+    const section = page.locator('tbf-account-time-zone-settings');
+    const select = page.getByLabel('Neue Kontozeitzone', { exact: true });
+    await page.goto(`/accounts/${a._id}/manage/master-data`);
+    await expect(page.getByTestId('pending-account-zone')).toContainText(
+      'America/New_York',
+    );
     await page.goto(`/accounts/${b._id}/manage/master-data`);
     await expect(section).toContainText('Aktuell: Asia/Tokyo');
     await expect(select).toHaveValue('Asia/Tokyo');
@@ -154,7 +205,7 @@ test('P04 real owner save, lost reply recovery, account isolation, keyboard/mobi
       ),
     ).toBe(true);
     await page.screenshot({
-      path: resolve(output, 'account-zone-owner-mobile.png'),
+      path: testInfo.outputPath('account-zone-owner-mobile.png'),
       fullPage: true,
     });
     // Isolated role fixture: no production authorization bypass or foreign database.
@@ -180,7 +231,7 @@ test('P04 real owner save, lost reply recovery, account isolation, keyboard/mobi
     await expect(select).toHaveCount(0);
     await expect(button).toHaveCount(0);
     await page.screenshot({
-      path: resolve(output, 'account-zone-member-mobile.png'),
+      path: testInfo.outputPath('account-zone-member-mobile.png'),
       fullPage: true,
     });
     expect(errors).toEqual([]);

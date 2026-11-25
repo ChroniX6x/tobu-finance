@@ -57,7 +57,7 @@ export class RecurrenceLifecycleError extends Error {
 const id = (value: unknown) => String(value).toLowerCase();
 const stableId = (value: string) => new Types.ObjectId(createHash('sha256').update(value).digest().subarray(0, 12));
 
-async function authority(context: AuthorizedContext, accountId: Types.ObjectId, session: ClientSession) {
+export async function assertRecurrenceMutationAuthority(context: AuthorizedContext, accountId: Types.ObjectId, session: ClientSession) {
     const user = await User.exists({ _id: context.actor.userId, isActive: true }).session(session);
     const member = await Member.findOne({ _id: context.account.memberId, userId: context.actor.userId }).session(session).lean();
     const account = await Account.findById(accountId, { members: 1 }).session(session).lean();
@@ -65,7 +65,7 @@ async function authority(context: AuthorizedContext, accountId: Types.ObjectId, 
     if (!member || !account?.members.some((entry) => String(entry.memberId) === context.account.memberId && entry.role === context.account.role)) throw new RecurrenceLifecycleError(404, 'NOT_FOUND');
 }
 
-function scope() {
+export function recurrenceMutationScope() {
     return createRecurrenceActivityScope(async ({ session, kind, id: recordId, accountId, attest }) => {
         const aid = new Types.ObjectId(accountId);
         if (kind === 'recurrence') {
@@ -112,7 +112,7 @@ export async function changeRecurrenceLifecycle(context: AuthorizedContext, recu
         } catch {
             throw new RecurrenceLifecycleError(409, 'INVALID_STATE');
         }
-        const replay = await reconcileRecurrenceActivity(context, command, priorIntents, scope());
+        const replay = await reconcileRecurrenceActivity(context, command, priorIntents, recurrenceMutationScope());
         if (!replay) throw new RecurrenceLifecycleError(409, 'INVALID_STATE');
         const detail = await getRecurrenceDetail(context, id(recurrenceId));
         if (!detail) throw new RecurrenceLifecycleError(503, 'COMMIT_UNKNOWN');
@@ -153,8 +153,8 @@ export async function changeRecurrenceLifecycle(context: AuthorizedContext, recu
                 transactionId: id(stableId(`${identity}:${currentMonth}:transaction`))
             }
         });
-    const committed = await commitRecurrenceActivity(context, command, intents, scope(), async (session) => {
-        await authority(context, accountId, session);
+    const committed = await commitRecurrenceActivity(context, command, intents, recurrenceMutationScope(), async (session) => {
+        await assertRecurrenceMutationAuthority(context, accountId, session);
         const root = await RecurrenceRoot.findOne({ _id: recurrenceId, accountId }).session(session).lean<Root>();
         if (!root) throw new RecurrenceLifecycleError(404, 'NOT_FOUND');
         if (root.mutationVersion !== request.expectedVersion) throw new RecurrenceLifecycleError(409, 'VERSION_STALE');

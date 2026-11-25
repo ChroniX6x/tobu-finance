@@ -269,3 +269,15 @@ dd {
     grid-column: 1 / -1;
   }
 }
+.occurrence-confirmation {
+  margin: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+}
+
+.occurrence-confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

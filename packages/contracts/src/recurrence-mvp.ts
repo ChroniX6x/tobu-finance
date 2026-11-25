@@ -94,6 +94,7 @@ export const RecurrenceParentSchema = z
         amountMinor: Minor,
         bookDate: BankDateCarrierSchema.nullable(),
         month: CanonicalUtcMonthAnchorSchema,
+        mutationVersion: z.number().int().nonnegative().optional(),
         provenance: RecurrenceProvenanceSchema
     })
     .superRefine((parent, ctx) => {
@@ -148,6 +149,7 @@ export const RecurrenceDetailSchema = z
     .strictObject({
         recurrence: RecurrenceRootSchema,
         callerRole: Role,
+        currentMonth: MonthKeySchema.optional(),
         pendingCount: Count,
         openTaskCount: Count,
         nextDue: RecurrencePreviewSchema.nullable(),
@@ -172,7 +174,14 @@ export const RecurrenceCandidatesQuerySchema = RecurrencePageQuerySchema.extend(
     amountMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional()
 });
 export const RecurrencePreviewListSchema = z.strictObject({ items: z.array(RecurrencePreviewSchema).max(4) });
-export const RecurrenceHistorySchema = z.strictObject({ items: z.array(RecurrenceOccurrenceSchema).max(100), previousCursor: Cursor, nextCursor: Cursor });
+export const RecurrenceHistorySchema = z.strictObject({
+    items: z.array(RecurrenceOccurrenceSchema).max(100),
+    previousCursor: Cursor,
+    nextCursor: Cursor,
+    currentMonth: MonthKeySchema.optional(),
+    isActive: z.boolean().optional(),
+    mutationVersion: Version.optional()
+});
 export const RecurrenceRevisionsSchema = z.strictObject({ items: z.array(RecurrenceRevisionSchema).max(100), previousCursor: Cursor, nextCursor: Cursor });
 export const RecurrenceCandidatesSchema = z.strictObject({ items: z.array(RecurrenceParentSchema).max(100), nextCursor: Cursor });
 const mutation = { expectedVersion: Version, commandId: RecurrenceCommandIdSchema };
@@ -182,7 +191,11 @@ export const RecurrenceCreateSchema = z.strictObject({ config: RecurrenceConfigS
 export const RecurrenceUpdateSchema = z.strictObject({ ...mutation, config: RecurrenceConfigPatchSchema, currentChoice: currentChoice.optional(), confirmPendingConflicts: z.boolean() });
 export const RecurrenceLifecycleSchema = z.strictObject({ ...mutation, currentChoice: currentChoice.optional() });
 export const RecurrenceDeactivateSchema = z.strictObject(mutation);
-export const RecurrenceSkipSchema = z.strictObject({ ...mutation, confirmPendingRemoval: z.boolean() });
+export const RecurrenceSkipSchema = z.strictObject({
+    ...mutation,
+    confirmPendingRemoval: z.boolean(),
+    pending: z.strictObject({ id: ObjId, version: z.number().int().nonnegative() }).optional()
+});
 export const RecurrenceUnskipSchema = z.strictObject({ ...mutation, currentChoice: releaseChoice.optional() });
 export const RecurrenceLinkSchema = z.strictObject({ ...mutation, transactionId: ObjId, confirmPendingRemoval: z.boolean() });
 export const RecurrenceReassignSchema = z.strictObject({

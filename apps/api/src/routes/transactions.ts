@@ -171,7 +171,7 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             return {
                 ...parent,
                 ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
-                    ? { generatedBooking: { title: revision.config.title, occurrenceKey: origin.occurrenceKey, requiresPositiveAmount: revision.config.expectedAmountMinor === 0 } }
+                    ? { generatedBooking: { title: revision.config.title, recurrenceId: String(origin.recurrenceId), occurrenceKey: origin.occurrenceKey, requiresPositiveAmount: revision.config.expectedAmountMinor === 0 } }
                     : {}),
                 children: childMap.get(String(parent._id)) ?? []
             };
@@ -430,6 +430,7 @@ r.delete('/:id', async (req, res) => {
         if (!current) return { status: 404 };
         if (await Transaction.exists({ parentTransactionId: current._id, accountId: { $ne: current.accountId } }).session(session)) throw new HttpError(422, { error: 'SPLIT_ACCOUNT_MISMATCH' });
         if (current.parentTransactionId && !(await Transaction.exists({ _id: current.parentTransactionId, accountId: current.accountId, parentTransactionId: null }).session(session))) throw new DomainRejection(422, { error: 'PARENT_NOT_FOUND' });
+        if (current.provenance?.currentAssignment) throw new HttpError(422, { error: 'OCCURRENCE_ACTION_REQUIRED' });
         const childCount = await Transaction.countDocuments({ parentTransactionId: current._id, accountId: current.accountId }).session(session);
         const intent: ActivityIntent = current.parentTransactionId
             ? { code: 'transaction.splitChildDeleted', subject: { kind: 'transaction', id: String(current._id) }, params: { transactionId: String(current._id), parentTransactionId: String(current.parentTransactionId) } }

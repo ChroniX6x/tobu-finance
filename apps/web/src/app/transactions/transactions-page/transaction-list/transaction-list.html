@@ -177,15 +177,36 @@
               tooltipPosition="top"
               (onClick)="addSplit(tx, $event)"
             />
-            <p-button
-              icon="pi pi-trash"
-              size="small"
-              [text]="true"
-              severity="danger"
-              pTooltip="Löschen"
-              tooltipPosition="top"
-              (onClick)="deleteTransaction(tx, $event)"
-            />
+            @if (tx.generatedBooking; as origin) {
+              @if (origin.recurrenceId) {
+                <a
+                  [routerLink]="[
+                    '/accounts',
+                    accountId(),
+                    'transactions',
+                    'recurrences',
+                    origin.recurrenceId,
+                    'history',
+                  ]"
+                  [queryParams]="{
+                    historyFromMonth: origin.occurrenceKey,
+                    historyToMonth: origin.occurrenceKey,
+                  }"
+                  (click)="$event.stopPropagation()"
+                  >Vorlagentermin</a
+                >
+              }
+            } @else {
+              <p-button
+                icon="pi pi-trash"
+                size="small"
+                [text]="true"
+                severity="danger"
+                pTooltip="Löschen"
+                tooltipPosition="top"
+                (onClick)="deleteTransaction(tx, $event)"
+              />
+            }
           </div>
         </td>
       </tr>

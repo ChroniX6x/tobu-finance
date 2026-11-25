@@ -8,6 +8,8 @@ Account-Activity E06: [Read-API, Desktop-/Mobile-Ansicht, Cursor/Privacy und Dia
 
 Voraussetzungen: Node 24.13.1, npm 11.8.0, Docker mit Compose und laufender Linux-Engine. Windows/VS Code ist der primäre Prüfpfad; die Node-Skripte unterstützen auch Linux/macOS. Keine native MongoDB-Installation nötig. MongoDB ist für Entwicklung und Tests auf **mongo:9.0.4** festgelegt (auf Nutzerwunsch neueste veröffentlichte Version, geprüft am 21.10.2026 anhand der [offiziellen Image-Liste](https://github.com/docker-library/docs/blob/master/mongo/README.md)). Die Freigabe dieser Kombination erfolgt über Gate 3, nicht allein durch den Download.
 
+Für lokale Browsertests auf einem ausgelasteten Rechner begrenzt `TOBU_PLAYWRIGHT_WORKERS` die Zahl der Playwright-Worker. Beispiel unter PowerShell: `$env:TOBU_PLAYWRIGHT_WORKERS='2'; npm run e2e`. Dieselbe Einstellung gilt im Vollgate. Der separate Real-API-Runner verwendet weiterhin seinen expliziten Einzelworker.
+
 ## Erstes Setup
 
 Ab der Erweiterung für sichere Migrationen läuft lokale Docker-MongoDB als Single-Node-Replica-Set. Bei einem bereits vorhandenen Standalone-Volume zuerst die [Umstellung mit geprüfter Sicherung](database/migration-progress.md) durchführen. `setup`/`dev` verweigern eine ungeprüfte Übernahme. Neue leere Installationen und reguläre Neustarts initialisieren das Replica Set automatisch. Der aktive Migrationsrunner unterstützt transaktionale und kontrollierte strukturelle Änderungen; Einstieg und Nachweise stehen im [Migrations-Handover](database/migration-handover.md).
@@ -24,13 +26,13 @@ npm run dev
 
 Für die Angular-Unit-Tests zusätzlich Chrome installieren. `setup` legt fehlende `.env`-Dateien an, ergänzt fehlende Werte und erzeugt lokale RSA-Schlüssel. Vorhandene Werte und Schlüssel bleiben erhalten. Ein fehlender öffentlicher Schlüssel wird aus dem privaten abgeleitet; widersprüchliche Schlüssel führen zum Abbruch. Keine Systemsoftware wird automatisch installiert.
 
-`setup` startet die ausgewählte Datenbank, initialisiert die Baseline und ergänzt einmalig die Demo. Wiederholtes Setup prüft den Stand; es ersetzt keine manuell geänderten Daten und füllt eine bereits abgeschlossene Demo nicht automatisch erneut auf. `dev` prüft Ports, Docker/DB und Baseline, startet die API, wartet auf `/ready` und startet anschließend Angular. Es führt keine Seeds oder Schemaänderungen aus.
+`setup` startet die ausgewählte Datenbank, initialisiert die Baseline und ergänzt einmalig die Demo. Wiederholtes Setup prüft den Stand; es ersetzt keine manuell geänderten Daten und füllt eine bereits abgeschlossene Demo nicht automatisch erneut auf. `dev` prüft zuerst die Ports und wartet auf die erste erfolgreiche Ausgabe des Contracts-Watchers. Danach prüft es Docker, Datenbank und Baseline, startet die API und wartet auf `/ready`. Nach dem Start von Angular prüft es die API erneut und meldet die gesamte Umgebung als bereit. Es führt keine Seeds oder Schemaänderungen aus.
 
 Web: <http://localhost:4200>, API-Readiness: <http://127.0.0.1:4000/ready>, OpenAPI: <http://127.0.0.1:4000/docs>. Angular leitet relative `/api`-Aufrufe an die API weiter. Login, Refresh und Logout nutzen dadurch dieselbe Browser-Origin. Der HttpOnly-Refresh-Cookie gilt für `/api/auth`, damit er auch beim Logout mitgesendet wird.
 
 ## Täglicher Betrieb und Datenpersistenz
 
-Docker Desktop starten, dann `npm run dev`. Änderungen an API und Web werden beobachtet. `Ctrl+C` beendet die von diesem Start erzeugten API-/Web-Prozesse. MongoDB bleibt verfügbar. `npm run dev:down` stoppt MongoDB und behält das benannte Volume `<COMPOSE_PROJECT>_mongo-data`.
+Docker Desktop starten, dann `npm run dev`. Änderungen an API und Web werden beobachtet. Der API-Watcher startet bei Änderungen an Quellcode oder kompilierten Contracts neu. Ein Zugriff auf unveränderte Dateien löst keinen Neustart aus. `Ctrl+C` beendet die von diesem Start erzeugten Prozesse. MongoDB bleibt verfügbar. `npm run dev:down` stoppt MongoDB und behält das benannte Volume `<COMPOSE_PROJECT>_mongo-data`.
 
 Manuell erstellte Testdaten bleiben nach Containerstopp, Windows-Neustart und erneutem `npm run dev` vorhanden. Sie liegen im Volume, nicht im kurzlebigen Container. `docker compose down -v`, manuelles Löschen des Volumes oder der explizite DB-Reset löschen diese Daten. Ein anderer Projektname verwendet ein anderes Volume; die alten Daten sind dann nicht automatisch im neuen Projekt sichtbar.
 
@@ -160,6 +162,7 @@ Bei Erstanlage ist eine IANA-Zone wählbar; in den Stammdaten sehen Member den K
 Gezielt: nach `npm run build:api` die drei `apps/api/tests/integration/account-time-zone*.test.mjs` und `node scripts/test-stack.mjs browser account-time-zone.real.spec.ts` ausführen. Letzterer verwendet den bestehenden isolierten Stack; ohne Dateinamen läuft die vollständige Realbrowsergruppe. Bei Infrastrukturfehlern abbrechen, keine vorhandene Datenbank als Ersatz. [Migration/Recovery](database/migration-handover.md) und [aktueller Abnahmestand](agents/runs/P04.md) bleiben verbindlich.
 
 Transaktionale Migrationen bleiben der Standard. Index-, Validator-, Collection- und größere Datenumbauten verwenden den bestätigten strukturellen Modus mit geprüftem Backup und Wiederherstellungsjournal. Siehe [Agent-Anleitung](database/migration-authoring.md) und [Betrieb/Recovery](database/structural-migrations.md). `dev` migriert oder restauriert niemals automatisch. Lokale Archive liegen unter `backups/migrations/`; Docker-Daten bleiben im bisherigen persistenten Volume.
+
 # P03: Buchungsvorlagen bleiben deaktiviert
 
 Der autorisierte GET `/api/accounts/:accountId/recurrence-availability` meldet derzeit drei feste False-Werte (`implemented`, `enabled`, `autoEnsureEnabled`). Der neue accountgescopte Recurrence-Namespace ist serverseitig gesperrt. Es gibt keinen Env-Schalter zur Aktivierung; spätere Umsetzung und Abnahme bleiben erforderlich. Legacy-Routen behalten ihre P02-Berechtigungsregeln. [Verträge und Grenzen](architecture/recurrence-contract.md).

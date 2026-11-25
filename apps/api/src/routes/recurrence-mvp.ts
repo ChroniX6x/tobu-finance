@@ -7,6 +7,7 @@ import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-
 import { RecurrenceCreateError, createRecurrence } from '../services/recurrence-create.js';
 import { RecurrenceUpdateError, updateRecurrence } from '../services/recurrence-update.js';
 import { changeRecurrenceLifecycle, RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
+import { changeRecurrenceOccurrence } from '../services/recurrence-occurrence-actions.js';
 
 const router = Router({ mergeParams: true });
 
@@ -119,6 +120,40 @@ for (const [path, activating] of [
                 const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
                 const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
                 res.status(unavailable ? 404 : unauthenticated ? 401 : 409).json(RecurrenceErrorSchema.parse({ code, message: 'Autorisierung oder Datenstand hat sich geändert.' }));
+                return;
+            }
+            next(error);
+        }
+    });
+}
+
+for (const action of ['skip', 'unskip'] as const) {
+    router.post(`/:recurrenceId/occurrences/:occurrenceKey/${action}`, async (req, res, next) => {
+        const params = req.params as Record<string, string>;
+        const context = await requireAccountContext(req, res, params['accountId']);
+        if (!context) return;
+        try {
+            res.status(200).json(await changeRecurrenceOccurrence(context, params['recurrenceId'] ?? '', params['occurrenceKey'] ?? '', action, req.body));
+        } catch (error) {
+            if (error instanceof RecurrenceLifecycleError) {
+                const message =
+                    error.code === 'CURRENT_CHOICE_REQUIRED'
+                        ? 'Bitte entscheiden, ob jetzt eine Buchung erzeugt werden soll.'
+                        : error.code === 'VERSION_STALE'
+                          ? 'Der Termin oder die Buchung hat sich geändert. Bitte den aktuellen Stand prüfen.'
+                          : 'Die Terminaktion konnte nicht ausgeführt werden.';
+                res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
+                return;
+            }
+            if (error instanceof ActivityCommitUnknown) {
+                res.status(503).json(RecurrenceErrorSchema.parse({ code: 'COMMIT_UNKNOWN', message: 'Das Ergebnis ist noch nicht bestätigt. Bitte erneut laden.' }));
+                return;
+            }
+            if (error instanceof ActivityWriteError) {
+                const unavailable = ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message);
+                const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
+                const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
+                res.status(unavailable ? 404 : unauthenticated ? 401 : 409).json(RecurrenceErrorSchema.parse({ code, message: 'Der Zugriff oder der Datenstand hat sich geändert.' }));
                 return;
             }
             next(error);

@@ -1,14 +1,13 @@
 import { createHash, randomUUID } from 'node:crypto';
 import mongoose, { Types, type ClientSession } from 'mongoose';
-import { monthKeyToAnchorIso } from '@tobu/contracts/calendar';
 import { RecurrenceEnsureSchema, RecurrenceEnsureResultSchema, RecurrenceParentSchema } from '@tobu/contracts/recurrence-mvp';
-import { DateTime } from 'luxon';
 import { User } from '../auth/models.js';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import { isTrustedAccountContext } from '../auth/account-context.js';
 import { createSystemActor } from '../auth/system-actor.js';
 import { ActivityCommitUnknown, activityBatch, activityCommand, lockActivityUser } from './activity-writer.js';
 import { commitRecurrenceActivity } from './recurrence-activity.js';
+import { createGeneratedRecurrenceParent } from './recurrence-generated-parent.js';
 import { createRecurrenceActivityScope } from './recurrence-activity-scope.js';
 import { accountCalendar } from './account-time-zone-policy.js';
 import { now } from '../lib/clock.js';
@@ -200,7 +199,6 @@ export async function ensureCurrentRecurrences(context: AuthorizedContext, rawBo
 
             const occurrenceId = stableId(`${accountId}:${recurrenceId}:${currentMonth}:occurrence`);
             const transactionId = stableId(`${accountId}:${recurrenceId}:${currentMonth}:transaction`);
-            const month = DateTime.fromISO(monthKeyToAnchorIso(currentMonth), { zone: 'utc' }).toJSDate();
             const intent = {
                 code: 'occurrence.generated' as const,
                 subject: { kind: 'occurrence' as const, id: occurrenceId.toHexString() },
@@ -243,30 +241,7 @@ export async function ensureCurrentRecurrences(context: AuthorizedContext, rawBo
                 }
 
                 await lockActivityUser(context.actor.userId, session);
-                await Transaction.create(
-                    [
-                        {
-                            _id: transactionId,
-                            accountId,
-                            title: config.title,
-                            categoryId: config.categoryId,
-                            type: config.type,
-                            amountMinor: config.expectedAmountMinor,
-                            month,
-                            bookDate: null,
-                            status: 'pending',
-                            isFromSharedAccount: config.source === 'shared',
-                            paidByMemberId: payerId,
-                            parentTransactionId: null,
-                            provenance: {
-                                origin: 'generated',
-                                generatedFrom: { recurrenceId, occurrenceKey: currentMonth, sourceRevisionId: revision._id },
-                                currentAssignment: { recurrenceId, occurrenceKey: currentMonth, sourceRevisionId: revision._id }
-                            }
-                        }
-                    ],
-                    { session }
-                );
+                await createGeneratedRecurrenceParent(session, { transactionId, accountId, recurrenceId, sourceRevisionId: revision._id, occurrenceKey: currentMonth, config: { ...config, categoryId: String(config.categoryId) }, payerId });
                 await RecurrenceOccurrence.create(
                     [
                         {
