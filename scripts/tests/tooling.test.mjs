@@ -70,6 +70,14 @@ test('port conflicts, early process exit and shutdown are bounded', async () => 
     assert.ok(running.exitCode !== null || running.signalCode !== null);
 });
 
+test('captured setup reports its deadline when a process stalls', async () => {
+    await assert.rejects(() => capture(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {}, { label: 'Lifecycle setup', ms: 200 }), /Lifecycle setup timed out after 200 ms/);
+});
+
+test('captured setup can be interrupted before its deadline', async () => {
+    await assert.rejects(() => capture(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {}, { label: 'Lifecycle setup', ms: 30000, signal: AbortSignal.timeout(200) }), /Lifecycle setup interrupted/);
+});
+
 test('environment setup preserves bytes and keys; missing public key is derived', async () => {
     const scratch = await mkdtemp(join(root, 'tmp-env-test-'));
     try {

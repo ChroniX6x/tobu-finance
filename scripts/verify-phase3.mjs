@@ -26,20 +26,19 @@ const env = { ...process.env, DB_MODE: 'docker', DB_PORT: String(dbPort), API_PO
 const uri = loadConfig(env).uri;
 const workspace = resolve(root, 'scripts/workspace.mjs');
 const command = (name, extra = {}) => capture(process.execPath, [workspace, name], { cwd: root, env: { ...env, ...extra } });
+const interruption = new AbortController();
+const setup = () => capture(process.execPath, [workspace, 'setup'], { cwd: root, env }, { label: 'Lifecycle setup', ms: 300000, signal: interruption.signal });
 let dev,
     client,
     databaseCreated = false;
-let aborted = false;
-process.on('SIGINT', () => {
-    aborted = true;
+const interrupt = () => {
+    interruption.abort();
     void stop(dev);
-});
-process.on('SIGTERM', () => {
-    aborted = true;
-    void stop(dev);
-});
+};
+process.on('SIGINT', interrupt);
+process.on('SIGTERM', interrupt);
 const checkAbort = () => {
-    if (aborted) throw new Error('Gate 3 interrupted');
+    if (interruption.signal.aborted) throw new Error('Gate 3 interrupted');
 };
 async function snapshot() {
     const db = client.db();
@@ -86,7 +85,7 @@ try {
     }
     checkAbort();
     databaseCreated = true; // Own UUID project only; cleanup also handles interrupted setup.
-    console.log(await command('setup'));
+    console.log(await setup());
     const rootEnv = await readFile(resolve(root, '.env'), 'utf8');
     const apiEnv = await readFile(resolve(apiRoot, '.env'), 'utf8');
     client = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
@@ -96,7 +95,8 @@ try {
         .collection('_gate_manual')
         .insertOne({ text: 'Manuelle Testdaten bleiben erhalten', createdAt: new Date('2026-04-02') });
     const baseline = await snapshot();
-    console.log(await command('setup'));
+    checkAbort();
+    console.log(await setup());
     assert.equal(await readFile(resolve(root, '.env'), 'utf8'), rootEnv);
     assert.equal(await readFile(resolve(apiRoot, '.env'), 'utf8'), apiEnv);
     assert.deepEqual(await snapshot(), baseline, 'Repeated setup must preserve all data');

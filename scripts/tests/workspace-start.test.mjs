@@ -5,6 +5,7 @@ import { once } from 'node:events';
 import { access, mkdtemp, readFile, readdir, rm, stat, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { apiRequire, root } from '../lib/config.mjs';
 import { capture, start, stop } from '../lib/processes.mjs';
@@ -21,29 +22,48 @@ test('contracts watcher signals readiness only after a successful initial emit',
     await writeFile(
         config,
         JSON.stringify({
-            compilerOptions: { outDir: 'out', declaration: true, noEmitOnError: true, types: [] },
+            compilerOptions: { outDir: 'out', declaration: true, noEmitOnError: true, lib: ['ES5'], types: [] },
             files: ['contract.ts']
         })
     );
-    const watch = () =>
-        start(process.execPath, [resolve(root, 'scripts/watch-contracts.mjs'), config], {
+    const watch = () => {
+        const started = performance.now();
+        const child = start(process.execPath, [resolve(root, 'scripts/watch-contracts.mjs'), config], {
             cwd: root,
-            stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
+            stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
             detached: process.platform !== 'win32'
         });
+        let transcript = '';
+        const captureDiagnostic = (chunk) => {
+            transcript = `${transcript}${Math.round(performance.now() - started)} ms: ${chunk}`.slice(-4000);
+        };
+        child.stdout.on('data', captureDiagnostic);
+        child.stderr.on('data', captureDiagnostic);
+        return {
+            child,
+            async initialEmit() {
+                try {
+                    await waitForStartup(child, 'Fixture watcher', 15000);
+                } catch (error) {
+                    if (!error.message.endsWith('failed to start')) t.diagnostic(`Initial TypeScript build, ${Math.round(performance.now() - started)} ms:\n${transcript || '(no compiler output)'}`);
+                    throw error;
+                }
+            }
+        };
+    };
     const input = resolve(scratch, 'contract.ts');
     await writeFile(input, 'export const value: number = "invalid";');
     const invalid = watch();
     try {
-        await assert.rejects(waitForStartup(invalid, 'Fixture watcher', 15000), /failed to start/);
+        await assert.rejects(invalid.initialEmit(), /failed to start/);
         await assert.rejects(access(resolve(scratch, 'out/contract.js')), { code: 'ENOENT' });
     } finally {
-        await stop(invalid);
+        await stop(invalid.child);
     }
     await writeFile(input, 'export const value: number = 17;');
     const valid = watch();
     try {
-        await waitForStartup(valid, 'Fixture watcher', 15000);
+        await valid.initialEmit();
         assert.match(await readFile(resolve(scratch, 'out/contract.js'), 'utf8'), /= 17/);
         assert.match(await readFile(resolve(scratch, 'out/contract.d.ts'), 'utf8'), /value: number/);
         await writeFile(input, 'export const value: number = 42;');
@@ -56,7 +76,7 @@ test('contracts watcher signals readiness only after a successful initial emit',
         } while (Date.now() < deadline);
         assert.match(updated, /= 42/, 'watcher continues emitting after initial readiness');
     } finally {
-        await stop(valid);
+        await stop(valid.child);
     }
 
     const service = resolve(scratch, 'service.ts');

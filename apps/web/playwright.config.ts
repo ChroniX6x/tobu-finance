@@ -1,9 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 import type { TestOptions } from './tests/e2e/helpers/test-fixture';
-import { resolve } from 'node:path';
 
 const webRoot = __dirname;
-const REAL_AUTH_STATE = resolve(webRoot, '.playwright-real-auth.json');
+const realAuthState = process.env['TOBU_REAL_AUTH_STATE'];
 const webPort = Number(process.env['WEB_PORT'] || 4200);
 const baseURL = `http://localhost:${webPort}`;
 const requestedWorkers = process.env['TOBU_PLAYWRIGHT_WORKERS'];
@@ -17,6 +16,7 @@ export default defineConfig<TestOptions>({
   testDir: './tests/e2e',
   fullyParallel: true,
   workers,
+  outputDir: process.env['TOBU_E2E_OUTPUT_DIR'] ?? 'test-results/mock',
   // Allow slower hosts to render while parallel browsers record video.
   // These are upper bounds, not sleeps; successful steps continue immediately.
   timeout: 60000,
@@ -54,7 +54,7 @@ export default defineConfig<TestOptions>({
         // The app's APP_INITIALIZER calls POST /api/auth/refresh with
         // withCredentials:true — the restored cookie makes the real backend
         // issue a real access token, so no auth mock is needed.
-        storageState: REAL_AUTH_STATE,
+        storageState: realAuthState,
       },
     },
   ],

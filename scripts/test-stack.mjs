@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve, dirname } from 'node:path';
+import { basename, join, resolve, dirname } from 'node:path';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
 import { root, apiRoot, webRoot, webRequire } from './lib/config.mjs';
@@ -64,6 +64,8 @@ try {
         await run(process.execPath, ['--test', `--test-concurrency=${integrationConcurrency}`, ...(selectedFiles.length ? selectedFiles.map((file) => `tests/integration/${file}`) : ['tests/integration/*.test.mjs'])], { cwd: apiRoot, env });
     } else {
         scratch = await mkdtemp(join(tmpdir(), 'tobu-e2e-'));
+        env.TOBU_REAL_AUTH_STATE = resolve(scratch, 'auth.json');
+        env.TOBU_E2E_OUTPUT_DIR = resolve(webRoot, 'test-results', basename(scratch));
         env.PORT = String(await freePort());
         do {
             env.WEB_PORT = String(await freePort());
