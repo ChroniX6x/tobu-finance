@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ObjId, MoneyMinor, Role } from './common.js';
-import { MonthKeySchema, BankDateCarrierSchema, CanonicalUtcMonthAnchorSchema, monthKeyFromAnchor, monthKeyFromBankDateCarrier, type MonthKey } from './calendar.js';
+import { MonthKeySchema, BankDateSchema, BankDateCarrierSchema, CanonicalUtcMonthAnchorSchema, monthKeyFromAnchor, monthKeyFromBankDateCarrier, type MonthKey } from './calendar.js';
 import { ActivityItemSchema, isRecurrenceActivityCode } from './activity.js';
 import { PatchTx, TransactionSchema } from './transactions.js';
 import { AccountZoneStateSchema, ChangeAccountTimeZoneSchema, DEFAULT_ACCOUNT_TIME_ZONE } from './account-time-zone.js';
@@ -102,7 +102,14 @@ export const RecurrenceParentSchema = z
         if (BankDateCarrierSchema.safeParse(parent.bookDate).success && CanonicalUtcMonthAnchorSchema.safeParse(parent.month).success && monthKeyFromBankDateCarrier(parent.bookDate!) !== monthKeyFromAnchor(parent.month))
             ctx.addIssue({ code: 'custom', path: ['month'], message: 'Financial month follows BankDate, not occurrenceKey' });
     });
-const occurrenceFields = { id: ObjId, accountId: ObjId, recurrenceId: ObjId, occurrenceKey: MonthKeySchema, sourceRevisionId: ObjId };
+const occurrenceFields = {
+    id: ObjId,
+    accountId: ObjId,
+    recurrenceId: ObjId,
+    occurrenceKey: MonthKeySchema,
+    sourceRevisionId: ObjId,
+    planned: z.strictObject({ dueDate: BankDateSchema.nullable(), amountMinor: Minor, revisionOrdinal: z.number().int().positive() }).optional()
+};
 export const RecurrenceOccurrenceSchema = z
     .discriminatedUnion('resolution', [
         z.strictObject({ ...occurrenceFields, resolution: z.literal('generated'), parent: RecurrenceParentSchema }),
@@ -164,8 +171,9 @@ export const RecurrenceHistoryQuerySchema = RecurrencePageQuerySchema.extend({
     fromMonth: MonthKeySchema.optional(),
     toMonth: MonthKeySchema.optional(),
     status: z.enum(['pending', 'booked', 'skipped', 'released']).optional(),
-    source: z.enum(['generated', 'manualLinked']).optional()
-});
+    source: z.enum(['generated', 'manualLinked']).optional(),
+    direction: z.enum(['asc', 'desc']).default('desc')
+}).refine((query) => !query.fromMonth || !query.toMonth || query.fromMonth <= query.toMonth, { path: ['toMonth'], message: 'End month must follow start month' });
 export const RecurrenceCandidatesQuerySchema = RecurrencePageQuerySchema.extend({
     q: z.string().min(1).max(200).optional(),
     fromMonth: MonthKeySchema.optional(),
@@ -176,6 +184,8 @@ export const RecurrenceCandidatesQuerySchema = RecurrencePageQuerySchema.extend(
 export const RecurrencePreviewListSchema = z.strictObject({ items: z.array(RecurrencePreviewSchema).max(4) });
 export const RecurrenceHistorySchema = z.strictObject({
     items: z.array(RecurrenceOccurrenceSchema).max(100),
+    totalCount: Count.optional(),
+    hasHistory: z.boolean().optional(),
     previousCursor: Cursor,
     nextCursor: Cursor,
     currentMonth: MonthKeySchema.optional(),

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { EMPTY, expand, map, reduce } from 'rxjs';
+import { defer, EMPTY, expand, map, reduce } from 'rxjs';
 import {
   RecurrenceDetailSchema,
   RecurrenceHistoryQuerySchema,
@@ -34,18 +34,18 @@ export class RecurrenceDetailService {
   }
 
   loadHistory(accountId: string, recurrenceId: string, rawQuery: unknown) {
-    const query = RecurrenceHistoryQuerySchema.parse(rawQuery);
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null)
-        params = params.set(key, String(value));
-    }
-    return this.http
-      .get<unknown>(
+    return defer(() => {
+      const query = RecurrenceHistoryQuerySchema.parse(rawQuery);
+      let params = new HttpParams();
+      for (const [key, value] of Object.entries(query)) {
+        if (value !== undefined && value !== null)
+          params = params.set(key, String(value));
+      }
+      return this.http.get<unknown>(
         `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/history`,
         { params },
-      )
-      .pipe(map((body) => RecurrenceHistorySchema.parse(body)));
+      );
+    }).pipe(map((body) => RecurrenceHistorySchema.parse(body)));
   }
 
   loadPending(accountId: string, recurrenceId: string) {

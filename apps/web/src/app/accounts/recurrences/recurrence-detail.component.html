@@ -356,43 +356,7 @@
         @if (value.recent.length === 0) {
           <p>Für diese Vorlage gibt es noch keinen Verlauf.</p>
         } @else {
-          <ul class="occurrence-list recent-list">
-            @for (item of value.recent; track item.id) {
-              <li>
-                <span>Geplant für: {{ item.occurrenceKey }}</span>
-                <span
-                  class="occurrence-state"
-                  [class.skipped]="item.resolution === 'skipped'"
-                  >{{ actualStatus(item) }}</span
-                >
-                @if (actualDate(item); as date) {
-                  <span class="actual-date">Ist-Datum: {{ date }}</span>
-                }
-                @if (occurrenceAction(item); as action) {
-                  @if (
-                    value.recurrence.isActive ||
-                    !value.currentMonth ||
-                    item.occurrenceKey <= value.currentMonth
-                  ) {
-                    <button
-                      type="button"
-                      class="text-button"
-                      [disabled]="occurrenceBusy()"
-                      (click)="
-                        openOccurrenceAction(item.occurrenceKey, action, item)
-                      "
-                    >
-                      {{
-                        action === "skip"
-                          ? "Diesen Termin aussetzen"
-                          : "Aussetzung aufheben"
-                      }}
-                    </button>
-                  }
-                }
-              </li>
-            }
-          </ul>
+          <ng-container [ngTemplateOutlet]="historyRowsTemplate" />
         }
       </section>
 
@@ -455,61 +419,48 @@
             (ngModelChange)="historyToMonth.set($event)"
           />
         </label>
+        <label>
+          <span>Sortierung</span>
+          <select
+            name="historyDirection"
+            [ngModel]="historyDirection()"
+            (ngModelChange)="historyDirection.set($event)"
+          >
+            <option value="desc">Neueste zuerst</option>
+            <option value="asc">Älteste zuerst</option>
+          </select>
+        </label>
         <button type="submit">Filter anwenden</button>
+        @if (historyFilterError()) {
+          <p role="alert">
+            Bitte einen gültigen Zeitraum wählen. Der Endmonat muss dem
+            Startmonat entsprechen oder danach liegen.
+          </p>
+        }
       </form>
       @if (value.items.length === 0) {
-        <p>Keine passenden Verlaufseinträge.</p>
+        @if (value.hasHistory === false) {
+          <p>Für diese Vorlage gibt es noch keinen Verlauf.</p>
+        } @else if (value.totalCount && routeHasHistoryCursor()) {
+          <p>Diese Verlaufsseite ist leer. Zurück öffnet die erste Seite.</p>
+        } @else {
+          <p>Keine passenden Verlaufseinträge.</p>
+        }
       } @else {
-        <ul class="occurrence-list">
-          @for (item of value.items; track item.id) {
-            <li>
-              <span>Geplant für: {{ item.occurrenceKey }}</span>
-              <span class="occurrence-state">{{ actualStatus(item) }}</span>
-              @if (actualDate(item); as date) {
-                <span class="actual-date">Ist-Datum: {{ date }}</span>
-              }
-              @if (occurrenceAction(item); as action) {
-                @if (
-                  value.isActive !== false ||
-                  !value.currentMonth ||
-                  item.occurrenceKey <= value.currentMonth
-                ) {
-                  <button
-                    type="button"
-                    class="text-button"
-                    [disabled]="occurrenceBusy()"
-                    (click)="
-                      openOccurrenceAction(item.occurrenceKey, action, item)
-                    "
-                  >
-                    {{
-                      action === "skip"
-                        ? "Diesen Termin aussetzen"
-                        : "Aussetzung aufheben"
-                    }}
-                  </button>
-                }
-              }
-              @if (item.parent; as parent) {
-                <a
-                  [routerLink]="['/accounts', accountId(), 'transactions']"
-                  [queryParams]="{ transactionId: parent.id }"
-                >
-                  {{
-                    parent.status === "pending"
-                      ? "Offene Buchung bearbeiten"
-                      : "Buchung öffnen"
-                  }}
-                </a>
-              }
-            </li>
-          }
-        </ul>
+        @if (value.totalCount !== undefined) {
+          <p>
+            {{ value.totalCount }}
+            {{
+              value.totalCount === 1 ? "Verlaufseintrag" : "Verlaufseinträge"
+            }}
+          </p>
+        }
+        <ng-container [ngTemplateOutlet]="historyRowsTemplate" />
       }
       <nav class="page-controls" aria-label="Verlaufsseiten">
         <button
           type="button"
-          [disabled]="!routeHasHistoryCursor()"
+          [disabled]="!hasPreviousHistoryPage()"
           (click)="previousHistoryPage()"
         >
           Zurück
@@ -579,3 +530,117 @@
     </section>
   }
 </section>
+
+<ng-template #historyRowsTemplate>
+  @if (historyRows(); as rows) {
+    <ul class="occurrence-list history-list">
+      @for (item of rows.items; track item.id) {
+        <li class="history-row">
+          <div class="history-row-values">
+            <strong>
+              Geplant für:
+              <time [attr.datetime]="item.occurrenceKey">{{
+                item.occurrenceKey
+              }}</time>
+            </strong>
+            @if (item.planned; as planned) {
+              @if (planned.dueDate) {
+                <span
+                  >Fällig am:
+                  <time [attr.datetime]="planned.dueDate">{{
+                    planned.dueDate
+                  }}</time></span
+                >
+              }
+              <span>
+                Sollbetrag:
+                @if (planned.amountMinor === 0) {
+                  Betrag unbekannt
+                } @else {
+                  {{
+                    planned.amountMinor / 100
+                      | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                  }}
+                }
+              </span>
+              <span>Quellrevision: {{ planned.revisionOrdinal }}</span>
+            }
+          </div>
+          <div class="history-row-values">
+            <span
+              class="occurrence-state"
+              [class.skipped]="item.resolution === 'skipped'"
+              >{{ actualStatus(item) }}</span
+            >
+            @if (
+              item.resolution === "generated" ||
+              item.resolution === "manualLinked"
+            ) {
+              <span>Quelle: {{ statusLabel(item.resolution) }}</span>
+            }
+            @if (item.parent; as parent) {
+              @if (actualDate(item); as date) {
+                <span class="actual-date"
+                  >Ist-Datum:
+                  <time [attr.datetime]="date">{{ date }}</time></span
+                >
+              }
+              @let bookedMonth = financialMonth(parent.month);
+              <span
+                >Buchungsmonat:
+                <time [attr.datetime]="bookedMonth">{{
+                  bookedMonth
+                }}</time></span
+              >
+              <span>
+                {{
+                  parent.status === "booked" ? "Istbetrag:" : "Offener Betrag:"
+                }}
+                {{
+                  parent.amountMinor / 100
+                    | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                }}
+              </span>
+            }
+          </div>
+          <div class="history-row-actions">
+            @if (item.parent; as parent) {
+              <a
+                [routerLink]="['/accounts', accountId(), 'transactions']"
+                [queryParams]="{ transactionId: parent.id }"
+              >
+                {{
+                  parent.status === "pending"
+                    ? "Offene Buchung bearbeiten"
+                    : "Buchung öffnen"
+                }}
+              </a>
+            }
+            @if (
+              rows.isActive ||
+              !rows.currentMonth ||
+              item.occurrenceKey <= rows.currentMonth
+            ) {
+              @if (occurrenceAction(item); as action) {
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="occurrenceBusy()"
+                  (click)="
+                    openOccurrenceAction(item.occurrenceKey, action, item)
+                  "
+                >
+                  {{
+                    action === "skip"
+                      ? "Diesen Termin aussetzen"
+                      : "Aussetzung aufheben"
+                  }}
+                </button>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>

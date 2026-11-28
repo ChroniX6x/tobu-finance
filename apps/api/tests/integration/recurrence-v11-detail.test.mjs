@@ -30,13 +30,22 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
     };
     await s.db.collection('recurrence_roots').insertOne({ _id: recurrenceId, accountId, isActive: true, mutationVersion: 1, nextRevisionOrdinal: 4, currentRevisionId: revisionId, createdAt: at, updatedAt: at });
     for (const [index, id] of revisionIds.entries()) {
-        await s.db.collection('recurrence_revisions').insertOne({ _id: id, accountId, recurrenceId, ordinal: index + 1, config, actorUserId: new ObjectId(owner.userId), createdAt: new Date(at.getTime() + index), discardedAt: null });
+        await s.db.collection('recurrence_revisions').insertOne({
+            _id: id,
+            accountId,
+            recurrenceId,
+            ordinal: index + 1,
+            config: index === 0 ? { ...config, expectedAmountMinor: 42000, dayOfMonth: 31 } : config,
+            actorUserId: new ObjectId(owner.userId),
+            createdAt: new Date(at.getTime() + index),
+            discardedAt: index === 0 ? at : null
+        });
     }
 
-    const seedOccurrence = async (occurrenceKey, resolution, status = null, bookDate = null) => {
+    const seedOccurrence = async (occurrenceKey, resolution, status = null, bookDate = null, sourceRevisionId = revisionId) => {
         const occurrenceId = new ObjectId();
         const transactionId = status ? new ObjectId() : null;
-        const assignment = { recurrenceId, occurrenceKey, sourceRevisionId: revisionId };
+        const assignment = { recurrenceId, occurrenceKey, sourceRevisionId };
         if (status) {
             const origin = resolution === 'generated' ? 'generated' : 'manual';
             await s.db.collection('transactions').insertOne({
@@ -67,7 +76,7 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
             accountId,
             recurrenceId,
             occurrenceKey,
-            sourceRevisionId: revisionId,
+            sourceRevisionId,
             resolution,
             parentTransactionId: transactionId
         });
@@ -75,12 +84,24 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
     await seedOccurrence('2026-06', 'intentionallyReleased');
     await seedOccurrence('2026-07', 'skipped');
     await seedOccurrence('2026-08', 'manualLinked', 'pending');
-    await seedOccurrence('2026-09', 'generated', 'booked', '2026-09-17');
+    await seedOccurrence('2026-09', 'generated', 'booked', '2026-10-17', revisionIds[0]);
     await seedOccurrence('2026-10', 'generated', 'pending');
     await seedOccurrence('2026-11', 'skipped');
     await seedOccurrence('2026-12', 'generated', 'booked', '2026-12-02');
+    for (const year of [2024, 2025]) {
+        for (let month = 1; month <= 12; month++) await seedOccurrence(`${year}-${String(month).padStart(2, '0')}`, 'skipped');
+    }
 
     const base = `/api/accounts/${account._id}/recurrences/${recurrenceId}`;
+    for (const direction of [1, -1]) {
+        const plan = await s.db
+            .collection('recurrence_occurrences')
+            .aggregate([{ $match: { accountId, recurrenceId, occurrenceKey: { $gte: '2024-01', $lte: '2026-12' } } }, { $sort: { occurrenceKey: direction } }, { $limit: 21 }])
+            .explain('queryPlanner');
+        const winningPlan = JSON.stringify(plan.queryPlanner.winningPlan);
+        assert.match(winningPlan, /recurrence_occurrence_(account|slot)/);
+        assert.doesNotMatch(winningPlan, /"stage":"SORT"/);
+    }
     const countSnapshot = async () => Promise.all(['events', 'recurrence_occurrences', 'transactions'].map((name) => s.db.collection(name).countDocuments({ accountId })));
     const before = await countSnapshot();
     const detail = RecurrenceDetailSchema.parse(await s.expectCall(owner, 'GET', base));
@@ -111,14 +132,48 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
         history.items.map((row) => row.occurrenceKey),
         ['2026-12', '2026-09']
     );
-    const historyPage1 = RecurrenceHistorySchema.parse(await s.expectCall(owner, 'GET', `${base}/history?limit=2`));
+    assert.equal(history.totalCount, 2);
+    assert.deepEqual(history.items[1], detail.recent[3]);
+    assert.deepEqual(history.items[1].planned, { dueDate: '2026-09-30', amountMinor: 42000, revisionOrdinal: 1 });
+    assert.equal(history.items[1].sourceRevisionId, revisionIds[0].toHexString());
+    assert.equal(history.items[1].parent.month, '2026-10-01T00:00:00.000Z');
+    assert.equal(history.items[1].parent.bookDate, '2026-10-17T00:00:00.000Z');
+    assert.equal(history.items[1].parent.amountMinor, 85000);
+    const historyPage = async (query) => RecurrenceHistorySchema.parse(await s.expectCall(owner, 'GET', `${base}/history?${new URLSearchParams(query)}`));
+    const defaultPage = await historyPage({});
+    assert.equal(defaultPage.totalCount, 31);
+    assert.equal(defaultPage.items.length, 20);
+    assert.deepEqual(defaultPage.items.slice(0, 5), detail.recent);
+    const oldestPage = await historyPage({ direction: 'asc' });
+    const oldestNextPage = await historyPage({ direction: 'asc', cursor: oldestPage.nextCursor });
+    assert.deepEqual(
+        [...oldestPage.items, ...oldestNextPage.items].map((row) => row.occurrenceKey),
+        [...(await historyPage({ limit: 100 })).items].reverse().map((row) => row.occurrenceKey)
+    );
+    const historyPage1 = await historyPage({ limit: 2 });
     assert.equal(historyPage1.previousCursor, null);
     assert.ok(historyPage1.nextCursor);
-    const historyPage2 = RecurrenceHistorySchema.parse(await s.expectCall(owner, 'GET', `${base}/history?limit=2&cursor=${encodeURIComponent(historyPage1.nextCursor)}`));
-    assert.equal(historyPage2.previousCursor, null, 'the first-page predecessor is represented by a null cursor');
+    const historyPage2 = await historyPage({ limit: 2, cursor: historyPage1.nextCursor });
+    assert.ok(historyPage2.previousCursor);
     assert.ok(historyPage2.nextCursor);
-    const historyPage3 = RecurrenceHistorySchema.parse(await s.expectCall(owner, 'GET', `${base}/history?limit=2&cursor=${encodeURIComponent(historyPage2.nextCursor)}`));
-    assert.equal(historyPage3.previousCursor, historyPage1.nextCursor, 'page 3 returns the cursor for page 2');
+    const historyPage3 = await historyPage({ limit: 2, cursor: historyPage2.nextCursor });
+    assert.deepEqual((await historyPage({ limit: 2, cursor: historyPage3.previousCursor })).items, historyPage2.items);
+    const returnedFirstPage = await historyPage({ limit: 2, cursor: historyPage2.previousCursor });
+    assert.deepEqual(returnedFirstPage.items, historyPage1.items);
+    assert.equal(returnedFirstPage.previousCursor, null);
+    const filtered = await historyPage({ direction: 'asc', fromMonth: '2026-08', toMonth: '2026-11', source: 'manualLinked', status: 'pending' });
+    assert.deepEqual(
+        filtered.items.map((row) => row.occurrenceKey),
+        ['2026-08']
+    );
+    assert.equal(filtered.totalCount, 1);
+    const empty = await historyPage({ status: 'skipped', source: 'generated' });
+    assert.deepEqual([empty.totalCount, empty.hasHistory, empty.items], [0, true, []]);
+    for (const query of [{ limit: 2, direction: 'asc' }, { limit: 2, status: 'booked' }, { limit: 3 }, { limit: 2, fromMonth: '2026-09' }]) {
+        assert.equal((await s.call(owner.token, 'GET', `${base}/history?${new URLSearchParams({ ...query, cursor: historyPage1.nextCursor })}`)).status, 400);
+    }
+    assert.equal((await s.call(outsider.token, 'GET', `${base}/history`)).status, 404);
+    assert.equal((await s.call(owner.token, 'GET', `${base}/history?fromMonth=2026-12&toMonth=2026-10`)).status, 400);
     const revisions = RecurrenceRevisionsSchema.parse(await s.expectCall(owner, 'GET', `${base}/revisions`));
     assert.deepEqual(
         revisions.items.map((item) => item.ordinal),
@@ -153,6 +208,10 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
         createdAt: at,
         discardedAt: null
     });
+    const otherHistoryUrl = `/api/accounts/${account._id}/recurrences/${brokenRecurrenceId}/history`;
+    const noHistory = RecurrenceHistorySchema.parse(await s.expectCall(owner, 'GET', `${otherHistoryUrl}?status=booked`));
+    assert.deepEqual([noHistory.totalCount, noHistory.hasHistory, noHistory.items], [0, false, []]);
+    assert.equal((await s.call(owner.token, 'GET', `${otherHistoryUrl}?${new URLSearchParams({ limit: 2, cursor: historyPage1.nextCursor })}`)).status, 400);
     await s.db
         .collection('recurrence_occurrences')
         .insertOne({ _id: new ObjectId(), accountId, recurrenceId: brokenRecurrenceId, occurrenceKey: '2026-10', sourceRevisionId: brokenRevisionId, resolution: 'generated', parentTransactionId: new ObjectId() });

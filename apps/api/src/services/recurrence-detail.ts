@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
-import { Types } from 'mongoose';
-import { monthKeyFromAnchor, monthKeyToAnchorIso, type MonthKey } from '@tobu/contracts/calendar';
+import { Types, type ClientSession, type PipelineStage } from 'mongoose';
+import { MonthKeySchema, monthKeyFromAnchor, monthKeyToAnchorIso, type MonthKey } from '@tobu/contracts/calendar';
 import {
     RecurrenceConfigSchema,
     RecurrenceDetailSchema,
@@ -180,7 +180,12 @@ function parentFor(occurrence: OccurrenceRow, parent: ParentRow | undefined) {
     });
 }
 
-function projectOccurrence(occurrence: OccurrenceRow, parents: ReadonlyMap<string, ParentRow>) {
+function projectOccurrence(occurrence: OccurrenceRow, parents: ReadonlyMap<string, ParentRow>, revisions: ReadonlyMap<string, SourceRevisionRow>) {
+    const revision = revisions.get(id(occurrence.sourceRevisionId));
+    if (!revision) throw new InvalidRecurrenceDetailData();
+    const month = MonthKeySchema.parse(occurrence.occurrenceKey);
+    const daysInMonth = DateTime.fromISO(monthKeyToAnchorIso(month), { zone: 'utc' }).daysInMonth!;
+    const day = revision.config.dayOfMonth === null ? null : Math.min(revision.config.dayOfMonth, daysInMonth);
     return RecurrenceOccurrenceSchema.parse({
         id: id(occurrence._id),
         accountId: id(occurrence.accountId),
@@ -188,6 +193,11 @@ function projectOccurrence(occurrence: OccurrenceRow, parents: ReadonlyMap<strin
         occurrenceKey: occurrence.occurrenceKey,
         sourceRevisionId: id(occurrence.sourceRevisionId),
         resolution: occurrence.resolution,
+        planned: {
+            dueDate: day === null ? null : `${month}-${String(day).padStart(2, '0')}`,
+            amountMinor: revision.config.expectedAmountMinor,
+            revisionOrdinal: revision.ordinal
+        },
         parent: parentFor(occurrence, occurrence.parentTransactionId ? parents.get(id(occurrence.parentTransactionId)) : undefined)
     });
 }
@@ -218,26 +228,38 @@ export function buildUpcoming(config: ReturnType<typeof RecurrenceConfigSchema.p
     return result;
 }
 
-async function readRows(context: AuthorizedContext, recurrenceId: string) {
+async function readHeader(context: AuthorizedContext, recurrenceId: string, session: ClientSession | null = null) {
     if (!Types.ObjectId.isValid(recurrenceId)) return null;
     const accountId = new Types.ObjectId(context.account.accountId);
-    const root = await RecurrenceRoot.findOne({ _id: recurrenceId, accountId }).lean<RootRow | null>();
+    const root = await RecurrenceRoot.findOne({ _id: recurrenceId, accountId }).session(session).lean<RootRow | null>();
     if (!root) return null;
-    const revision = await RecurrenceRevision.findOne({ _id: root.currentRevisionId, accountId, recurrenceId: root._id, discardedAt: null }).lean<RevisionRow | null>();
+    const revision = await RecurrenceRevision.findOne({ _id: root.currentRevisionId, accountId, recurrenceId: root._id, discardedAt: null }).session(session).lean<RevisionRow | null>();
     if (!revision) throw new InvalidRecurrenceDetailData();
-    const category = await Category.findOne({ _id: revision.config.categoryId, accountId }, { _id: 1 }).lean();
+    const category = await Category.findOne({ _id: revision.config.categoryId, accountId }, { _id: 1 }).session(session).lean();
     if (!category) throw new InvalidRecurrenceDetailData();
-    const account = await Account.findById(accountId).lean();
+    const account = await Account.findById(accountId).session(session).lean();
     if (!account) return null;
-    const occurrences = await RecurrenceOccurrence.find({ accountId, recurrenceId: root._id }).sort({ occurrenceKey: -1, _id: -1 }).lean<OccurrenceRow[]>();
+    return { accountId, account, root, revision };
+}
+
+type SourceRevisionRow = Pick<RevisionRow, '_id' | 'ordinal'> & { config: Pick<RevisionRow['config'], 'dayOfMonth' | 'expectedAmountMinor'> };
+
+async function readSourceRevisions(accountId: Types.ObjectId, recurrenceId: Types.ObjectId, occurrences: OccurrenceRow[], session: ClientSession | null = null) {
     const sourceRevisionIds = [...new Set(occurrences.map((occurrence) => id(occurrence.sourceRevisionId)))].map((value) => new Types.ObjectId(value));
-    const sourceRevisions = await RecurrenceRevision.find({ _id: { $in: sourceRevisionIds }, accountId, recurrenceId: root._id }, { _id: 1 }).lean<{ _id: Types.ObjectId }[]>();
+    const sourceRevisions = await RecurrenceRevision.find({ _id: { $in: sourceRevisionIds }, accountId, recurrenceId }, { ordinal: 1, 'config.dayOfMonth': 1, 'config.expectedAmountMinor': 1 })
+        .session(session)
+        .lean<SourceRevisionRow[]>();
     if (sourceRevisions.length !== sourceRevisionIds.length) throw new InvalidRecurrenceDetailData();
+    return new Map(sourceRevisions.map((revision) => [id(revision._id), revision]));
+}
+
+async function readParents(accountId: Types.ObjectId, occurrences: OccurrenceRow[], session: ClientSession | null, includeAssignmentsTo?: Types.ObjectId) {
     const parentIds = occurrences.flatMap((occurrence) => (occurrence.parentTransactionId ? [occurrence.parentTransactionId] : []));
-    const parents = await Transaction.find(
+    const byId = { _id: { $in: parentIds } };
+    return Transaction.find(
         {
             accountId,
-            $or: [{ _id: { $in: parentIds } }, { 'provenance.currentAssignment.recurrenceId': root._id }]
+            ...(includeAssignmentsTo ? { $or: [byId, { 'provenance.currentAssignment.recurrenceId': includeAssignmentsTo }] } : byId)
         },
         {
             _id: 1,
@@ -254,14 +276,17 @@ async function readRows(context: AuthorizedContext, recurrenceId: string) {
             mutationVersion: 1,
             provenance: 1
         }
-    ).lean<ParentRow[]>();
-    const parentById = new Map(parents.map((parent) => [id(parent._id), parent]));
-    return { accountId, account, root, revision, occurrences, parents, parentById };
+    )
+        .session(session)
+        .lean<ParentRow[]>();
 }
 
 export async function getRecurrenceDetail(context: AuthorizedContext, recurrenceId: string) {
-    const rows = await readRows(context, recurrenceId);
+    const rows = await readHeader(context, recurrenceId);
     if (!rows) return null;
+    const occurrences = await RecurrenceOccurrence.find({ accountId: rows.accountId, recurrenceId: rows.root._id }).sort({ occurrenceKey: -1 }).lean<OccurrenceRow[]>();
+    const [revisions, parents] = await Promise.all([readSourceRevisions(rows.accountId, rows.root._id, occurrences), readParents(rows.accountId, occurrences, null, rows.root._id)]);
+    const parentById = new Map(parents.map((parent) => [id(parent._id), parent]));
     const config = RecurrenceConfigSchema.parse({
         ...rows.revision.config,
         categoryId: id(rows.revision.config.categoryId),
@@ -287,46 +312,83 @@ export async function getRecurrenceDetail(context: AuthorizedContext, recurrence
         updatedAt: rows.root.updatedAt.toISOString()
     });
     const currentMonth = accountCalendar(rows.account, now()).currentMonth;
-    const counts = recurrenceActivityCounts(rows.root._id, rows.occurrences, rows.parents, currentMonth);
+    const counts = recurrenceActivityCounts(rows.root._id, occurrences, parents, currentMonth);
     return RecurrenceDetailSchema.parse({
         recurrence,
         callerRole: context.account.role,
         currentMonth,
         pendingCount: counts.pendingCount,
         openTaskCount: counts.openTaskCount,
-        nextDue: nextDue(config, recurrence.isActive, currentMonth, rows.occurrences),
-        recent: rows.occurrences.slice(0, 5).map((occurrence) => projectOccurrence(occurrence, rows.parentById)),
-        upcoming: buildUpcoming(config, rows.occurrences, currentMonth)
+        nextDue: nextDue(config, recurrence.isActive, currentMonth, occurrences),
+        recent: occurrences.slice(0, 5).map((occurrence) => projectOccurrence(occurrence, parentById, revisions)),
+        upcoming: buildUpcoming(config, occurrences, currentMonth)
     });
 }
 
 export async function getRecurrenceHistory(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrenceHistoryQuerySchema.parse>) {
-    const rows = await readRows(context, recurrenceId);
+    // Keep count, page and linked documents on the same read snapshot while booking/skip can change them.
+    return RecurrenceOccurrence.db.transaction((session) => readHistory(context, recurrenceId, query, session), { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
+}
+
+async function readHistory(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrenceHistoryQuerySchema.parse>, session: ClientSession) {
+    const rows = await readHeader(context, recurrenceId, session);
     if (!rows) return null;
-    const accountId = id(rows.accountId);
-    const idValue = id(rows.root._id);
-    const offset = cursorOffset(query.cursor, accountId, idValue, 'history');
-    const all = rows.occurrences.filter((occurrence) => {
-        if (query.fromMonth && occurrence.occurrenceKey < query.fromMonth) return false;
-        if (query.toMonth && occurrence.occurrenceKey > query.toMonth) return false;
-        if (query.source && occurrence.resolution !== query.source) return false;
-        if (query.status) {
-            const parent = occurrence.parentTransactionId ? rows.parentById.get(id(occurrence.parentTransactionId)) : undefined;
-            const status = occurrence.resolution === 'skipped' ? 'skipped' : occurrence.resolution === 'intentionallyReleased' ? 'released' : parent?.status;
-            if (status !== query.status) return false;
-        }
-        return true;
-    });
-    const projected = rows.occurrences.map((occurrence) => projectOccurrence(occurrence, rows.parentById));
-    const projectedById = new Map(projected.map((item) => [item.id, item]));
-    const items = all.slice(offset, offset + query.limit).map((occurrence) => projectedById.get(id(occurrence._id))!);
-    const nextOffset = offset + items.length;
-    const previousCursor = previousPageCursor(accountId, idValue, 'history', offset, query.limit);
-    const nextCursor = nextOffset < all.length ? pageCursor(accountId, idValue, 'history', nextOffset) : null;
+    const { accountId, root } = rows;
+    const { direction, limit, fromMonth, toMonth, source, status } = query;
+    const scope = ['history-v16', id(accountId), id(root._id), direction, limit, fromMonth, toMonth, source, status].join(':');
+    const makeCursor = (edge: string, movement: 'next' | 'previous') => Buffer.from(`${scope}|${movement}|${edge}`).toString('base64url');
+    const [cursorScope, movement, edge, extra] = query.cursor ? Buffer.from(query.cursor, 'base64url').toString('utf8').split('|') : [];
+    if (query.cursor && (extra !== undefined || cursorScope !== scope || !MonthKeySchema.safeParse(edge).success || (movement !== 'next' && movement !== 'previous'))) throw new InvalidRecurrenceDetailCursor();
+
+    const backwards = movement === 'previous';
+    const ascending = (direction === 'asc') !== backwards;
+    // The unique slot index guarantees one row per recurrence and month, so a month is a complete page key.
+    const rootFilter = { accountId, recurrenceId: root._id };
+    const monthRange = { ...(fromMonth ? { $gte: fromMonth } : {}), ...(toMonth ? { $lte: toMonth } : {}) };
+    const statusResolution = status === 'skipped' ? 'skipped' : status === 'released' ? 'intentionallyReleased' : undefined;
+    const resolution = source && statusResolution ? { $in: [] } : (source ?? statusResolution);
+    const baseFilter = { ...rootFilter, ...(resolution ? { resolution } : {}) };
+    const pageRange = { ...monthRange, ...(edge ? { [ascending ? '$gt' : '$lt']: edge } : {}) };
+    const statusStages: PipelineStage[] = [];
+    if (status === 'pending' || status === 'booked') {
+        statusStages.push(
+            { $match: { resolution: { $in: ['generated', 'manualLinked'] } } },
+            {
+                $lookup: {
+                    from: Transaction.collection.name,
+                    localField: 'parentTransactionId',
+                    foreignField: '_id',
+                    pipeline: [{ $match: { accountId, status, parentTransactionId: null } }, { $project: { _id: 1 } }],
+                    as: 'matchingParent'
+                }
+            },
+            { $match: { 'matchingParent.0': { $exists: true } } },
+            { $unset: 'matchingParent' }
+        );
+    }
+    const page = await RecurrenceOccurrence.aggregate<OccurrenceRow>([
+        { $match: { ...baseFilter, ...(fromMonth || toMonth || edge ? { occurrenceKey: pageRange } : {}) } },
+        { $sort: { occurrenceKey: ascending ? 1 : -1 } },
+        ...statusStages,
+        { $limit: limit + 1 }
+    ]).session(session);
+    const totals = await RecurrenceOccurrence.aggregate<{ count: number }>([{ $match: { ...baseFilter, ...(fromMonth || toMonth ? { occurrenceKey: monthRange } : {}) } }, ...statusStages, { $count: 'count' }]).session(session);
+    const totalCount = totals[0]?.count ?? 0;
+    const hasHistory = totalCount > 0 || (fromMonth || toMonth || source || status ? !!(await RecurrenceOccurrence.exists(rootFilter).session(session)) : false);
+    const selected = page.slice(0, limit);
+    if (backwards) selected.reverse();
+    const parents = await readParents(accountId, selected, session);
+    const revisions = await readSourceRevisions(accountId, root._id, selected, session);
+    const parentById = new Map(parents.map((parent) => [id(parent._id), parent]));
+    const items = selected.map((occurrence) => projectOccurrence(occurrence, parentById, revisions));
+    const first = items[0];
+    const last = items.at(-1);
     return RecurrenceHistorySchema.parse({
         items,
-        previousCursor,
-        nextCursor,
+        totalCount,
+        hasHistory,
+        previousCursor: first && (backwards ? page.length > limit : !!edge) ? makeCursor(first.occurrenceKey, 'previous') : null,
+        nextCursor: last && (backwards ? !!edge : page.length > limit) ? makeCursor(last.occurrenceKey, 'next') : null,
         currentMonth: accountCalendar(rows.account, now()).currentMonth,
         isActive: rows.root.isActive,
         mutationVersion: rows.root.mutationVersion
@@ -334,7 +396,7 @@ export async function getRecurrenceHistory(context: AuthorizedContext, recurrenc
 }
 
 export async function getRecurrenceRevisions(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrencePageQuerySchema.parse>) {
-    const rows = await readRows(context, recurrenceId);
+    const rows = await readHeader(context, recurrenceId);
     if (!rows) return null;
     const accountId = id(rows.accountId);
     const idValue = id(rows.root._id);

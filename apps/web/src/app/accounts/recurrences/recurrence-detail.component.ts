@@ -1,4 +1,4 @@
-import { CurrencyPipe } from '@angular/common';
+import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -16,10 +16,15 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   isRecurrenceDue,
+  RecurrenceHistoryQuerySchema,
   RecurrenceDetailSchema,
   RecurrenceHistorySchema,
   RecurrenceRevisionsSchema,
 } from '@tobu/contracts/recurrence-mvp';
+import {
+  bankDateFromCarrier,
+  monthKeyFromAnchor,
+} from '@tobu/contracts/calendar';
 import type { AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
 import {
   catchError,
@@ -63,7 +68,7 @@ type Screen =
 @Component({
   selector: 'tbf-recurrence-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule, RouterLink],
+  imports: [CurrencyPipe, FormsModule, NgTemplateOutlet, RouterLink],
   templateUrl: './recurrence-detail.component.html',
   styleUrl: './recurrence-detail.component.scss',
 })
@@ -105,6 +110,8 @@ export class RecurrenceDetailComponent {
   protected readonly historySource = signal('');
   protected readonly historyFromMonth = signal('');
   protected readonly historyToMonth = signal('');
+  protected readonly historyDirection = signal('desc');
+  protected readonly historyFilterError = signal(false);
   protected readonly detail = computed(() => {
     const value = this.screen();
     return value?.kind === 'detail' ? value.data : null;
@@ -141,6 +148,7 @@ export class RecurrenceDetailComponent {
           historySource: params.get('historySource') ?? undefined,
           historyFromMonth: params.get('historyFromMonth') ?? undefined,
           historyToMonth: params.get('historyToMonth') ?? undefined,
+          historyDirection: params.get('historyDirection') ?? undefined,
           revisionsCursor: params.get('revisionsCursor') ?? undefined,
         })),
         distinctUntilChanged(
@@ -168,6 +176,8 @@ export class RecurrenceDetailComponent {
           this.historySource.set(value.historySource ?? '');
           this.historyFromMonth.set(value.historyFromMonth ?? '');
           this.historyToMonth.set(value.historyToMonth ?? '');
+          this.historyDirection.set(value.historyDirection ?? 'desc');
+          this.historyFilterError.set(false);
         }),
         switchMap((value) => {
           if (!value.accountId || !value.recurrenceId)
@@ -181,6 +191,7 @@ export class RecurrenceDetailComponent {
                 source: value.historySource,
                 fromMonth: value.historyFromMonth,
                 toMonth: value.historyToMonth,
+                direction: value.historyDirection,
               })
               .pipe(map((data): Screen => ({ kind: 'history', data })));
           } else if (value.section === 'revisions') {
@@ -414,10 +425,7 @@ export class RecurrenceDetailComponent {
   }
 
   protected actualStatus(occurrence: Detail['recent'][number]): string {
-    if (occurrence.parent?.status === 'booked' && occurrence.parent.bookDate) {
-      const date = occurrence.parent.bookDate.slice(0, 10);
-      return `Gebucht am ${date}`;
-    }
+    if (occurrence.parent?.status === 'booked') return 'Gebucht';
     return occurrence.parent?.status === 'pending'
       ? 'Noch offen'
       : this.statusLabel(occurrence.resolution);
@@ -426,9 +434,30 @@ export class RecurrenceDetailComponent {
   protected actualDate(occurrence: Detail['recent'][number]): string | null {
     const parent = occurrence.parent;
     return parent?.status === 'booked' && parent.bookDate
-      ? parent.bookDate.slice(0, 10)
+      ? bankDateFromCarrier(parent.bookDate)
       : null;
   }
+
+  protected readonly financialMonth = monthKeyFromAnchor;
+
+  protected readonly historyRows = computed(() => {
+    const detail = this.detail();
+    if (detail) {
+      return {
+        items: detail.recent,
+        isActive: detail.recurrence.isActive,
+        currentMonth: detail.currentMonth,
+      };
+    }
+    const history = this.history();
+    return (
+      history && {
+        items: history.items,
+        isActive: history.isActive !== false,
+        currentMonth: history.currentMonth,
+      }
+    );
+  });
 
   protected changeLifecycle(): void {
     const detail = this.detail();
@@ -586,6 +615,15 @@ export class RecurrenceDetailComponent {
   }
 
   protected applyHistoryFilters(): void {
+    const filters = RecurrenceHistoryQuerySchema.safeParse({
+      status: this.historyStatus() || undefined,
+      source: this.historySource() || undefined,
+      fromMonth: this.historyFromMonth() || undefined,
+      toMonth: this.historyToMonth() || undefined,
+      direction: this.historyDirection(),
+    });
+    this.historyFilterError.set(!filters.success);
+    if (!filters.success) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: {
@@ -593,6 +631,7 @@ export class RecurrenceDetailComponent {
         historySource: this.historySource() || null,
         historyFromMonth: this.historyFromMonth() || null,
         historyToMonth: this.historyToMonth() || null,
+        historyDirection: filters.data.direction === 'asc' ? 'asc' : null,
         historyCursor: null,
       },
       queryParamsHandling: 'merge',
@@ -606,10 +645,18 @@ export class RecurrenceDetailComponent {
   }
 
   protected previousHistoryPage(): void {
-    if (!this.routeHasHistoryCursor()) return;
+    if (!this.hasPreviousHistoryPage()) return;
     void this.navigateQuery({
       historyCursor: this.history()?.previousCursor ?? null,
     });
+  }
+
+  protected hasPreviousHistoryPage(): boolean {
+    const history = this.history();
+    return (
+      !!history?.previousCursor ||
+      (history?.items.length === 0 && this.routeHasHistoryCursor())
+    );
   }
 
   protected nextRevisionPage(): void {

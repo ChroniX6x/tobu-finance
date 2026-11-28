@@ -3256,6 +3256,27 @@ components:
             sourceRevisionId:
               type: string
               pattern: ^[a-f\d]{24}$
+            planned:
+              type: object
+              properties:
+                dueDate:
+                  anyOf:
+                    - type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                    - type: "null"
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                revisionOrdinal:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - dueDate
+                - amountMinor
+                - revisionOrdinal
+              additionalProperties: false
             resolution:
               type: string
               const: generated
@@ -3429,6 +3450,27 @@ components:
             sourceRevisionId:
               type: string
               pattern: ^[a-f\d]{24}$
+            planned:
+              type: object
+              properties:
+                dueDate:
+                  anyOf:
+                    - type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                    - type: "null"
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                revisionOrdinal:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - dueDate
+                - amountMinor
+                - revisionOrdinal
+              additionalProperties: false
             resolution:
               type: string
               const: manualLinked
@@ -3602,6 +3644,27 @@ components:
             sourceRevisionId:
               type: string
               pattern: ^[a-f\d]{24}$
+            planned:
+              type: object
+              properties:
+                dueDate:
+                  anyOf:
+                    - type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                    - type: "null"
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                revisionOrdinal:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - dueDate
+                - amountMinor
+                - revisionOrdinal
+              additionalProperties: false
             resolution:
               type: string
               const: skipped
@@ -3633,6 +3696,27 @@ components:
             sourceRevisionId:
               type: string
               pattern: ^[a-f\d]{24}$
+            planned:
+              type: object
+              properties:
+                dueDate:
+                  anyOf:
+                    - type: string
+                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                    - type: "null"
+                amountMinor:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                revisionOrdinal:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - dueDate
+                - amountMinor
+                - revisionOrdinal
+              additionalProperties: false
             resolution:
               type: string
               const: intentionallyReleased
@@ -4582,6 +4666,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: generated
@@ -4755,6 +4860,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: manualLinked
@@ -4928,6 +5054,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: skipped
@@ -4959,6 +5106,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: intentionallyReleased
@@ -5040,6 +5208,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: generated
@@ -5213,6 +5402,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: manualLinked
@@ -5386,6 +5596,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: skipped
@@ -5417,6 +5648,27 @@ components:
                   sourceRevisionId:
                     type: string
                     pattern: ^[a-f\d]{24}$
+                  planned:
+                    type: object
+                    properties:
+                      dueDate:
+                        anyOf:
+                          - type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                          - type: "null"
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      revisionOrdinal:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - dueDate
+                      - amountMinor
+                      - revisionOrdinal
+                    additionalProperties: false
                   resolution:
                     type: string
                     const: intentionallyReleased
@@ -5431,6 +5683,12 @@ components:
                   - resolution
                   - parent
                 additionalProperties: false
+        totalCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        hasHistory:
+          type: boolean
         previousCursor:
           anyOf:
             - type: string
@@ -5797,6 +6055,12 @@ components:
           enum:
             - generated
             - manualLinked
+        direction:
+          default: desc
+          type: string
+          enum:
+            - asc
+            - desc
       additionalProperties: false
       description: P03 contract-only. No recurrence domain handler is implemented or
         enabled. Cross-field/domain rules require the shared schema and later
@@ -6487,6 +6751,27 @@ components:
                     sourceRevisionId:
                       type: string
                       pattern: ^[a-f\d]{24}$
+                    planned:
+                      type: object
+                      properties:
+                        dueDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                            - type: "null"
+                        amountMinor:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        revisionOrdinal:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                      required:
+                        - dueDate
+                        - amountMinor
+                        - revisionOrdinal
+                      additionalProperties: false
                     resolution:
                       type: string
                       const: generated
@@ -6660,6 +6945,27 @@ components:
                     sourceRevisionId:
                       type: string
                       pattern: ^[a-f\d]{24}$
+                    planned:
+                      type: object
+                      properties:
+                        dueDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                            - type: "null"
+                        amountMinor:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        revisionOrdinal:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                      required:
+                        - dueDate
+                        - amountMinor
+                        - revisionOrdinal
+                      additionalProperties: false
                     resolution:
                       type: string
                       const: manualLinked
@@ -6833,6 +7139,27 @@ components:
                     sourceRevisionId:
                       type: string
                       pattern: ^[a-f\d]{24}$
+                    planned:
+                      type: object
+                      properties:
+                        dueDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                            - type: "null"
+                        amountMinor:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        revisionOrdinal:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                      required:
+                        - dueDate
+                        - amountMinor
+                        - revisionOrdinal
+                      additionalProperties: false
                     resolution:
                       type: string
                       const: skipped
@@ -6864,6 +7191,27 @@ components:
                     sourceRevisionId:
                       type: string
                       pattern: ^[a-f\d]{24}$
+                    planned:
+                      type: object
+                      properties:
+                        dueDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                            - type: "null"
+                        amountMinor:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                        revisionOrdinal:
+                          type: integer
+                          exclusiveMinimum: 0
+                          maximum: 9007199254740991
+                      required:
+                        - dueDate
+                        - amountMinor
+                        - revisionOrdinal
+                      additionalProperties: false
                     resolution:
                       type: string
                       const: intentionallyReleased
@@ -7909,6 +8257,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: generated
@@ -8082,6 +8451,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: manualLinked
@@ -8255,6 +8645,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: skipped
@@ -8286,6 +8697,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: intentionallyReleased
@@ -8420,6 +8852,15 @@ paths:
             enum:
               - generated
               - manualLinked
+        - name: direction
+          in: query
+          required: false
+          schema:
+            default: desc
+            type: string
+            enum:
+              - asc
+              - desc
       responses:
         "200":
           description: Success
@@ -8450,6 +8891,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: generated
@@ -8623,6 +9085,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: manualLinked
@@ -8796,6 +9279,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: skipped
@@ -8827,6 +9331,27 @@ paths:
                             sourceRevisionId:
                               type: string
                               pattern: ^[a-f\d]{24}$
+                            planned:
+                              type: object
+                              properties:
+                                dueDate:
+                                  anyOf:
+                                    - type: string
+                                      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$
+                                    - type: "null"
+                                amountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                revisionOrdinal:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - dueDate
+                                - amountMinor
+                                - revisionOrdinal
+                              additionalProperties: false
                             resolution:
                               type: string
                               const: intentionallyReleased
@@ -8841,6 +9366,12 @@ paths:
                             - resolution
                             - parent
                           additionalProperties: false
+                  totalCount:
+                    type: integer
+                    minimum: 0
+                    maximum: 9007199254740991
+                  hasHistory:
+                    type: boolean
                   previousCursor:
                     anyOf:
                       - type: string

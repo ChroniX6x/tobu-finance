@@ -170,7 +170,7 @@ test('V11 mock browser: list filters, detail/history routes, and creation preser
     return {
       items: items.slice(offset, offset + 20),
       previousCursor:
-        offset > 0 && previousOffset > 0
+        offset > 0 && (prefix === 'history' || previousOffset > 0)
           ? `${prefix === 'history' ? 'h' : 'r'}${previousOffset}`
           : null,
       nextCursor:

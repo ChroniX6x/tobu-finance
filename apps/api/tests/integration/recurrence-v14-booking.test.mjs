@@ -6,7 +6,7 @@ import { activityStack } from '../fixtures/activity-stack.mjs';
 
 test('V14 books the generated parent in its actual month and retains the source slot', { timeout: 300000 }, async (t) => {
     const apiAppName = 'v14-booking-integration';
-    const s = await activityStack(t, { instant: '2026-10-15T12:00:00.000Z', enableV08: true, enableD07: true, apiAppName });
+    const s = await activityStack(t, { instant: '2026-10-15T12:00:00.000Z', enableV08: true, enableD07: true, enableV11Detail: true, apiAppName });
     const owner = await s.register('v14-booking-owner');
     const member = await s.expectCall(owner, 'POST', '/api/members', { name: 'V14 owner', userId: owner.userId }, 201);
     const payer = await s.expectCall(owner, 'POST', '/api/members', { name: 'V14 payer' }, 201);
@@ -147,4 +147,26 @@ test('V14 books the generated parent in its actual month and retains the source 
     const october = await monthView('2026-10');
     assert.equal(october.kpis.totalSpentMinor, 100);
     assert.equal(october.categories.find((item) => item.id === category._id).spentMinor, 100);
+
+    // Fixture represents a discarded revision that is still referenced by an already booked occurrence.
+    const replacementRevision = new ObjectId();
+    await revisions.insertOne({ ...revisionBefore, _id: replacementRevision, ordinal: 2, config: { ...revisionBefore.config, expectedAmountMinor: 2000, dayOfMonth: 22 } });
+    await revisions.updateOne({ _id: revisionBefore._id }, { $set: { discardedAt: new Date('2026-10-15T12:00:00.000Z') } });
+    await s.db.collection('recurrence_roots').updateOne({ _id: recurrenceId }, { $set: { currentRevisionId: replacementRevision, nextRevisionOrdinal: 3 } });
+    const beforeHistory = await s.snapshot();
+    const history = await s.expectCall(owner, 'GET', `${accountPath}/recurrences/${recurrenceId}/history?status=booked`);
+    assert.equal(history.totalCount, 1);
+    const [historical] = history.items;
+    assert.deepEqual(historical.planned, { amountMinor: 0, dueDate: null, revisionOrdinal: 1 });
+    assert.equal(historical.occurrenceKey, '2026-10');
+    assert.equal(historical.sourceRevisionId, String(revisionBefore._id));
+    assert.equal(historical.parent.id, parentId);
+    assert.equal(historical.parent.bookDate, day);
+    assert.equal(historical.parent.month, '2026-11-01T00:00:00.000Z');
+    const activity = await s.expectCall(owner, 'GET', `${accountPath}/activity?code=transaction.booked&subjectKind=transaction&subjectId=${parentId}`);
+    assert.equal(activity.items.length, 1);
+    assert.equal(activity.items[0].subject.id, historical.parent.id);
+    assert.equal(activity.items[0].actor.kind, 'user');
+    assert.equal(activity.items[0].actor.memberId, member._id);
+    assert.deepEqual(await s.snapshot(), beforeHistory);
 });

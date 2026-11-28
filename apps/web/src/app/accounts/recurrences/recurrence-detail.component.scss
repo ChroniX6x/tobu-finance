@@ -151,11 +151,27 @@ dd {
   padding: 0.5rem 0;
 }
 
-.recent-list li {
-  grid-template-columns: minmax(4.5rem, 0.7fr) minmax(7rem, 1fr) minmax(
-      7rem,
-      auto
-    );
+.history-list .history-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.8fr);
+  align-items: start;
+  padding: 0.75rem 0;
+}
+
+.history-row-values,
+.history-row-actions {
+  display: grid;
+  justify-items: start;
+  gap: 0.35rem;
+  overflow-wrap: anywhere;
+}
+
+.history-row-actions .text-button {
+  padding: 0;
+  text-align: left;
+}
+
+.history-row-values time {
+  white-space: nowrap;
 }
 
 .occurrence-state {
@@ -260,12 +276,15 @@ dd {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .occurrence-list li,
-  .recent-list li {
+  .occurrence-list li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  .actual-date {
+  .history-list .history-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .history-row-actions {
     grid-column: 1 / -1;
   }
 }

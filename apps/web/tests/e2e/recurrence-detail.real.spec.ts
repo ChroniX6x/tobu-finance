@@ -9,7 +9,7 @@ import {
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test('V11 real browser: detail and virtual preview are read-only and history links preserve list state', async ({
+test('V16 real browser: five recent occurrences, full filtered history and parent link', async ({
   page,
 }) => {
   const user = await registerRealUser(page, 'V11 detail owner');
@@ -27,7 +27,9 @@ test('V11 real browser: detail and virtual preview are read-only and history lin
   const accountId = new ObjectId(account._id);
   const recurrenceId = new ObjectId();
   const revisionId = new ObjectId();
+  const historicalRevisionId = new ObjectId();
   const occurrenceId = new ObjectId();
+  const parentId = new ObjectId();
   const at = new Date();
   const uri = new URL(process.env['TEST_MONGODB_URI']!);
   expect(['localhost', '127.0.0.1', '[::1]']).toContain(uri.hostname);
@@ -39,7 +41,7 @@ test('V11 real browser: detail and virtual preview are read-only and history lin
       accountId,
       isActive: true,
       mutationVersion: 1,
-      nextRevisionOrdinal: 2,
+      nextRevisionOrdinal: 3,
       currentRevisionId: revisionId,
       createdAt: at,
       updatedAt: at,
@@ -77,6 +79,82 @@ test('V11 real browser: detail and virtual preview are read-only and history lin
       resolution: 'skipped',
       parentTransactionId: null,
     });
+    const historicalMonth = '2025-10';
+    const assignment = {
+      recurrenceId,
+      occurrenceKey: historicalMonth,
+      sourceRevisionId: historicalRevisionId,
+    };
+    await client
+      .db()
+      .collection('recurrence_revisions')
+      .insertOne({
+        _id: historicalRevisionId,
+        accountId,
+        recurrenceId,
+        ordinal: 2,
+        config: {
+          title: 'Historical revision',
+          type: 'expense',
+          expectedAmountMinor: 42123,
+          categoryId: new ObjectId(category._id),
+          source: 'shared',
+          paidByMemberId: null,
+          startMonth: '2024-01',
+          intervalMonths: 1,
+          dayOfMonth: 31,
+          notes: null,
+        },
+        actorUserId: new ObjectId(user.userId),
+        createdAt: at,
+        discardedAt: at,
+      });
+    await client
+      .db()
+      .collection('transactions')
+      .insertOne({
+        _id: parentId,
+        accountId,
+        categoryId: new ObjectId(category._id),
+        title: 'Manually linked November payment',
+        notes: null,
+        type: 'expense',
+        amountMinor: 45123,
+        month: new Date('2025-11-01T00:00:00.000Z'),
+        bookDate: new Date('2025-11-03T00:00:00.000Z'),
+        status: 'booked',
+        isFromSharedAccount: true,
+        paidByMemberId: null,
+        parentTransactionId: null,
+        recurrenceId: null,
+        provenance: {
+          origin: 'manual',
+          generatedFrom: null,
+          currentAssignment: assignment,
+        },
+        createdAt: at,
+        updatedAt: at,
+      });
+    await client
+      .db()
+      .collection('recurrence_occurrences')
+      .insertMany(
+        [2024, 2025].flatMap((year) =>
+          Array.from({ length: 12 }, (_, index) => {
+            const occurrenceKey = `${year}-${String(index + 1).padStart(2, '0')}`;
+            const linked = occurrenceKey === historicalMonth;
+            return {
+              _id: new ObjectId(),
+              accountId,
+              recurrenceId,
+              occurrenceKey,
+              sourceRevisionId: historicalRevisionId,
+              resolution: linked ? 'manualLinked' : 'skipped',
+              parentTransactionId: linked ? parentId : null,
+            };
+          }),
+        ),
+      );
 
     const snapshot = async () => ({
       events: await client
@@ -126,12 +204,101 @@ test('V11 real browser: detail and virtual preview are read-only and history lin
     ).toBeVisible();
     await expect(page.locator('.master-panel')).toBeHidden();
 
+    const recent = page.getByRole('region', { name: 'Letzte Ausführungen' });
+    await expect(recent.getByRole('listitem')).toHaveCount(5);
+    await expect(
+      recent.getByText('Manuell zugeordnet', { exact: false }),
+    ).toBeVisible();
+    await expect(
+      recent.getByText('Ausgesetzt', { exact: true }).first(),
+    ).toBeVisible();
+    await expect(recent.locator('time[datetime="2025-11"]').last()).toHaveCSS(
+      'white-space',
+      'nowrap',
+    );
+    await recent.screenshot({
+      path: test.info().outputPath('v16-detail-mobile.png'),
+    });
+
     await page.getByRole('button', { name: 'Alle anzeigen' }).click();
     await expect(page).toHaveURL(
       new RegExp(`/transactions/recurrences/${recurrenceId}/history`),
     );
     await expect(
       page.getByRole('heading', { name: 'Vorlagenverlauf' }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const history = page.getByRole('region', { name: 'Vorlagenverlauf' });
+    const rows = history.getByRole('listitem');
+    const sort = history.getByRole('combobox', { name: 'Sortierung' });
+    const status = history.getByRole('combobox', {
+      name: 'Status',
+      exact: true,
+    });
+    const source = history.getByRole('combobox', {
+      name: 'Quelle',
+      exact: true,
+    });
+    const fromMonth = history.locator('input[name="fromMonth"]');
+    const toMonth = history.locator('input[name="toMonth"]');
+    const applyFilters = history.getByRole('button', {
+      name: 'Filter anwenden',
+    });
+    await expect(rows).toHaveCount(20);
+    await expect(rows.first()).toContainText(currentMonth);
+    const pages = page.getByRole('navigation', { name: 'Verlaufsseiten' });
+    await pages.getByRole('button', { name: 'Weiter' }).click();
+    await expect(rows).toHaveCount(5);
+    await expect(rows.last()).toContainText('2024-01');
+    await pages.getByRole('button', { name: 'Zurück' }).click();
+    await expect(rows).toHaveCount(20);
+    await expect(pages.getByRole('button', { name: 'Zurück' })).toBeDisabled();
+    await sort.selectOption('asc');
+    await applyFilters.click();
+    await expect(rows.first()).toContainText('2024-01');
+    await status.selectOption('booked');
+    await source.selectOption('manualLinked');
+    await fromMonth.fill(historicalMonth);
+    await toMonth.fill(historicalMonth);
+    await applyFilters.click();
+    await expect(rows).toHaveCount(1);
+    for (const value of [
+      'Geplant für: 2025-10',
+      'Fällig am: 2025-10-31',
+      'Ist-Datum: 2025-11-03',
+      'Buchungsmonat: 2025-11',
+      'Quellrevision: 2',
+      '421,23',
+      '451,23',
+    ])
+      await expect(rows.first()).toContainText(value);
+    await page.screenshot({
+      path: test.info().outputPath('v16-history-desktop.png'),
+    });
+    const filteredUrl = page.url();
+    const documentTimeOrigin = await page.evaluate(
+      () => performance.timeOrigin,
+    );
+    await rows.getByRole('link', { name: 'Buchung öffnen' }).click();
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get('transactionId') === parentId.toHexString(),
+    );
+    await expect(
+      page.getByText('Manually linked November payment', { exact: true }),
+    ).toBeVisible();
+    await page.goBack();
+    await expect(page).toHaveURL(filteredUrl);
+    expect(await page.evaluate(() => performance.timeOrigin)).toBe(
+      documentTimeOrigin,
+    );
+    await expect(rows).toHaveCount(1);
+    await toMonth.fill('2025-09');
+    await applyFilters.click();
+    await expect(history.getByRole('alert')).toContainText('Endmonat');
+    await fromMonth.fill('2025-09');
+    await applyFilters.click();
+    await expect(
+      page.getByText('Keine passenden Verlaufseinträge.'),
     ).toBeVisible();
     await page.getByRole('button', { name: 'Versionen' }).click();
     await expect(page).toHaveURL(
