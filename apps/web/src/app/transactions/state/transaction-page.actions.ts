@@ -31,6 +31,14 @@ export class ToggleParentExpanded {
   constructor(public parentId: string) {}
 }
 
+export class RefreshSelectedTransaction {
+  static readonly type = '[TransactionPage] Refresh Selected Transaction';
+  constructor(
+    public accountId: string,
+    public id: string,
+  ) {}
+}
+
 export class CreateTransactionOptimistic {
   static readonly type = '[TransactionPage] Create Optimistic';
   constructor(public dto: CreateTransactionDto) {}
@@ -38,7 +46,10 @@ export class CreateTransactionOptimistic {
 
 export class PatchTransactionOptimistic {
   static readonly type = '[TransactionPage] Patch Optimistic';
-  constructor(public id: string, public patch: PatchTransactionDto) {}
+  constructor(
+    public id: string,
+    public patch: PatchTransactionDto,
+  ) {}
 }
 
 /**

@@ -48,6 +48,11 @@ const CreateTxBase = z
     .refine((d) => !!(d.bookDate || d.month), { message: 'Either bookDate or month must be provided', path: ['month'] });
 export const CreateTx = CreateTxBase;
 // ─── Patch ────────────────────────────────────────────────────────────────────
+const AmountAdoptionVersions = {
+    expectedVersion: z.number().int().positive(),
+    transactionVersion: z.number().int().nonnegative()
+};
+
 // All fields optional; cross-field rules are applied against the MERGED (next) state in the route handler.
 export const PatchTx = z
     .object({
@@ -60,7 +65,8 @@ export const PatchTx = z
         bookDate: BookDateWriteSchema.nullish(),
         status: TxStatus.optional(),
         isFromSharedAccount: z.boolean().optional(),
-        paidByMemberId: ObjId.nullish()
+        paidByMemberId: ObjId.nullish(),
+        adoptTemplateAmount: z.strictObject({ ...AmountAdoptionVersions, commandId: z.string().uuid() }).optional()
     })
     .strict();
 // ─── Query ────────────────────────────────────────────────────────────────────
@@ -113,7 +119,16 @@ export const TransactionSchema = z.object({
     paidByMemberId: ObjId.nullable(),
     parentTransactionId: ObjId.nullable(),
     recurrenceId: ObjId.nullish(),
-    generatedBooking: z.object({ title: TxTitle, recurrenceId: ObjId.optional(), sourceRevisionId: ObjId.optional(), occurrenceKey: MonthKeySchema, requiresPositiveAmount: z.boolean() }).optional(),
+    generatedBooking: z
+        .object({
+            title: TxTitle,
+            recurrenceId: ObjId.optional(),
+            sourceRevisionId: ObjId.optional(),
+            occurrenceKey: MonthKeySchema,
+            requiresPositiveAmount: z.boolean(),
+            amountAdoption: z.object({ ...AmountAdoptionVersions, expectedAmountMinor: MoneyMinor }).optional()
+        })
+        .optional(),
     isRecurring: z.boolean().optional()
 });
 export const TransactionWithChildrenSchema = TransactionSchema.extend({ children: z.array(TransactionSchema) });

@@ -44,6 +44,7 @@ type RevisionRow = {
     discardedAt: Date | null;
 };
 type StoredConfig = Omit<Config, 'categoryId' | 'paidByMemberId'> & { categoryId: unknown; paidByMemberId: unknown | null };
+export type RecurrenceRevisionHead = Pick<RootRow, '_id' | 'accountId' | 'mutationVersion' | 'currentRevisionId' | 'nextRevisionOrdinal'>;
 
 export class RecurrenceUpdateError extends Error {
     constructor(
@@ -120,7 +121,7 @@ async function validateReferences(config: Config, accountId: Types.ObjectId, ses
     }
 }
 
-function activityScope() {
+export function recurrenceUpdateActivityScope() {
     return createRecurrenceActivityScope(async ({ session, kind, id: recordId, accountId, attest }) => {
         const aid = new Types.ObjectId(accountId);
         if (kind === 'recurrence') {
@@ -136,6 +137,19 @@ function activityScope() {
             .lean<{ _id: Types.ObjectId; accountId: Types.ObjectId; recurrenceId: Types.ObjectId; occurrenceKey: string; parentTransactionId: Types.ObjectId | null }>();
         return row ? attest({ kind, id: recordId, accountId: id(row.accountId), recurrenceId: id(row.recurrenceId), occurrenceKey: row.occurrenceKey, transactionId: row.parentTransactionId ? id(row.parentTransactionId) : null }) : null;
     });
+}
+
+export async function writeNextRecurrenceRevision(
+    { root, revisionId, config, actorUserId, createdAt }: { root: RecurrenceRevisionHead; revisionId: Types.ObjectId; config: StoredConfig; actorUserId: string; createdAt: Date },
+    session: ClientSession
+) {
+    await RecurrenceRevision.create([{ _id: revisionId, accountId: root.accountId, recurrenceId: root._id, ordinal: root.nextRevisionOrdinal, config, actorUserId: new Types.ObjectId(actorUserId), createdAt, discardedAt: null }], { session });
+    const claimed = await RecurrenceRoot.updateOne(
+        { _id: root._id, accountId: root.accountId, mutationVersion: root.mutationVersion, currentRevisionId: root.currentRevisionId, nextRevisionOrdinal: root.nextRevisionOrdinal },
+        { $set: { currentRevisionId: revisionId }, $inc: { mutationVersion: 1, nextRevisionOrdinal: 1 } },
+        { session }
+    );
+    return claimed.modifiedCount === 1;
 }
 
 async function pendingConflictCount(accountId: Types.ObjectId, recurrenceId: Types.ObjectId, currentMonth: string, session: ClientSession) {
@@ -218,7 +232,6 @@ export async function updateRecurrence(context: AuthorizedContext, recurrenceIdT
     const pendingCount = await withSnapshot(context, accountId, (session) => pendingConflictCount(accountId, recurrenceId, snapshot.currentMonth, session));
     if (pendingCount > 0 && !request.confirmPendingConflicts) throw new RecurrenceUpdateError(409, 'PENDING_CONFLICTS');
 
-    const ordinal = snapshot.root.nextRevisionOrdinal;
     const revisionId = stableId(`${identity}:revision`);
     const occurrenceId = due && !initialCurrent ? stableId(`${identity}:${snapshot.currentMonth}:occurrence`) : null;
     const transactionId = occurrenceId && request.currentChoice === 'create' ? stableId(`${identity}:${snapshot.currentMonth}:transaction`) : null;
@@ -243,7 +256,7 @@ export async function updateRecurrence(context: AuthorizedContext, recurrenceIdT
         });
     const batch = activityBatch(identity);
     const command = activityCommand(identity, batch);
-    const committed = await commitRecurrenceActivity(context, command, intents, activityScope(), async (session) => {
+    const committed = await commitRecurrenceActivity(context, command, intents, recurrenceUpdateActivityScope(), async (session) => {
         await assertAuthority(context, accountId, session);
         const root = await RecurrenceRoot.findOne({ _id: recurrenceId, accountId }).session(session).lean<RootRow>();
         if (!root || root.mutationVersion !== request.expectedVersion || id(root.currentRevisionId) !== id(snapshot.revision._id)) throw new RecurrenceUpdateError(409, 'VERSION_STALE');
@@ -256,13 +269,7 @@ export async function updateRecurrence(context: AuthorizedContext, recurrenceIdT
         if (due && !slot && !request.currentChoice) throw new RecurrenceUpdateError(422, 'CURRENT_CHOICE_REQUIRED');
         await validateReferences(snapshot.config, accountId, session);
         const storedConfig = { ...snapshot.config, categoryId: new Types.ObjectId(snapshot.config.categoryId), paidByMemberId: snapshot.config.paidByMemberId ? new Types.ObjectId(snapshot.config.paidByMemberId) : null };
-        await RecurrenceRevision.create([{ _id: revisionId, accountId, recurrenceId, ordinal, config: storedConfig, actorUserId: new Types.ObjectId(context.actor.userId), createdAt: at, discardedAt: null }], { session });
-        const claimed = await RecurrenceRoot.updateOne(
-            { _id: recurrenceId, accountId, mutationVersion: request.expectedVersion, currentRevisionId: snapshot.revision._id, nextRevisionOrdinal: root.nextRevisionOrdinal },
-            { $set: { currentRevisionId: revisionId }, $inc: { mutationVersion: 1, nextRevisionOrdinal: 1 } },
-            { session }
-        );
-        if (claimed.modifiedCount !== 1) throw new RecurrenceUpdateError(409, 'VERSION_STALE');
+        if (!(await writeNextRecurrenceRevision({ root, revisionId, config: storedConfig, actorUserId: context.actor.userId, createdAt: at }, session))) throw new RecurrenceUpdateError(409, 'VERSION_STALE');
         if (due && !slot && occurrenceId && request.currentChoice === 'skip')
             await RecurrenceOccurrence.create([{ _id: occurrenceId, accountId, recurrenceId, occurrenceKey: month, sourceRevisionId: revisionId, resolution: 'skipped', parentTransactionId: null }], { session });
         if (due && !slot && occurrenceId && transactionId && request.currentChoice === 'create') {

@@ -4,16 +4,20 @@ import { DateTime } from 'luxon';
 import Transaction from '../models/Transaction.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { CreateTx, PatchTx, QueryTx, monthFromYYYYMM } from '../validation/transactions.js';
-import { requireAccountContext } from '../auth/account-context.js';
-import { activityRoute, creationReply, changedPatch, validateReferences, DomainRejection } from '../services/activity-route.js';
+import { requireAccountContext, resolveAccountContext } from '../auth/account-context.js';
+import { activityRoute, creationReply, changedPatch, requireMutationProof, validateReferences, DomainRejection } from '../services/activity-route.js';
 import { creationId, fingerprint } from '../services/creation-proof.js';
-import type { ActivityIntent } from '../services/activity-writer.js';
+import { activityCommand, type ActivityIntent } from '../services/activity-writer.js';
 import { childDatesAgree, resolveCreateDates, resolvePatchDates, type MonthRuleError } from '../lib/transaction-dates.js';
 import { foreignReference, isObjectId, requireAccountAccess } from '../auth/account-access.js';
 import Recurrence from '../models/Recurrence.js';
 import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
-import { recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
+import RecurrenceRoot from '../models/RecurrenceRoot.js';
+import Event from '../models/Event.js';
+import { recurrenceAmountAdoptionEnabled, recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
+import { recurrenceUpdateActivityScope, writeNextRecurrenceRevision, type RecurrenceRevisionHead } from '../services/recurrence-update.js';
+import { now } from '../lib/clock.js';
 
 const r = Router();
 
@@ -150,6 +154,10 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
 
     if (isParentMode && parents.length > 0) {
         const revisionIds = parents.flatMap((parent) => (parent.provenance?.generatedFrom ? [parent.provenance.generatedFrom.sourceRevisionId] : []));
+        const adoptionRootIds = recurrenceAmountAdoptionEnabled ? parents.flatMap((parent) => (parent.status === 'pending' && parent.provenance?.generatedFrom ? [parent.provenance.generatedFrom.recurrenceId] : [])) : [];
+        const adoptionRoots = adoptionRootIds.length ? await RecurrenceRoot.find({ _id: { $in: adoptionRootIds }, accountId }, { currentRevisionId: 1, mutationVersion: 1 }).lean() : [];
+        revisionIds.push(...adoptionRoots.map((root) => root.currentRevisionId));
+        const adoptionRootsById = new Map(adoptionRoots.map((root) => [String(root._id), root]));
         const revisions = revisionIds.length ? await RecurrenceRevision.find({ _id: { $in: revisionIds }, accountId }).lean() : [];
         const revisionsById = new Map(revisions.map((revision) => [String(revision._id), revision]));
         // Batch-fetch all children for the returned page of parents in one query
@@ -169,6 +177,17 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
         items = parents.map((parent) => {
             const origin = parent.provenance?.generatedFrom;
             const revision = origin && revisionsById.get(String(origin.sourceRevisionId));
+            const assignment = parent.provenance?.currentAssignment;
+            const adoptionRoot =
+                parent.status === 'pending' &&
+                origin &&
+                assignment &&
+                String(assignment.recurrenceId) === String(origin.recurrenceId) &&
+                String(assignment.sourceRevisionId) === String(origin.sourceRevisionId) &&
+                assignment.occurrenceKey === origin.occurrenceKey
+                    ? adoptionRootsById.get(String(origin.recurrenceId))
+                    : undefined;
+            const template = adoptionRoot && revisionsById.get(String(adoptionRoot.currentRevisionId));
             return {
                 ...parent,
                 ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
@@ -178,7 +197,10 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
                               recurrenceId: String(origin.recurrenceId),
                               ...(recurrenceDetailReadEnabled ? { sourceRevisionId: String(revision._id) } : {}),
                               occurrenceKey: origin.occurrenceKey,
-                              requiresPositiveAmount: revision.config.expectedAmountMinor === 0
+                              requiresPositiveAmount: revision.config.expectedAmountMinor === 0,
+                              ...(adoptionRoot && template && !template.discardedAt && String(template.recurrenceId) === String(adoptionRoot._id)
+                                  ? { amountAdoption: { expectedVersion: adoptionRoot.mutationVersion, transactionVersion: parent.mutationVersion ?? 0, expectedAmountMinor: template.config.expectedAmountMinor } }
+                                  : {})
                           }
                       }
                     : {}),
@@ -284,7 +306,7 @@ r.post('/', validateBody(CreateTx), async (req, res) => {
 
 r.patch('/:id', validateBody(PatchTx), async (req, res) => {
     const { id } = req.params;
-    const b = (req as any).data;
+    const b = (req as Request & { data: ReturnType<typeof PatchTx.parse> }).data;
 
     const target = await loadAuthorizedTransaction(req, res, id);
     if (!target) return;
@@ -292,9 +314,26 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
 
     const context = await requireAccountContext(req, res, target.accountId);
     if (!context) return;
+    const adoption = b.adoptTemplateAmount;
+    if (adoption && !recurrenceAmountAdoptionEnabled) return res.status(404).json({ error: 'RECURRENCE_NOT_AVAILABLE' });
+    const adoptionIdentity = adoption ? `v18:book:${context.account.accountId}:${String(target._id)}:${context.actor.userId}:${adoption.commandId}:${fingerprint(b)}` : undefined;
     return activityRoute(req, res, async (session, emit) => {
-        const prev = await Transaction.findById(id).session(session);
+        const prev = await Transaction.findOne({ _id: id, accountId: target.accountId }).session(session);
         if (!prev) return { status: 404 };
+        if (adoptionIdentity) {
+            // A committed booking event witnesses the entire atomic write, including any revision.
+            const receipt = await Event.exists({
+                accountId: prev.accountId,
+                commandId: activityCommand(adoptionIdentity).commandId,
+                code: 'transaction.booked',
+                'subject.id': String(prev._id)
+            }).session(session);
+            if (receipt) {
+                if (!(await resolveAccountContext(req, target.accountId, session))) return { status: 404 };
+                requireMutationProof(req, adoptionIdentity);
+                return { status: 200, body: prev };
+            }
+        }
         await validateReferences(prev.accountId, session, {
             categoryId: b.categoryId !== undefined ? b.categoryId : prev.categoryId,
             memberIds: [b.paidByMemberId !== undefined ? b.paidByMemberId : prev.paidByMemberId],
@@ -315,6 +354,10 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
         const nextStatus = b.status ?? prev.status;
         const nextIsShared = b.isFromSharedAccount ?? prev.isFromSharedAccount;
         const nextPaidBy = 'paidByMemberId' in b ? b.paidByMemberId : String(prev.paidByMemberId ?? '');
+        if (adoption) {
+            if (isChild || b.status !== 'booked' || prev.provenance?.origin !== 'generated') throw new HttpError(422, { error: 'TEMPLATE_AMOUNT_ADOPTION_REQUIRES_GENERATED_CONFIRM' });
+            if (prev.status !== 'pending' || (prev.mutationVersion ?? 0) !== adoption.transactionVersion) throw new HttpError(409, { error: 'VERSION_STALE' });
+        }
 
         if (isChild && prev.status !== nextStatus) {
             const generatedParent = await Transaction.exists({ _id: prev.parentTransactionId, accountId: prev.accountId, 'provenance.origin': 'generated' }).session(session);
@@ -351,7 +394,7 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
         if ('bookDate' in b && b.bookDate === null && nextStatus === 'booked') throw new HttpError(422, { error: 'CANNOT_CLEAR_BOOKDATE_WHILE_BOOKED' });
 
         // bookDate + month: the date decides the month, a conflicting month is rejected before anything is written
-        const dates = resolvePatchDates(prev, b);
+        const dates = resolvePatchDates(prev, { ...(b.bookDate !== undefined ? { bookDate: b.bookDate } : {}), ...(b.month !== undefined ? { month: b.month } : {}) });
         if (!dates.ok) failMonthRule(dates.error);
         let parentDoc: InstanceType<typeof Transaction> | null = null;
         if (isChild) {
@@ -416,15 +459,39 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
                     ? { code: 'transaction.booked', subject, params: { transactionId: String(prev._id), type: (patch.type ?? prev.type) as 'income' | 'expense', amountMinor: (patch.amountMinor ?? prev.amountMinor) as number } }
                     : { code: 'transaction.statusChanged', subject, params: { transactionId: String(prev._id), from: prev.status, to: nextStatus } }
             );
-        await emit(context, `transaction:patch:${id}:${prev.get('mutationVersion')}:${fingerprint(patch)}`, intents, async () => {
-            if (isChild) await lockParent(parentDoc!._id as Types.ObjectId, session);
-            await Transaction.updateOne({ _id: id }, { $set: patch, $inc: { mutationVersion: 1 } }, { session });
-            if (!isChild) {
-                const childPatch = Object.fromEntries(Object.entries(patch).filter(([key]) => ['type', 'status', 'bookDate', 'month', 'isFromSharedAccount', 'paidByMemberId'].includes(key)));
-                if (Object.keys(childPatch).length) await Transaction.updateMany({ parentTransactionId: prev._id, accountId: prev.accountId }, { $set: childPatch, $inc: { mutationVersion: 1 } }, { session });
-            }
-            return true;
-        });
+        const root = adoption && prev.provenance?.generatedFrom ? await RecurrenceRoot.findOne({ _id: prev.provenance.generatedFrom.recurrenceId, accountId: prev.accountId }).session(session).lean<RecurrenceRevisionHead | null>() : null;
+        if (adoption && (!root || root.mutationVersion !== adoption.expectedVersion)) throw new HttpError(409, { error: 'VERSION_STALE' });
+        const template = root ? await RecurrenceRevision.findOne({ _id: root.currentRevisionId, recurrenceId: root._id, accountId: root.accountId, discardedAt: null }).session(session).lean() : null;
+        if (root && !template) throw new HttpError(409, { error: 'INVALID_STATE' });
+        const expectedAmountMinor = b.amountMinor ?? prev.amountMinor;
+        const revisionId = adoptionIdentity && template && template.config.expectedAmountMinor !== expectedAmountMinor ? new Types.ObjectId(fingerprint(`${adoptionIdentity}:revision`).slice(0, 24)) : null;
+        if (revisionId && root && template) {
+            const recurrenceId = String(root._id);
+            intents.push({
+                code: 'recurrence.config.updated',
+                subject: { kind: 'recurrence', id: recurrenceId },
+                params: { recurrenceId, revisionId: String(revisionId), previousRevisionId: String(template._id), changedFields: ['expectedAmountMinor'] }
+            });
+        }
+        await emit(
+            context,
+            adoptionIdentity ?? `transaction:patch:${id}:${prev.get('mutationVersion')}:${fingerprint(patch)}`,
+            intents,
+            async () => {
+                if (isChild) await lockParent(parentDoc!._id as Types.ObjectId, session);
+                await Transaction.updateOne({ _id: id }, { $set: patch, $inc: { mutationVersion: 1 } }, { session });
+                if (!isChild) {
+                    const childPatch = Object.fromEntries(Object.entries(patch).filter(([key]) => ['type', 'status', 'bookDate', 'month', 'isFromSharedAccount', 'paidByMemberId'].includes(key)));
+                    if (Object.keys(childPatch).length) await Transaction.updateMany({ parentTransactionId: prev._id, accountId: prev.accountId }, { $set: childPatch, $inc: { mutationVersion: 1 } }, { session });
+                }
+                if (revisionId && root && template) {
+                    const config = { ...template.config, expectedAmountMinor };
+                    if (!(await writeNextRecurrenceRevision({ root, revisionId, config, actorUserId: context.actor.userId, createdAt: now() }, session))) throw new HttpError(409, { error: 'VERSION_STALE' });
+                }
+                return true;
+            },
+            revisionId ? recurrenceUpdateActivityScope() : undefined
+        );
         return { status: 200, body: await Transaction.findById(id).session(session) };
     });
 });

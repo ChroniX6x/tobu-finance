@@ -1,5 +1,7 @@
 # Tokenbewusste Feature-Umsetzung für ToBu
 
+**Aktuelle Prüfstrategie für Buchungsvorlagen V18–V27:** Geänderte Tests und Tests mit betroffener Logik gezielt auswählen, begründen und belegen. Das Vollgate folgt einmal in V28 nach Umsetzung des Features. [Prüfregel für Codex und Copilot](leitfaden-vorlagen.md#32-checks-einmal-planen-und-sinnvoll-bündeln).
+
 **D06 abgeschlossen19.11.2026:** [N/A für Legacy-Migration/Quarantäne](runs/D06.md), gemäß Nutzerklarstellung kein Produktiveinsatz/keine Produktivdatenbank. Keine Dateninventur oder -änderung. Repräsentative synthetische Legacy-/Fehlreferenzfälle bleiben Pflicht für spätere isolierte Domain-/D07-Tests. **STOP; kein D07 ohne eigenes GO.**
 
 **D05 abgeschlossen19.11.2026:** [A/Q PASS mit unabhängigem Schlussreview](runs/D05.md). Reale isolierte Up/Down-/Tools-/Recovery-Proben8/8 und vollständiger lokaler Gate17/17 auf dirty `d6e6fbb`; begrenzte Hashabweichung des Step-ID-Fixes transparent in D05 dokumentiert. Keine CI-/Bestands-/Produktivmigration. **STOP D05; kein D06/D07 ohne eigenes GO.**

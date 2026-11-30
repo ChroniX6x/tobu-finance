@@ -16,6 +16,7 @@ import {
   SetPage,
   SetSort,
   SelectTransaction,
+  RefreshSelectedTransaction,
   ToggleParentExpanded,
   CreateTransactionOptimistic,
   PatchTransactionOptimistic,
@@ -302,6 +303,41 @@ export class TransactionPageState {
         }
       }),
     );
+  }
+
+  @Action(RefreshSelectedTransaction)
+  refreshSelected(
+    ctx: StateContext<TransactionPageStateModel>,
+    { accountId, id }: RefreshSelectedTransaction,
+  ) {
+    const original = ctx.getState().entities[id];
+    if (ctx.getState().selectedId !== id || original?.accountId !== accountId)
+      return EMPTY;
+    return this.api
+      .getTransactions({ accountId, transactionId: id, page: 1, pageSize: 1 })
+      .pipe(
+        tap(({ items }) => {
+          const state = ctx.getState();
+          if (state.selectedId !== id || state.entities[id] !== original)
+            return;
+          const match = items.find(
+            (item) => item._id === id && item.accountId === accountId,
+          );
+          if (!match) throw new Error('Selected transaction is unavailable');
+          const { children, ...parent } = match;
+          ctx.setState(
+            produce((draft) => {
+              draft.entities[id] = parent;
+              for (const [childId, child] of Object.entries(draft.entities)) {
+                if (child.parentTransactionId === id)
+                  delete draft.entities[childId];
+              }
+              for (const child of children ?? [])
+                draft.entities[child._id] = child;
+            }),
+          );
+        }),
+      );
   }
 
   @Action(CreateTransactionOptimistic)

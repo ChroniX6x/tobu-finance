@@ -12,6 +12,17 @@ const id = '100000000000000000000001';
 const pending = { accountId: id, title: 'Pending purchase', type: 'expense', amountMinor: 1234, month: '2026-04', isFromSharedAccount: true };
 const transaction = { ...pending, _id: id, status: 'pending', month: '2026-04-01T00:00:00.000Z', bookDate: null, notes: null, categoryId: null, paidByMemberId: null, parentTransactionId: null, recurrenceId: null };
 
+test('V18 adoption metadata binds a confirmation to versions and carries no caller-supplied target', () => {
+    const adoption = { expectedVersion: 1, transactionVersion: 0, commandId: '14900fa7-ad97-4b56-85d8-15aa71d7d0cd' };
+    const patch = { status: 'booked', amountMinor: 9200, adoptTemplateAmount: adoption };
+    assert.deepEqual(PatchTx.parse(patch), patch);
+    for (const extra of [{ recurrenceId: id }, { expectedAmountMinor: 1 }, { actorUserId: id }, { expectedVersion: 0 }, { transactionVersion: -1 }, { commandId: 'invalid' }]) {
+        assert.equal(PatchTx.safeParse({ ...patch, adoptTemplateAmount: { ...adoption, ...extra } }).success, false);
+    }
+    assert.equal(CreateTx.safeParse({ ...pending, adoptTemplateAmount: adoption }).success, false);
+    assert.equal(TransactionSchema.safeParse(transaction).success, true);
+});
+
 test('pending without date: valid month and defaults; HTTP input differs from validated output', () => {
     const parsed = CreateTx.parse(pending);
     assert.equal(parsed.status, 'pending');

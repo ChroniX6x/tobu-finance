@@ -79,6 +79,7 @@ try {
         env.TOBU_TEST_ENABLE_V09_AUTOENSURE = '1';
         env.TOBU_TEST_ENABLE_V10_LIST = '1';
         env.TOBU_TEST_ENABLE_V11_DETAIL = '1';
+        env.TOBU_TEST_ENABLE_V18_AMOUNT = '1';
         for (const kind of ['ACCESS', 'REFRESH']) {
             const keys = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
             env[`JWT_${kind}_PRIVATE_KEY_PEM`] = keys.privateKey;

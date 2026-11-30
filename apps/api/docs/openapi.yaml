@@ -6419,6 +6419,26 @@ components:
             - type: string
               pattern: ^[a-f\d]{24}$
             - type: "null"
+        adoptTemplateAmount:
+          type: object
+          properties:
+            expectedVersion:
+              type: integer
+              exclusiveMinimum: 0
+              maximum: 9007199254740991
+            transactionVersion:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            commandId:
+              type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+          required:
+            - expectedVersion
+            - transactionVersion
+            - commandId
+          additionalProperties: false
         useActualAmountForFuture:
           default: false
           type: boolean
@@ -20950,6 +20970,25 @@ paths:
                               pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
                             requiresPositiveAmount:
                               type: boolean
+                            amountAdoption:
+                              type: object
+                              properties:
+                                expectedVersion:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                                transactionVersion:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                expectedAmountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - expectedVersion
+                                - transactionVersion
+                                - expectedAmountMinor
                           required:
                             - title
                             - occurrenceKey
@@ -22607,6 +22646,25 @@ paths:
                               pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
                             requiresPositiveAmount:
                               type: boolean
+                            amountAdoption:
+                              type: object
+                              properties:
+                                expectedVersion:
+                                  type: integer
+                                  exclusiveMinimum: 0
+                                  maximum: 9007199254740991
+                                transactionVersion:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                                expectedAmountMinor:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - expectedVersion
+                                - transactionVersion
+                                - expectedAmountMinor
                           required:
                             - title
                             - occurrenceKey
@@ -22696,6 +22754,25 @@ paths:
                                     pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
                                   requiresPositiveAmount:
                                     type: boolean
+                                  amountAdoption:
+                                    type: object
+                                    properties:
+                                      expectedVersion:
+                                        type: integer
+                                        exclusiveMinimum: 0
+                                        maximum: 9007199254740991
+                                      transactionVersion:
+                                        type: integer
+                                        minimum: 0
+                                        maximum: 9007199254740991
+                                      expectedAmountMinor:
+                                        type: integer
+                                        minimum: 0
+                                        maximum: 9007199254740991
+                                    required:
+                                      - expectedVersion
+                                      - transactionVersion
+                                      - expectedAmountMinor
                                 required:
                                   - title
                                   - occurrenceKey
@@ -22939,6 +23016,25 @@ paths:
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
                       requiresPositiveAmount:
                         type: boolean
+                      amountAdoption:
+                        type: object
+                        properties:
+                          expectedVersion:
+                            type: integer
+                            exclusiveMinimum: 0
+                            maximum: 9007199254740991
+                          transactionVersion:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          expectedAmountMinor:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                        required:
+                          - expectedVersion
+                          - transactionVersion
+                          - expectedAmountMinor
                     required:
                       - title
                       - occurrenceKey
@@ -23077,6 +23173,26 @@ paths:
                     - type: string
                       pattern: ^[a-f\d]{24}$
                     - type: "null"
+                adoptTemplateAmount:
+                  type: object
+                  properties:
+                    expectedVersion:
+                      type: integer
+                      exclusiveMinimum: 0
+                      maximum: 9007199254740991
+                    transactionVersion:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    commandId:
+                      type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                  required:
+                    - expectedVersion
+                    - transactionVersion
+                    - commandId
+                  additionalProperties: false
               additionalProperties: false
       responses:
         "200":
@@ -23164,6 +23280,25 @@ paths:
                         pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
                       requiresPositiveAmount:
                         type: boolean
+                      amountAdoption:
+                        type: object
+                        properties:
+                          expectedVersion:
+                            type: integer
+                            exclusiveMinimum: 0
+                            maximum: 9007199254740991
+                          transactionVersion:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          expectedAmountMinor:
+                            type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                        required:
+                          - expectedVersion
+                          - transactionVersion
+                          - expectedAmountMinor
                     required:
                       - title
                       - occurrenceKey

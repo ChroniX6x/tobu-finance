@@ -69,6 +69,11 @@ test('V14 confirms a generated pending through the transaction editor', async ({
   ).toBeVisible();
   await page.locator('#status').click();
   await page.getByRole('option', { name: 'Gebucht' }).click();
+  await expect(
+    page.getByRole('checkbox', {
+      name: 'Diesen Betrag auch für zukünftige Buchungen verwenden',
+    }),
+  ).not.toBeChecked();
   const save = page.getByRole('button', { name: /^\W*Speichern$/ });
   await expect(save).toBeDisabled();
   await page.locator('#amount').fill('16');

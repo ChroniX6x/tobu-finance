@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { Store, select } from '@ngxs/store';
 import { RouterLink } from '@angular/router';
+import { HttpErrorResponse } from '@angular/common/http';
 import { bankDateToCarrier } from '@tobu/contracts/calendar';
 import {
   bankDateFromPickerDate,
@@ -32,6 +33,7 @@ import { TransactionPageState } from '../../state/transaction-page.state';
 import {
   CreateTransactionOptimistic,
   PatchTransactionOptimistic,
+  RefreshSelectedTransaction,
   SelectTransaction,
 } from '../../state/transaction-page.actions';
 import {
@@ -57,6 +59,10 @@ interface TypeOption {
   label: string;
   value: TransactionType;
 }
+
+type AmountAdoptionOption = NonNullable<
+  NonNullable<TransactionModel['generatedBooking']>['amountAdoption']
+>;
 
 interface TxFormModel {
   type: TransactionType | null;
@@ -150,6 +156,17 @@ export class TransactionDetailEditor {
 
   protected readonly saving = signal(false);
   protected readonly isNew = computed(() => this.selectedId() === '__new__');
+  private readonly editorKey = computed(
+    () => `${this.accountId()}:${this.selectedId()}`,
+  );
+  protected readonly pendingAdoption = linkedSignal({
+    source: this.editorKey,
+    computation: (): PatchTransactionDto | null => null,
+  });
+  protected readonly adoptionError = linkedSignal({
+    source: this.editorKey,
+    computation: (): string | null => null,
+  });
 
   protected readonly typeOptions: TypeOption[] = [
     { label: 'Ausgabe', value: 'expense' },
@@ -281,11 +298,48 @@ export class TransactionDetailEditor {
     },
   );
 
+  protected readonly adoptionOption = computed(() => {
+    const tx = this.selectedTx();
+    return tx?.accountId === this.accountId() &&
+      !tx.parentTransactionId &&
+      tx.status === 'pending' &&
+      this.txModel().status === 'booked'
+      ? tx.generatedBooking?.amountAdoption
+      : undefined;
+  });
+  protected readonly adoptTemplateAmount = linkedSignal({
+    source: () => `${this.editorKey()}:${this.txModel().status}`,
+    computation: (): AmountAdoptionOption | null => null,
+  });
+  protected readonly adoptionConflict = linkedSignal({
+    source: this.editorKey,
+    computation: () => false,
+  });
+  protected readonly adoptionChangesAmount = computed(() => {
+    const option = this.adoptTemplateAmount() ?? this.adoptionOption();
+    return (
+      option !== undefined &&
+      Math.round((this.txModel().amountMinor ?? 0) * 100) !==
+        option.expectedAmountMinor
+    );
+  });
+  protected readonly expectedTemplateAmount = computed(() => {
+    const option = this.adoptionOption();
+    return option
+      ? (option.expectedAmountMinor / 100).toLocaleString('de-DE', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })
+      : '';
+  });
+
   /** Save button is enabled when the form has changes (edit) or is valid (create). */
   protected readonly canSave = computed(() =>
-    this.isNew()
-      ? this.txForm().valid()
-      : this.hasChanges() && this.txForm().valid(),
+    this.pendingAdoption() || this.adoptionConflict()
+      ? false
+      : this.isNew()
+        ? this.txForm().valid()
+        : this.hasChanges() && this.txForm().valid(),
   );
 
   // Compares current form values against original tx for save-button enabled state
@@ -305,6 +359,8 @@ export class TransactionDetailEditor {
   });
 
   protected save(): void {
+    if (this.saving() || this.pendingAdoption() || this.adoptionConflict())
+      return;
     if (this.isNew()) {
       this.createNew();
       return;
@@ -351,6 +407,18 @@ export class TransactionDetailEditor {
       return;
     }
 
+    const option = this.adoptTemplateAmount();
+    if (option && this.adoptionChangesAmount()) {
+      patch.adoptTemplateAmount = {
+        expectedVersion: option.expectedVersion,
+        transactionVersion: option.transactionVersion,
+        commandId: crypto.randomUUID(),
+      };
+      this.pendingAdoption.set(patch);
+      this.retryAdoption();
+      return;
+    }
+
     this.saving.set(true);
     if (tx.generatedBooking) {
       this.store
@@ -382,6 +450,114 @@ export class TransactionDetailEditor {
       summary: 'Gespeichert',
       life: 2000,
     });
+  }
+
+  protected chooseAdoption(checked: boolean): void {
+    this.adoptTemplateAmount.set(
+      checked ? (this.adoptionOption() ?? null) : null,
+    );
+  }
+
+  protected retryAdoption(): void {
+    const patch = this.pendingAdoption();
+    const tx = this.selectedTx();
+    if (!patch || !tx || tx.accountId !== this.accountId() || this.saving())
+      return;
+    const key = this.editorKey();
+    this.saving.set(true);
+    this.adoptionError.set(null);
+    this.store
+      .dispatch(new PatchTransactionOptimistic(tx._id, patch))
+      .subscribe({
+        next: () => {
+          if (key !== this.editorKey()) return;
+          this.pendingAdoption.set(null);
+          this.adoptTemplateAmount.set(null);
+          this.messageService.add({
+            severity: 'success',
+            summary:
+              'Buchung gespeichert und Betrag in die Vorlage übernommen.',
+            life: 3000,
+          });
+        },
+        error: (error: unknown) => {
+          this.saving.set(false);
+          if (key !== this.editorKey()) return;
+          if (
+            !(error instanceof HttpErrorResponse) ||
+            error.status === 0 ||
+            error.status >= 500
+          ) {
+            this.adoptionError.set(
+              'Das Speichern ist noch nicht bestätigt. Prüfe denselben Auftrag erneut.',
+            );
+            return;
+          }
+          this.pendingAdoption.set(null);
+          if (error.status === 409) {
+            this.adoptTemplateAmount.set(null);
+            this.adoptionConflict.set(true);
+            this.adoptionError.set(
+              'Buchung oder Vorlage wurde geändert. Lade den aktuellen Stand und prüfe deine Eingaben.',
+            );
+          } else {
+            this.adoptionError.set(
+              'Buchung und Vorlagenbetrag konnten nicht gemeinsam gespeichert werden.',
+            );
+          }
+        },
+        complete: () => this.saving.set(false),
+      });
+  }
+
+  protected refreshAfterAdoptionConflict(): void {
+    const original = this.selectedTx();
+    if (!original || !this.adoptionConflict() || this.saving()) return;
+    const key = this.editorKey();
+    const draft = this.txModel();
+    const previous = txToFormModel(original);
+    this.saving.set(true);
+    this.store
+      .dispatch(
+        new RefreshSelectedTransaction(original.accountId, original._id),
+      )
+      .subscribe({
+        next: () => {
+          if (key !== this.editorKey() || this.selectedTx() === original)
+            return;
+          this.txModel.update((current) => {
+            const reconciled = { ...current };
+            const keepEdit = <K extends keyof TxFormModel>(field: K) => {
+              if (previous[field] !== draft[field])
+                reconciled[field] = draft[field];
+            };
+            for (const field of [
+              ...editableFields,
+              'amountMinor',
+              'month',
+            ] as const) {
+              keepEdit(field);
+            }
+            if (previous.bookDate?.getTime() !== draft.bookDate?.getTime()) {
+              reconciled.bookDate = draft.bookDate;
+            }
+            return reconciled;
+          });
+          this.adoptTemplateAmount.set(null);
+          this.adoptionConflict.set(false);
+          this.adoptionError.set(
+            'Aktueller Stand geladen. Prüfe deine Eingaben vor dem Speichern.',
+          );
+        },
+        error: () => {
+          this.saving.set(false);
+          if (key === this.editorKey())
+            this.adoptionError.set(
+              'Der aktuelle Stand konnte nicht geladen werden.',
+            );
+        },
+        complete: () => this.saving.set(false),
+      });
   }
 
   private createNew(): void {
