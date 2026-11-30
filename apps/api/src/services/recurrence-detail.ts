@@ -7,16 +7,17 @@ import {
     RecurrenceHistoryQuerySchema,
     RecurrenceHistorySchema,
     RecurrenceOccurrenceSchema,
-    RecurrencePageQuerySchema,
     RecurrenceParentSchema,
     RecurrencePreviewSchema,
     RecurrenceRevisionSchema,
     RecurrenceRevisionsSchema,
+    RecurrenceRevisionsQuerySchema,
     RecurrenceRootSchema
 } from '@tobu/contracts/recurrence-mvp';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Account from '../models/Account.js';
 import Category from '../models/Category.js';
+import Member from '../models/Member.js';
 import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
@@ -228,11 +229,16 @@ export function buildUpcoming(config: ReturnType<typeof RecurrenceConfigSchema.p
     return result;
 }
 
-async function readHeader(context: AuthorizedContext, recurrenceId: string, session: ClientSession | null = null) {
+async function readRoot(context: AuthorizedContext, recurrenceId: string, session: ClientSession | null) {
     if (!Types.ObjectId.isValid(recurrenceId)) return null;
     const accountId = new Types.ObjectId(context.account.accountId);
-    const root = await RecurrenceRoot.findOne({ _id: recurrenceId, accountId }).session(session).lean<RootRow | null>();
+    return RecurrenceRoot.findOne({ _id: recurrenceId, accountId }).session(session).lean<RootRow | null>();
+}
+
+async function readHeader(context: AuthorizedContext, recurrenceId: string, session: ClientSession | null = null) {
+    const root = await readRoot(context, recurrenceId, session);
     if (!root) return null;
+    const accountId = root.accountId;
     const revision = await RecurrenceRevision.findOne({ _id: root.currentRevisionId, accountId, recurrenceId: root._id, discardedAt: null }).session(session).lean<RevisionRow | null>();
     if (!revision) throw new InvalidRecurrenceDetailData();
     const category = await Category.findOne({ _id: revision.config.categoryId, accountId }, { _id: 1 }).session(session).lean();
@@ -395,31 +401,63 @@ async function readHistory(context: AuthorizedContext, recurrenceId: string, que
     });
 }
 
-export async function getRecurrenceRevisions(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrencePageQuerySchema.parse>) {
-    const rows = await readHeader(context, recurrenceId);
-    if (!rows) return null;
-    const accountId = id(rows.accountId);
-    const idValue = id(rows.root._id);
+function revisionSnapshot(revision: RevisionRow) {
+    return RecurrenceRevisionSchema.parse({
+        id: id(revision._id),
+        accountId: id(revision.accountId),
+        recurrenceId: id(revision.recurrenceId),
+        ordinal: revision.ordinal,
+        config: {
+            ...revision.config,
+            categoryId: id(revision.config.categoryId),
+            paidByMemberId: revision.config.paidByMemberId ? id(revision.config.paidByMemberId) : null
+        },
+        createdAt: revision.createdAt.toISOString(),
+        actorUserId: id(revision.actorUserId),
+        discardedAt: revision.discardedAt?.toISOString() ?? null
+    });
+}
+
+export async function getRecurrenceRevisions(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrenceRevisionsQuerySchema.parse>) {
+    return RecurrenceRevision.db.transaction((session) => readRevisions(context, recurrenceId, query, session), { readConcern: { level: 'snapshot' }, readPreference: 'primary' });
+}
+
+async function readRevisions(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrenceRevisionsQuerySchema.parse>, session: ClientSession) {
+    const root = await readRoot(context, recurrenceId, session);
+    if (!root) return null;
+    const account = await Account.findById(root.accountId, { members: 1 }).session(session).lean();
+    if (!account) return null;
+    const accountId = id(root.accountId);
+    const idValue = id(root._id);
     const offset = cursorOffset(query.cursor, accountId, idValue, 'revisions');
-    const revisions = await RecurrenceRevision.find({ accountId: rows.accountId, recurrenceId: rows.root._id }).sort({ ordinal: -1 }).lean<RevisionRow[]>();
-    const items = revisions.slice(offset, offset + query.limit).map((revision) =>
-        RecurrenceRevisionSchema.parse({
-            id: id(revision._id),
-            accountId: id(revision.accountId),
-            recurrenceId: id(revision.recurrenceId),
-            ordinal: revision.ordinal,
-            config: {
-                ...revision.config,
-                categoryId: id(revision.config.categoryId),
-                paidByMemberId: revision.config.paidByMemberId ? id(revision.config.paidByMemberId) : null
-            },
-            createdAt: revision.createdAt.toISOString(),
-            actorUserId: id(revision.actorUserId),
-            discardedAt: revision.discardedAt?.toISOString() ?? null
-        })
-    );
+    const scope = { accountId: root.accountId, recurrenceId: root._id };
+    const revisions = await RecurrenceRevision.find(scope)
+        .sort({ ordinal: -1 })
+        .skip(offset)
+        .limit(query.limit + 1)
+        .session(session)
+        .lean<RevisionRow[]>();
+    const items = revisions.slice(0, query.limit).map(revisionSnapshot);
+    const selected = query.revisionId
+        ? await RecurrenceRevision.findOne({ ...scope, _id: query.revisionId })
+              .session(session)
+              .lean<RevisionRow | null>()
+        : (revisions.slice(0, query.limit).find((revision) => !revision.discardedAt) ?? revisions[0]);
+    if (query.revisionId && !selected) return null;
+    let selection = null;
+    if (selected) {
+        const previous = await RecurrenceRevision.findOne({ ...scope, ordinal: { $lt: selected.ordinal }, discardedAt: null })
+            .sort({ ordinal: -1 })
+            .session(session)
+            .lean<RevisionRow | null>();
+        const actors = await Member.find({ _id: { $in: account.members.map((entry) => entry.memberId) }, userId: selected.actorUserId }, { name: 1 })
+            .limit(2)
+            .session(session)
+            .lean();
+        selection = { revision: revisionSnapshot(selected), previousRevision: previous ? revisionSnapshot(previous) : null, actorName: actors.length === 1 ? (actors[0]?.name ?? null) : null };
+    }
     const nextOffset = offset + items.length;
     const previousCursor = previousPageCursor(accountId, idValue, 'revisions', offset, query.limit);
-    const nextCursor = nextOffset < revisions.length ? pageCursor(accountId, idValue, 'revisions', nextOffset) : null;
-    return RecurrenceRevisionsSchema.parse({ items, previousCursor, nextCursor });
+    const nextCursor = revisions.length > query.limit ? pageCursor(accountId, idValue, 'revisions', nextOffset) : null;
+    return RecurrenceRevisionsSchema.parse({ items, previousCursor, nextCursor, currentRevisionId: id(root.currentRevisionId), selection });
 }

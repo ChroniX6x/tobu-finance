@@ -1,6 +1,6 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { ZodError } from 'zod';
-import { RecurrenceHistoryQuerySchema, RecurrencePageQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceHistoryQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
 import { requireAccountContext } from '../auth/account-context.js';
 import { recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';
@@ -56,7 +56,7 @@ r.get('/:recurrenceId/history', async (req, res, next) => {
 r.get('/:recurrenceId/revisions', async (req, res, next) => {
     const context = await authorize(req, res);
     if (!context) return;
-    const query = RecurrencePageQuerySchema.safeParse(req.query);
+    const query = RecurrenceRevisionsQuerySchema.safeParse(req.query);
     if (!query.success) {
         res.status(400).json({ error: 'VALIDATION_ERROR', details: query.error.issues });
         return;

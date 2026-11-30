@@ -96,7 +96,7 @@ test('V14 books the generated parent in its actual month and retains the source 
     assert.deepEqual(await revisions.find({ recurrenceId }).toArray(), [revisionBefore]);
     const query = `/api/transactions?accountId=${account._id}&transactionId=${parentId}`;
     const list = await s.expectCall(owner, 'GET', query, undefined, 200);
-    assert.deepEqual(list.items[0].generatedBooking, { title: config.title, recurrenceId: recurrenceId.toHexString(), occurrenceKey: '2026-10', requiresPositiveAmount: true });
+    assert.deepEqual(list.items[0].generatedBooking, { title: config.title, recurrenceId: recurrenceId.toHexString(), sourceRevisionId: String(revisionBefore._id), occurrenceKey: '2026-10', requiresPositiveAmount: true });
     await s.expectCall(owner, 'PATCH', path, { status: 'booked', bookDate: day }, 200);
     const events = await s.db
         .collection('events')

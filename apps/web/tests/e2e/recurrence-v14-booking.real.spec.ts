@@ -109,7 +109,11 @@ test('V14 confirms a generated pending through the transaction editor', async ({
   await expect(page.locator('#bookDate')).toHaveValue(
     `03.${monthNumber}.${year}`,
   );
-  await page.goto(history);
+  await page.getByRole('link', { name: 'Vorlagenversion ansehen' }).click();
+  await expect(
+    page.getByRole('region', { name: 'Konfiguration der Version 1' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Verlauf', exact: true }).click();
   await expect(
     page.getByText(`Geplant für: ${month}`, { exact: true }),
   ).toBeVisible();

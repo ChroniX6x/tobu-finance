@@ -28,69 +28,102 @@ test('P04 real owner save and lost reply recovery', async ({
     if (message.type() === 'error' && /NG\d{4,5}/.test(message.text()))
       errors.push(message.text());
   });
-  const user = await registerRealUser(page, 'P04 browser owner');
-  const a = await postJson<{ _id: string }>(page, user, '/api/accounts', {
-    name: 'P04 Berlin',
+  const { user, accountId } =
+    await test.step('create the owner and account', async () => {
+      const user = await registerRealUser(page, 'P04 browser owner');
+      const account = await postJson<{ _id: string }>(
+        page,
+        user,
+        '/api/accounts',
+        {
+          name: 'P04 Berlin',
+        },
+      );
+      return { user, accountId: account._id };
+    });
+  const section = page.locator('tbf-account-time-zone-settings');
+  const select = page.getByLabel('Neue Kontozeitzone', { exact: true });
+  const save = section.getByRole('button', {
+    name: 'Zeitzone speichern',
+    exact: true,
   });
-  const client = await isolatedClient();
-  try {
-    await page.goto(`/accounts/${a._id}/manage/master-data`);
-    const section = page.locator('tbf-account-time-zone-settings');
-    const select = page.getByLabel('Neue Kontozeitzone', { exact: true });
-    await expect(section).toContainText('Aktuell: Europe/Berlin');
-    await select.selectOption('America/New_York');
-    const bodies: ChangeAccountTimeZone[] = [];
-    const proofs: string[] = [];
-    let dropped = false;
-    const path = `/api/accounts/${a._id}/time-zone`;
-    await page.route(`**${path}`, async (route) => {
+  const status = section.getByRole('status');
+  const path = `/api/accounts/${accountId}/time-zone`;
+  const bodies: ChangeAccountTimeZone[] = [];
+  const proofs: string[] = [];
+  let dropped = false;
+  await page.route(
+    (url) => url.pathname === path,
+    async (route) => {
       const request = route.request();
+      if (request.method() !== 'POST') return route.continue();
       bodies.push(request.postDataJSON());
       const proof = request.headers()['x-tobu-mutation'];
       if (proof) proofs.push(proof);
-      const response = await route.fetch(); // Real authentication, proof negotiation and Mongo commit.
-      if (response.status() === 200 && !dropped) {
-        dropped = true;
-        await route.abort('connectionreset'); // Lose only the already committed response.
-      } else await route.fulfill({ response });
-    });
-    await page
-      .getByRole('button', { name: 'Zeitzone speichern', exact: true })
-      .click();
-    await expect(section.getByRole('status')).toContainText(
-      'Speichern nicht bestätigt',
-    );
+      if (!proof || dropped) return route.continue();
+      const response = await route.fetch();
+      if (response.status() !== 200) return route.fulfill({ response });
+      dropped = true;
+      await route.abort('connectionreset');
+    },
+  );
+
+  await test.step('commit the change and drop the successful reply', async () => {
+    await page.goto(`/accounts/${accountId}/manage/master-data`);
+    await expect(section).toContainText('Aktuell: Europe/Berlin');
+    await select.selectOption('America/New_York');
+    await save.click();
+    await expect(status).toContainText('Speichern nicht bestätigt');
     await expect(select).toBeDisabled();
+    expect(dropped).toBe(true);
+  });
+
+  await test.step('reload the locked draft and replay the same POST', async () => {
     await page.reload();
     await expect(select).toBeDisabled();
-    const replay = page.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === path && response.status() === 200,
+    await expect(status).toContainText('Speichern nicht bestätigt');
+    const [replay] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.request().method() === 'POST' &&
+          new URL(response.url()).pathname === path &&
+          response.status() !== 428,
+      ),
+      save.click(),
+    ]);
+    expect(replay.status(), 'the repeated time-zone POST must succeed').toBe(
+      200,
     );
-    await page
-      .getByRole('button', { name: 'Zeitzone speichern', exact: true })
-      .click();
-    await replay;
+    await expect(status).toHaveText('Kontozeitzone gespeichert.');
     await expect(page.getByTestId('pending-account-zone')).toContainText(
       'America/New_York',
     );
     await expect(select).toBeEnabled();
-    expect(dropped).toBe(true);
     expect(bodies.length).toBeGreaterThanOrEqual(3); // 428, signed write, signed readback.
     for (const body of bodies) expect(body).toEqual(bodies[0]);
     expect(proofs.length).toBeGreaterThanOrEqual(2);
-    expect(new Set(proofs).size).toBe(1);
-    const events = client.db().collection('events');
-    expect(
-      await events.countDocuments({
-        accountId: new ObjectId(a._id),
-        code: 'account.timezone.changed',
-      }),
-    ).toBe(1);
+    expect(new Set(proofs).size, 'the replay must reuse the stored proof').toBe(
+      1,
+    );
+  });
+
+  await test.step('verify one persisted event and the rendered account', async () => {
+    const client = await isolatedClient();
+    try {
+      const events = client.db().collection('events');
+      expect(
+        await events.countDocuments({
+          accountId: new ObjectId(accountId),
+          code: 'account.timezone.changed',
+        }),
+      ).toBe(1);
+    } finally {
+      await client.close();
+    }
     const saved = await getJson<{ calendar: AccountCalendar }>(
       page,
       user,
-      `/api/accounts/${a._id}`,
+      `/api/accounts/${accountId}`,
     );
     await expect(section).toContainText(saved.calendar.currentMonth);
     await page.screenshot({
@@ -98,9 +131,7 @@ test('P04 real owner save and lost reply recovery', async ({
       fullPage: true,
     });
     expect(errors).toEqual([]);
-  } finally {
-    await client.close();
-  }
+  });
 });
 
 test('P04 real account isolation, keyboard/mobile and read-only member', async ({

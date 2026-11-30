@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { Store, select } from '@ngxs/store';
+import { RouterLink } from '@angular/router';
 import { bankDateToCarrier } from '@tobu/contracts/calendar';
 import {
   bankDateFromPickerDate,
@@ -70,6 +71,16 @@ interface TxFormModel {
   status: string | null;
 }
 
+const editableFields = [
+  'type',
+  'title',
+  'notes',
+  'categoryId',
+  'isFromSharedAccount',
+  'paidByMemberId',
+  'status',
+] as const;
+
 const EMPTY_TX_MODEL: TxFormModel = {
   type: null,
   amountMinor: null,
@@ -105,6 +116,7 @@ function txToFormModel(tx: TransactionModel): TxFormModel {
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [MessageService],
   imports: [
+    RouterLink,
     FormField,
     FormRoot,
     ButtonModule,
@@ -176,14 +188,25 @@ export class TransactionDetailEditor {
     return this.childrenByParentId()[tx._id] ?? [];
   });
 
-  // linkedSignal: recomputes whenever the selected transaction changes.
-  // Manual edits (user typing) are written directly to txModel via [formField].
-  // When tx is null (new transaction mode or no selection), pre-fill sensible defaults.
+  // List and detail requests can return the same booking while it is being edited.
+  private readonly formSource = computed(() => this.selectedTx(), {
+    equal: (previous, current) =>
+      previous === current ||
+      (previous !== null &&
+        current !== null &&
+        previous._id === current._id &&
+        previous.accountId === current.accountId &&
+        previous.amountMinor === current.amountMinor &&
+        previous.bookDate === current.bookDate &&
+        previous.month === current.month &&
+        editableFields.every((field) => previous[field] === current[field])),
+  });
+
   protected readonly txModel = linkedSignal<
     TransactionModel | null,
     TxFormModel
   >({
-    source: this.selectedTx,
+    source: this.formSource,
     computation: (tx) =>
       tx
         ? txToFormModel(tx)
@@ -270,16 +293,7 @@ export class TransactionDetailEditor {
     const tx = this.selectedTx();
     if (!tx) return false;
     const m = this.txModel();
-    const fields = [
-      'type',
-      'title',
-      'notes',
-      'categoryId',
-      'isFromSharedAccount',
-      'paidByMemberId',
-      'status',
-    ] as const;
-    if (fields.some((k) => m[k] !== (tx[k] ?? null))) return true;
+    if (editableFields.some((k) => m[k] !== (tx[k] ?? null))) return true;
     if (Math.round((m.amountMinor ?? 0) * 100) !== tx.amountMinor) return true;
     if (!m.bookDate && m.month !== tx.month.slice(0, 7)) return true;
     const newDate =
@@ -301,16 +315,7 @@ export class TransactionDetailEditor {
     const m = this.txModel();
     const patch: PatchTransactionDto = {};
 
-    const fields = [
-      'type',
-      'title',
-      'notes',
-      'categoryId',
-      'isFromSharedAccount',
-      'paidByMemberId',
-      'status',
-    ] as const;
-    for (const key of fields) {
+    for (const key of editableFields) {
       const newVal = m[key];
       const oldVal = tx[key] ?? null;
       if (newVal !== oldVal) (patch as Record<string, unknown>)[key] = newVal;

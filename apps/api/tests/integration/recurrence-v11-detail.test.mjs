@@ -8,10 +8,13 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
     const s = await activityStack(t, { instant: '2026-11-15T12:00:00.000Z', enableV11Detail: true });
     const owner = await s.register('v11-owner');
     const outsider = await s.register('v11-outsider');
+    const reader = await s.register('v17-reader');
     const member = await s.expectCall(owner, 'POST', '/api/members', { name: 'V11 owner', userId: owner.userId }, 201);
     const account = await s.expectCall(owner, 'POST', '/api/accounts', { name: 'V11 account', members: [{ memberId: member._id }] }, 201);
     const category = await s.expectCall(owner, 'POST', '/api/categories', { accountId: account._id, name: 'Housing' }, 201);
     const accountId = new ObjectId(account._id);
+    const readerMember = await s.expectCall(reader, 'POST', '/api/members', { name: 'Lesendes Mitglied', userId: reader.userId }, 201);
+    await s.db.collection('accounts').updateOne({ _id: accountId }, { $push: { members: { memberId: new ObjectId(readerMember._id), role: 'member' } } });
     const recurrenceId = new ObjectId();
     const revisionIds = [new ObjectId(), new ObjectId(), new ObjectId()];
     const revisionId = revisionIds[2];
@@ -35,7 +38,7 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
             accountId,
             recurrenceId,
             ordinal: index + 1,
-            config: index === 0 ? { ...config, expectedAmountMinor: 42000, dayOfMonth: 31 } : config,
+            config: index === 0 ? { ...config, expectedAmountMinor: 42000, dayOfMonth: 31 } : index === 1 ? { ...config, expectedAmountMinor: 80000 } : config,
             actorUserId: new ObjectId(owner.userId),
             createdAt: new Date(at.getTime() + index),
             discardedAt: index === 0 ? at : null
@@ -93,6 +96,7 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
     }
 
     const base = `/api/accounts/${account._id}/recurrences/${recurrenceId}`;
+    const originalRevisions = await s.db.collection('recurrence_revisions').find({ recurrenceId }).sort({ ordinal: 1 }).toArray();
     for (const direction of [1, -1]) {
         const plan = await s.db
             .collection('recurrence_occurrences')
@@ -180,6 +184,18 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
         [3, 2, 1]
     );
     assert.equal(revisions.items[0].config.title, 'V11 rent');
+    assert.equal(revisions.currentRevisionId, String(revisionId));
+    assert.equal(revisions.selection.revision.id, String(revisionId));
+    assert.equal(revisions.selection.previousRevision.config.expectedAmountMinor, 80000);
+    assert.equal(revisions.selection.actorName, 'V11 owner');
+    const linkedRevision = RecurrenceRevisionsSchema.parse(await s.expectCall(reader, 'GET', `${base}/revisions?limit=1&revisionId=${history.items[1].sourceRevisionId}`));
+    assert.equal(linkedRevision.items[0].id, String(revisionId));
+    assert.equal(linkedRevision.selection.revision.id, String(revisionIds[0]));
+    assert.equal(linkedRevision.selection.revision.config.expectedAmountMinor, 42000);
+    assert.ok(linkedRevision.selection.revision.discardedAt);
+    assert.equal(linkedRevision.selection.previousRevision, null);
+    assert.equal((await s.call(outsider.token, 'GET', `${base}/revisions?revisionId=${revisionId}`)).status, 404);
+    assert.equal((await s.call(owner.token, 'GET', `${base}/revisions?revisionId=${new ObjectId()}`)).status, 404);
     const revisionPage1 = RecurrenceRevisionsSchema.parse(await s.expectCall(owner, 'GET', `${base}/revisions?limit=1`));
     assert.equal(revisionPage1.previousCursor, null);
     assert.ok(revisionPage1.nextCursor);
@@ -189,12 +205,20 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
     const revisionPage3 = RecurrenceRevisionsSchema.parse(await s.expectCall(owner, 'GET', `${base}/revisions?limit=1&cursor=${encodeURIComponent(revisionPage2.nextCursor)}`));
     assert.equal(revisionPage3.previousCursor, revisionPage1.nextCursor, 'page 3 returns the cursor for page 2');
     assert.deepEqual(await countSnapshot(), before, 'GET detail/history/revisions must not create events, occurrences, or transactions');
+    assert.deepEqual(await s.db.collection('recurrence_revisions').find({ recurrenceId }).sort({ ordinal: 1 }).toArray(), originalRevisions, 'GETs leave the saved snapshots unchanged');
 
     assert.equal((await s.call(outsider.token, 'GET', base)).status, 404);
     assert.equal((await s.call(owner.token, 'GET', `/api/accounts/${account._id}/recurrences/${new ObjectId()}`)).status, 404);
     assert.equal((await s.call(owner.token, 'GET', `${base}/history?cursor=not-a-cursor`)).status, 400);
     await s.db.collection('recurrence_revisions').updateOne({ _id: revisionId }, { $set: { 'config.categoryId': new ObjectId() } });
     assert.equal((await s.call(owner.token, 'GET', base)).status, 409, 'missing/cross-account category is reported as incomplete domain data');
+    const afterCategoryRemoval = RecurrenceRevisionsSchema.parse(await s.expectCall(reader, 'GET', `${base}/revisions?revisionId=${revisionIds[0]}`));
+    assert.deepEqual(afterCategoryRemoval.selection, linkedRevision.selection, 'history does not depend on a live category');
+    const alias = new ObjectId();
+    await s.db.collection('members').insertOne({ _id: alias, name: 'Another historical identity', userId: new ObjectId(owner.userId), email: null, avatar: null });
+    await s.db.collection('accounts').updateOne({ _id: accountId }, { $push: { members: { memberId: alias, role: 'member' } } });
+    const ambiguous = RecurrenceRevisionsSchema.parse(await s.expectCall(reader, 'GET', `${base}/revisions`));
+    assert.equal(ambiguous.selection.actorName, null, 'historical attribution must not choose an arbitrary duplicate member');
     const brokenRecurrenceId = new ObjectId();
     const brokenRevisionId = new ObjectId();
     await s.db.collection('recurrence_roots').insertOne({ _id: brokenRecurrenceId, accountId, isActive: true, mutationVersion: 1, nextRevisionOrdinal: 2, currentRevisionId: brokenRevisionId, createdAt: at, updatedAt: at });
@@ -209,6 +233,7 @@ test('V11 detail, history, and revision GETs are account-scoped, truthful, paged
         discardedAt: null
     });
     const otherHistoryUrl = `/api/accounts/${account._id}/recurrences/${brokenRecurrenceId}/history`;
+    assert.equal((await s.call(reader.token, 'GET', `${base}/revisions?revisionId=${brokenRevisionId}`)).status, 404, 'a real revision in another template is not selectable');
     const noHistory = RecurrenceHistorySchema.parse(await s.expectCall(owner, 'GET', `${otherHistoryUrl}?status=booked`));
     assert.deepEqual([noHistory.totalCount, noHistory.hasHistory, noHistory.items], [0, false, []]);
     assert.equal((await s.call(owner.token, 'GET', `${otherHistoryUrl}?${new URLSearchParams({ limit: 2, cursor: historyPage1.nextCursor })}`)).status, 400);

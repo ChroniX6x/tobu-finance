@@ -13,6 +13,24 @@
     @if (selectedTx()?.generatedBooking; as origin) {
       <p class="text-sm generated-booking-origin">
         Aus Vorlage „{{ origin.title }}“ für {{ origin.occurrenceKey }}
+        @if (
+          selectedTx()?.status === "booked" &&
+          origin.recurrenceId &&
+          origin.sourceRevisionId
+        ) {
+          <a
+            [routerLink]="[
+              '/accounts',
+              accountId(),
+              'transactions',
+              'recurrences',
+              origin.recurrenceId,
+              'revisions',
+            ]"
+            [queryParams]="{ revisionId: origin.sourceRevisionId }"
+            >Vorlagenversion ansehen</a
+          >
+        }
       </p>
     }
 

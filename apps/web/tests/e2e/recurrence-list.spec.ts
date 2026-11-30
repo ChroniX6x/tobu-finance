@@ -1,6 +1,6 @@
 import type { AccountMasterDataResponse } from '@tobu/contracts/master-data';
 import { DateTime } from 'luxon';
-import { expect, test } from './helpers/test-fixture';
+import { expect, test, type Page } from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
   CAT_1_ID,
@@ -11,9 +11,11 @@ import {
   mockTransactionsPageRoutes,
 } from './helpers/mocks';
 
-test('V11 mock browser: list filters, detail/history routes, and creation preserve navigation state', async ({
-  page,
-}) => {
+const recurrenceId = '500000000000000000000001';
+const templatesPath = `/accounts/${ACCOUNT_ID}/transactions`;
+const templateFilters = 'view=templates&preset=all&q=Miete&sort=title';
+
+async function mockRecurrenceList(page: Page) {
   await mockTransactionsPageRoutes(page, true, { listEnabled: true });
   const masterData: AccountMasterDataResponse = {
     account: {
@@ -65,7 +67,6 @@ test('V11 mock browser: list filters, detail/history routes, and creation preser
   await page.route(`**/api/accounts/${ACCOUNT_ID}/master-data`, (route) =>
     route.fulfill({ json: masterData }),
   );
-  const recurrenceId = '500000000000000000000001';
   const revisionId = '500000000000000000000002';
   const listItem = {
     recurrence: {
@@ -222,8 +223,15 @@ test('V11 mock browser: list filters, detail/history routes, and creation preser
     },
   );
 
+  return historyItems;
+}
+
+test('V11 mock browser: list filters and canceling creation keep the list state', async ({
+  page,
+}) => {
+  await mockRecurrenceList(page);
   await page.goto(
-    `/accounts/${ACCOUNT_ID}/transactions?view=templates&preset=unsupported&q=Miete&sort=title`,
+    `${templatesPath}?view=templates&preset=unsupported&q=Miete&sort=title`,
   );
   await expect(page.locator('.inline-error')).toContainText(
     'Filterwert war ungültig',
@@ -239,6 +247,32 @@ test('V11 mock browser: list filters, detail/history routes, and creation preser
   await expect(page.getByRole('list', { name: 'Aktive Filter' })).toContainText(
     'Titel: Miete',
   );
+  await page.getByRole('button', { name: 'Titel: Miete entfernen' }).click();
+  await expect(page).not.toHaveURL(/(?:\?|&)q=Miete(?:&|$)/);
+  await page.getByLabel('Titel suchen').fill('Miete');
+  await page.getByRole('button', { name: 'Filter anwenden' }).click();
+  await expect(page).toHaveURL(/q=Miete/);
+  await expect(page.getByRole('tab', { name: 'Vorlagen' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+
+  await page.getByRole('button', { name: 'Neue Vorlage' }).first().click();
+  await expect(page).toHaveURL(/returnTo=recurrence-list/);
+  await page
+    .locator('footer')
+    .getByRole('button', { name: 'Abbrechen' })
+    .click();
+  await expect(page).toHaveURL(/transactions\?.*view=templates/);
+  await expect(page.getByLabel('Titel suchen')).toHaveValue('Miete');
+  await expect(page.getByRole('heading', { name: 'Miete' })).toBeVisible();
+});
+
+test('V11 mock browser: list opens the detail and pages through occurrence history', async ({
+  page,
+}) => {
+  const historyItems = await mockRecurrenceList(page);
+  await page.goto(`${templatesPath}?${templateFilters}`);
   const rowActions = page.locator('.item-menu summary');
   await expect(rowActions).toHaveAttribute('aria-label', 'Aktionen für Miete');
   await rowActions.click();
@@ -281,6 +315,16 @@ test('V11 mock browser: list filters, detail/history routes, and creation preser
   await expect(page.getByText(historyItems[20]!.occurrenceKey)).toBeVisible();
   await historyPages.getByRole('button', { name: 'Zurück' }).click();
   await expect(page.getByText(historyItems[0]!.occurrenceKey)).toBeVisible();
+});
+
+test('V11 mock browser: version pages, overview and list preserve navigation state', async ({
+  page,
+}) => {
+  await mockRecurrenceList(page);
+  await page.goto(
+    `${templatesPath}/recurrences/${recurrenceId}/history?${templateFilters}`,
+  );
+  const detailPanel = page.locator('.detail-panel');
   await page.getByRole('button', { name: 'Versionen' }).click();
   await expect(page).toHaveURL(
     new RegExp(`/transactions/recurrences/${recurrenceId}/revisions`),
@@ -300,24 +344,10 @@ test('V11 mock browser: list filters, detail/history routes, and creation preser
   await revisionPages.getByRole('button', { name: 'Zurück' }).click();
   await expect(page.getByText('Version 41')).toBeVisible();
   await page.getByRole('button', { name: 'Übersicht' }).click();
+  await expect(
+    detailPanel.getByRole('region', { name: 'Stammdaten' }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
-  await expect(page).toHaveURL(/transactions\?.*view=templates/);
-  await page.getByRole('button', { name: 'Titel: Miete entfernen' }).click();
-  await expect(page).not.toHaveURL(/(?:\?|&)q=Miete(?:&|$)/);
-  await page.getByLabel('Titel suchen').fill('Miete');
-  await page.getByRole('button', { name: 'Filter anwenden' }).click();
-  await expect(page).toHaveURL(/q=Miete/);
-  await expect(page.getByRole('tab', { name: 'Vorlagen' })).toHaveAttribute(
-    'aria-selected',
-    'true',
-  );
-
-  await page.getByRole('button', { name: 'Neue Vorlage' }).first().click();
-  await expect(page).toHaveURL(/returnTo=recurrence-list/);
-  await page
-    .locator('footer')
-    .getByRole('button', { name: 'Abbrechen' })
-    .click();
   await expect(page).toHaveURL(/transactions\?.*view=templates/);
   await expect(page.getByLabel('Titel suchen')).toHaveValue('Miete');
   await expect(page.getByRole('heading', { name: 'Miete' })).toBeVisible();

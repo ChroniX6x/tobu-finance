@@ -185,6 +185,12 @@ test('V09 real browser: account entry ensures CURRENT before reads, reports part
           `/api/accounts/${accountB._id}/recurrences/ensure-current` &&
         response.request().method() === 'POST',
     );
+    const switchOverview = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname ===
+          `/api/accounts/${accountB._id}/overview` &&
+        response.request().method() === 'GET',
+    );
     await page.evaluate(async (target) => {
       const debug = (
         window as unknown as { ng: { getComponent(element: Element): unknown } }
@@ -217,6 +223,12 @@ test('V09 real browser: account entry ensures CURRENT before reads, reports part
           'provenance.currentAssignment.recurrenceId': recurrenceB,
         }),
     ).toBe(1);
+
+    // Keep the current document alive until the overview body is available to the contract checker.
+    const overview = await switchOverview;
+    expect(overview.status()).toBe(200);
+    expect(await overview.finished()).toBeNull();
+    expect((await overview.body()).length).toBeGreaterThan(0);
 
     const reloadEnsure = page.waitForResponse(
       (response) =>

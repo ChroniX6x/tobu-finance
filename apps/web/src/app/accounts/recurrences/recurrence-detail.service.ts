@@ -5,7 +5,7 @@ import {
   RecurrenceDetailSchema,
   RecurrenceHistoryQuerySchema,
   RecurrenceHistorySchema,
-  RecurrencePageQuerySchema,
+  RecurrenceRevisionsQuerySchema,
   RecurrenceRevisionsSchema,
 } from '@tobu/contracts/recurrence-mvp';
 import { API_BASE_URL } from '@/core/api-base-url.token';
@@ -65,17 +65,17 @@ export class RecurrenceDetailService {
   }
 
   loadRevisions(accountId: string, recurrenceId: string, rawQuery: unknown) {
-    const query = RecurrencePageQuerySchema.parse(rawQuery);
-    let params = new HttpParams();
-    for (const [key, value] of Object.entries(query)) {
-      if (value !== undefined && value !== null)
-        params = params.set(key, String(value));
-    }
-    return this.http
-      .get<unknown>(
+    return defer(() => {
+      const query = RecurrenceRevisionsQuerySchema.parse(rawQuery);
+      let params = new HttpParams();
+      for (const [key, value] of Object.entries(query)) {
+        if (value !== undefined && value !== null)
+          params = params.set(key, String(value));
+      }
+      return this.http.get<unknown>(
         `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/revisions`,
         { params },
-      )
-      .pipe(map((body) => RecurrenceRevisionsSchema.parse(body)));
+      );
+    }).pipe(map((body) => RecurrenceRevisionsSchema.parse(body)));
   }
 }

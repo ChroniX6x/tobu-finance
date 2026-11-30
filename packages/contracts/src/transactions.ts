@@ -113,7 +113,7 @@ export const TransactionSchema = z.object({
     paidByMemberId: ObjId.nullable(),
     parentTransactionId: ObjId.nullable(),
     recurrenceId: ObjId.nullish(),
-    generatedBooking: z.object({ title: TxTitle, recurrenceId: ObjId.optional(), occurrenceKey: MonthKeySchema, requiresPositiveAmount: z.boolean() }).optional(),
+    generatedBooking: z.object({ title: TxTitle, recurrenceId: ObjId.optional(), sourceRevisionId: ObjId.optional(), occurrenceKey: MonthKeySchema, requiresPositiveAmount: z.boolean() }).optional(),
     isRecurring: z.boolean().optional()
 });
 export const TransactionWithChildrenSchema = TransactionSchema.extend({ children: z.array(TransactionSchema) });

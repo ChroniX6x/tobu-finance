@@ -41,35 +41,44 @@ test('V16 real browser: five recent occurrences, full filtered history and paren
       accountId,
       isActive: true,
       mutationVersion: 1,
-      nextRevisionOrdinal: 3,
+      nextRevisionOrdinal: 4,
       currentRevisionId: revisionId,
       createdAt: at,
       updatedAt: at,
     });
+    const current = {
+      _id: revisionId,
+      accountId,
+      recurrenceId,
+      ordinal: 3,
+      config: {
+        title: 'V11 preview rent',
+        type: 'expense',
+        expectedAmountMinor: 95000,
+        categoryId: new ObjectId(category._id),
+        source: 'shared',
+        paidByMemberId: null,
+        startMonth: currentMonth,
+        intervalMonths: 1,
+        dayOfMonth: null,
+        notes: 'This note remains on the template',
+      },
+      actorUserId: new ObjectId(user.userId),
+      createdAt: at,
+      discardedAt: null,
+    };
     await client
       .db()
       .collection('recurrence_revisions')
-      .insertOne({
-        _id: revisionId,
-        accountId,
-        recurrenceId,
-        ordinal: 1,
-        config: {
-          title: 'V11 preview rent',
-          type: 'expense',
-          expectedAmountMinor: 95000,
-          categoryId: new ObjectId(category._id),
-          source: 'shared',
-          paidByMemberId: null,
-          startMonth: currentMonth,
-          intervalMonths: 1,
-          dayOfMonth: null,
-          notes: 'This note remains on the template',
+      .insertMany([
+        current,
+        {
+          ...current,
+          _id: new ObjectId(),
+          ordinal: 1,
+          config: { ...current.config, expectedAmountMinor: 80000 },
         },
-        actorUserId: new ObjectId(user.userId),
-        createdAt: at,
-        discardedAt: null,
-      });
+      ]);
     await client.db().collection('recurrence_occurrences').insertOne({
       _id: occurrenceId,
       accountId,
@@ -304,7 +313,33 @@ test('V16 real browser: five recent occurrences, full filtered history and paren
     await expect(page).toHaveURL(
       new RegExp(`/transactions/recurrences/${recurrenceId}/revisions`),
     );
-    await expect(page.getByText('Version 1')).toBeVisible();
+    const versions = page.getByRole('region', { name: 'Versionshistorie' });
+    const selected = versions.getByRole('region', {
+      name: 'Konfiguration der Version 3',
+    });
+    await expect(selected.getByText('Aktuelle Fassung')).toBeVisible();
+    await expect(selected.getByText(/Vorher: .*800,00/)).toBeVisible();
+    await expect(selected.getByText(/Nachher: .*950,00/)).toBeVisible();
+    await selected.screenshot({
+      path: test.info().outputPath('v17-revision-comparison.png'),
+    });
+    await versions
+      .getByRole('button', { name: 'Version 2', exact: true })
+      .click();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get('revisionId') ===
+        historicalRevisionId.toHexString(),
+    );
+    await expect(
+      versions.getByRole('region', { name: 'Konfiguration der Version 2' }),
+    ).toContainText('Verworfen am');
+    await versions
+      .getByRole('button', { name: 'Version 1', exact: true })
+      .click();
+    await expect(
+      versions.getByText('Keine frühere Version zum Vergleichen.'),
+    ).toBeVisible();
     await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
     await expect(page).toHaveURL(
       (url) =>

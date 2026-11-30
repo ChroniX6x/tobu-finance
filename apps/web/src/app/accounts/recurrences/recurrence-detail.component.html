@@ -480,36 +480,94 @@
       aria-labelledby="revisions-title"
     >
       <h3 id="revisions-title">Versionshistorie</h3>
-      @if (value.items.length === 0) {
+      @if (value.items.length === 0 && !value.selection) {
         <p>Keine Versionen gefunden.</p>
-      } @else {
+      }
+      @for (group of revisionGroups(); track group.title) {
+        <h4>{{ group.title }}</h4>
         <ol class="revision-list">
-          @for (revision of value.items; track revision.id) {
+          @for (revision of group.items; track revision.id) {
             <li>
-              <div>
-                <strong>Version {{ revision.ordinal }}</strong
-                ><span>{{ revision.createdAt.slice(0, 10) }}</span>
-              </div>
-              <p>
-                {{ revision.config.title }} ·
-                {{ categoryName(revision.config.categoryId) }}
-              </p>
-              <p>
-                {{
-                  signedAmount(
-                    revision.config.expectedAmountMinor,
-                    revision.config.type
-                  ) | currency: currency() : "symbol" : "1.2-2" : "de-DE"
-                }}
-                · {{ revision.config.startMonth }} · alle
-                {{ revision.config.intervalMonths }} Monat(e)
-              </p>
+              <button
+                type="button"
+                [attr.aria-current]="
+                  value.selection?.revision?.id === revision.id ? 'true' : null
+                "
+                (click)="selectRevision(revision.id)"
+              >
+                Version {{ revision.ordinal }}
+              </button>
+              <time [attr.datetime]="revision.createdAt">{{
+                revisionDate(revision.createdAt)
+              }}</time>
+              @if (revision.id === value.currentRevisionId) {
+                <span class="occurrence-state">Aktuell</span>
+              }
               @if (revision.discardedAt) {
                 <span class="occurrence-state skipped">Verworfen</span>
               }
             </li>
           }
         </ol>
+      }
+      @if (value.selection; as selection) {
+        <section
+          class="revision-snapshot"
+          aria-labelledby="revision-selection-title"
+        >
+          <h4 id="revision-selection-title">
+            Konfiguration der Version {{ selection.revision.ordinal }}
+          </h4>
+          @if (selection.revision.id === value.currentRevisionId) {
+            <span class="occurrence-state">Aktuelle Fassung</span>
+          }
+          <p>
+            Gespeichert am
+            <time [attr.datetime]="selection.revision.createdAt">{{
+              revisionDate(selection.revision.createdAt)
+            }}</time>
+            · {{ selection.actorName || "Akteur nicht zuordenbar" }}
+          </p>
+          @if (selection.revision.discardedAt; as discardedAt) {
+            <p>
+              Verworfen am
+              <time [attr.datetime]="discardedAt">{{
+                revisionDate(discardedAt)
+              }}</time>
+            </p>
+          }
+          <dl>
+            @for (field of revisionFields; track field) {
+              <dt>{{ revisionLabels[field] }}</dt>
+              <dd>{{ revisionValue(field, selection.revision.config) }}</dd>
+            }
+          </dl>
+          @if (selection.previousRevision; as previous) {
+            <h5>Änderungen gegenüber Version {{ previous.ordinal }}</h5>
+            @if (revisionChanges().length === 0) {
+              <p>Keine unterschiedlichen Konfigurationswerte.</p>
+            } @else {
+              <ul class="revision-diff">
+                @for (field of revisionChanges(); track field) {
+                  <li>
+                    <strong>{{ revisionLabels[field] }}</strong>
+                    <span
+                      >Vorher: {{ revisionValue(field, previous.config) }}</span
+                    >
+                    <span
+                      >Nachher:
+                      {{
+                        revisionValue(field, selection.revision.config)
+                      }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            }
+          } @else {
+            <p>Keine frühere Version zum Vergleichen.</p>
+          }
+        </section>
       }
       <nav class="page-controls" aria-label="Versionsseiten">
         <button
@@ -605,6 +663,24 @@
           </div>
           <div class="history-row-actions">
             @if (item.parent; as parent) {
+              @if (parent.status === "booked") {
+                <a
+                  [routerLink]="[
+                    '/accounts',
+                    accountId(),
+                    'transactions',
+                    'recurrences',
+                    recurrenceId(),
+                    'revisions',
+                  ]"
+                  [queryParams]="{
+                    revisionId: item.sourceRevisionId,
+                    revisionsCursor: null,
+                  }"
+                  queryParamsHandling="merge"
+                  >Quellversion ansehen</a
+                >
+              }
               <a
                 [routerLink]="['/accounts', accountId(), 'transactions']"
                 [queryParams]="{ transactionId: parent.id }"

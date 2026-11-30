@@ -103,8 +103,14 @@ describe('V16 recurrence execution history', () => {
     ]) {
       expect(row?.textContent).toContain(value);
     }
-    expect(row?.querySelector('a')?.getAttribute('href')).toBe(
+    const links = Array.from(row?.querySelectorAll('a') ?? []);
+    const link = (label: string) =>
+      links.find((item) => item.textContent.trim() === label);
+    expect(link('Buchung öffnen')?.getAttribute('href')).toBe(
       `/accounts/${accountId}/transactions?transactionId=${parentId}`,
+    );
+    expect(link('Quellversion ansehen')?.getAttribute('href')).toBe(
+      `/accounts/${accountId}/transactions/recurrences/${recurrenceId}/revisions?revisionId=${sourceRevisionId}`,
     );
     expect(row?.querySelector('button')).toBeNull();
   });

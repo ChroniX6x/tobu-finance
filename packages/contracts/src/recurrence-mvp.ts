@@ -167,6 +167,7 @@ export const RecurrenceDetailSchema = z
         if (!detail.recurrence.isActive && detail.nextDue !== null) ctx.addIssue({ code: 'custom', path: ['nextDue'], message: 'Inactive has no next automatic due date' });
     });
 export const RecurrencePageQuerySchema = z.strictObject({ cursor: Cursor.optional(), limit: z.coerce.number().int().min(1).max(100).default(20) });
+export const RecurrenceRevisionsQuerySchema = RecurrencePageQuerySchema.extend({ revisionId: ObjId.optional() });
 export const RecurrenceHistoryQuerySchema = RecurrencePageQuerySchema.extend({
     fromMonth: MonthKeySchema.optional(),
     toMonth: MonthKeySchema.optional(),
@@ -192,7 +193,13 @@ export const RecurrenceHistorySchema = z.strictObject({
     isActive: z.boolean().optional(),
     mutationVersion: Version.optional()
 });
-export const RecurrenceRevisionsSchema = z.strictObject({ items: z.array(RecurrenceRevisionSchema).max(100), previousCursor: Cursor, nextCursor: Cursor });
+export const RecurrenceRevisionsSchema = z.strictObject({
+    items: z.array(RecurrenceRevisionSchema).max(100),
+    previousCursor: Cursor,
+    nextCursor: Cursor,
+    currentRevisionId: ObjId.optional(),
+    selection: z.strictObject({ revision: RecurrenceRevisionSchema, previousRevision: RecurrenceRevisionSchema.nullable(), actorName: z.string().nullable() }).nullable().optional()
+});
 export const RecurrenceCandidatesSchema = z.strictObject({ items: z.array(RecurrenceParentSchema).max(100), nextCursor: Cursor });
 const mutation = { expectedVersion: Version, commandId: RecurrenceCommandIdSchema };
 const currentChoice = z.enum(['create', 'skip']);
@@ -289,6 +296,7 @@ export const recurrenceMvpSchemas = {
     RecurrenceRevisions: RecurrenceRevisionsSchema,
     RecurrenceCandidates: RecurrenceCandidatesSchema,
     RecurrencePageQuery: RecurrencePageQuerySchema,
+    RecurrenceRevisionsQuery: RecurrenceRevisionsQuerySchema,
     RecurrenceHistoryQuery: RecurrenceHistoryQuerySchema,
     RecurrenceCandidatesQuery: RecurrenceCandidatesQuerySchema,
     RecurrencePreviewList: RecurrencePreviewListSchema,
@@ -326,7 +334,7 @@ export const recurrenceMvpOperations = [
     { method: 'patch', path: itemPath, role: 'member', request: 'RecurrenceUpdate', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'delete', path: itemPath, role: 'owner', request: 'RecurrenceDelete', status: 204 },
     { method: 'get', path: itemPath + '/history', role: 'member', query: 'RecurrenceHistoryQuery', response: 'RecurrenceHistory', status: 200 },
-    { method: 'get', path: itemPath + '/revisions', role: 'member', query: 'RecurrencePageQuery', response: 'RecurrenceRevisions', status: 200 },
+    { method: 'get', path: itemPath + '/revisions', role: 'member', query: 'RecurrenceRevisionsQuery', response: 'RecurrenceRevisions', status: 200 },
     { method: 'get', path: itemPath + '/revisions/:revisionId', role: 'member', response: 'RecurrenceRevision', status: 200 },
     { method: 'post', path: itemPath + '/activate', role: 'member', request: 'RecurrenceLifecycle', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'post', path: itemPath + '/deactivate', role: 'member', request: 'RecurrenceDeactivate', response: 'RecurrenceMutationResult', status: 200 },

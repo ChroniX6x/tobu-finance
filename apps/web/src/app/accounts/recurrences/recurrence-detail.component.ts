@@ -1,4 +1,11 @@
-import { CurrencyPipe, NgTemplateOutlet } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import {
+  CurrencyPipe,
+  formatCurrency,
+  getCurrencySymbol,
+  NgTemplateOutlet,
+} from '@angular/common';
+import { DateTime } from 'luxon';
 import {
   afterNextRender,
   ChangeDetectionStrategy,
@@ -20,6 +27,7 @@ import {
   RecurrenceDetailSchema,
   RecurrenceHistorySchema,
   RecurrenceRevisionsSchema,
+  type RecurrenceConfig,
 } from '@tobu/contracts/recurrence-mvp';
 import {
   bankDateFromCarrier,
@@ -40,6 +48,11 @@ import {
 import { RecurrenceDetailService } from './recurrence-detail.service';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 import { RecurrenceOccurrenceActionsService } from './recurrence-occurrence-actions.service';
+import {
+  revisionDiff,
+  revisionFields,
+  revisionLabels,
+} from './recurrence-revision-diff';
 
 type Section = 'detail' | 'history' | 'revisions';
 type Category = AccountMasterDataResponse['categories'][number];
@@ -124,6 +137,30 @@ export class RecurrenceDetailComponent {
     const value = this.screen();
     return value?.kind === 'revisions' ? value.data : null;
   });
+  protected readonly revisionFields = revisionFields;
+  protected readonly revisionLabels = revisionLabels;
+  protected readonly revisionGroups = computed(() => {
+    const items = this.revisions()?.items ?? [];
+    return [
+      {
+        title: 'Konfigurationsversionen',
+        items: items.filter((item) => !item.discardedAt),
+      },
+      {
+        title: 'Audit – verworfene Fassungen',
+        items: items.filter((item) => item.discardedAt),
+      },
+    ].filter((group) => group.items.length > 0);
+  });
+  protected readonly revisionChanges = computed(() => {
+    const selection = this.revisions()?.selection;
+    return selection?.previousRevision
+      ? revisionDiff(
+          selection.previousRevision.config,
+          selection.revision.config,
+        )
+      : [];
+  });
   protected readonly error = computed(() => this.screen()?.kind === 'error');
   protected readonly missing = computed(
     () => this.screen()?.kind === 'missing',
@@ -150,6 +187,7 @@ export class RecurrenceDetailComponent {
           historyToMonth: params.get('historyToMonth') ?? undefined,
           historyDirection: params.get('historyDirection') ?? undefined,
           revisionsCursor: params.get('revisionsCursor') ?? undefined,
+          revisionId: params.get('revisionId') ?? undefined,
         })),
         distinctUntilChanged(
           (left, right) => JSON.stringify(left) === JSON.stringify(right),
@@ -198,6 +236,7 @@ export class RecurrenceDetailComponent {
             result = this.service
               .loadRevisions(value.accountId, value.recurrenceId, {
                 cursor: value.revisionsCursor,
+                revisionId: value.revisionId,
               })
               .pipe(map((data): Screen => ({ kind: 'revisions', data })));
           } else {
@@ -205,7 +244,16 @@ export class RecurrenceDetailComponent {
               .loadDetail(value.accountId, value.recurrenceId)
               .pipe(map((data): Screen => ({ kind: 'detail', data })));
           }
-          return result.pipe(catchError(() => of<Screen>({ kind: 'error' })));
+          return result.pipe(
+            catchError((error: unknown) =>
+              of<Screen>({
+                kind:
+                  error instanceof HttpErrorResponse && error.status === 404
+                    ? 'missing'
+                    : 'error',
+              }),
+            ),
+          );
         }),
         tap(() => this.loading.set(false)),
         takeUntilDestroyed(this.destroyRef),
@@ -661,14 +709,66 @@ export class RecurrenceDetailComponent {
 
   protected nextRevisionPage(): void {
     const next = this.revisions()?.nextCursor;
-    if (next) void this.navigateQuery({ revisionsCursor: next });
+    if (next)
+      void this.navigateQuery({ revisionsCursor: next, revisionId: null });
   }
 
   protected previousRevisionPage(): void {
     if (!this.routeHasRevisionsCursor()) return;
     void this.navigateQuery({
       revisionsCursor: this.revisions()?.previousCursor ?? null,
+      revisionId: null,
     });
+  }
+
+  protected selectRevision(revisionId: string): void {
+    void this.navigateQuery({ revisionId });
+  }
+
+  protected revisionDate(instant: string): string {
+    return DateTime.fromISO(instant, { zone: 'utc' }).toFormat(
+      "dd.LL.yyyy HH:mm 'UTC'",
+    );
+  }
+
+  protected revisionValue(
+    field: keyof RecurrenceConfig,
+    config: RecurrenceConfig,
+  ): string {
+    switch (field) {
+      case 'type':
+        return config.type === 'income' ? 'Einnahme' : 'Ausgabe';
+      case 'expectedAmountMinor':
+        return config.expectedAmountMinor === 0
+          ? 'Betrag unbekannt'
+          : formatCurrency(
+              this.signedAmount(config.expectedAmountMinor, config.type),
+              'de-DE',
+              getCurrencySymbol(this.currency(), 'wide', 'de-DE'),
+              this.currency(),
+              '1.2-2',
+            );
+      case 'categoryId':
+        return this.categoryName(config.categoryId);
+      case 'source':
+        return config.source === 'shared' ? 'Gemeinschaftskonto' : 'Privat';
+      case 'paidByMemberId':
+        return config.paidByMemberId
+          ? this.memberName(config.paidByMemberId)
+          : 'Kein Mitglied';
+      case 'intervalMonths':
+        return config.intervalMonths === 1
+          ? 'Monatlich'
+          : `Alle ${config.intervalMonths} Monate`;
+      case 'dayOfMonth':
+        return config.dayOfMonth === null
+          ? 'Ohne festen Tag'
+          : String(config.dayOfMonth);
+      case 'notes':
+        return config.notes || 'Keine Notiz';
+      default:
+        return config[field];
+    }
   }
 
   protected openSection(section: Section): void {
@@ -682,13 +782,16 @@ export class RecurrenceDetailComponent {
         this.recurrenceId(),
         ...suffix,
       ],
-      { queryParamsHandling: 'preserve' },
+      section === 'revisions'
+        ? { queryParamsHandling: 'preserve' }
+        : { queryParamsHandling: 'merge', queryParams: { revisionId: null } },
     );
   }
 
   protected closeDetails(): void {
     void this.router.navigate(['/accounts', this.accountId(), 'transactions'], {
-      queryParamsHandling: 'preserve',
+      queryParamsHandling: 'merge',
+      queryParams: { revisionId: null, revisionsCursor: null },
     });
   }
 

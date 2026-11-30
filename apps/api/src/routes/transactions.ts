@@ -13,6 +13,7 @@ import { foreignReference, isObjectId, requireAccountAccess } from '../auth/acco
 import Recurrence from '../models/Recurrence.js';
 import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
+import { recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
 
 const r = Router();
 
@@ -171,7 +172,15 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             return {
                 ...parent,
                 ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
-                    ? { generatedBooking: { title: revision.config.title, recurrenceId: String(origin.recurrenceId), occurrenceKey: origin.occurrenceKey, requiresPositiveAmount: revision.config.expectedAmountMinor === 0 } }
+                    ? {
+                          generatedBooking: {
+                              title: revision.config.title,
+                              recurrenceId: String(origin.recurrenceId),
+                              ...(recurrenceDetailReadEnabled ? { sourceRevisionId: String(revision._id) } : {}),
+                              occurrenceKey: origin.occurrenceKey,
+                              requiresPositiveAmount: revision.config.expectedAmountMinor === 0
+                          }
+                      }
                     : {}),
                 children: childMap.get(String(parent._id)) ?? []
             };
