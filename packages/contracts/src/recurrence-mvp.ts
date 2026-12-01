@@ -224,7 +224,8 @@ export const RecurrenceCandidatesSchema = z.strictObject({
         pending: RecurrenceParentSchema.nullable()
     }),
     items: z.array(candidate).max(100),
-    nextCursor: Cursor
+    nextCursor: Cursor,
+    linkEnabled: z.literal(true).optional()
 });
 const mutation = { expectedVersion: Version, commandId: RecurrenceCommandIdSchema };
 const currentChoice = z.enum(['create', 'skip']);
@@ -239,7 +240,15 @@ export const RecurrenceSkipSchema = z.strictObject({
     pending: z.strictObject({ id: ObjId, version: z.number().int().nonnegative() }).optional()
 });
 export const RecurrenceUnskipSchema = z.strictObject({ ...mutation, currentChoice: releaseChoice.optional() });
-export const RecurrenceLinkSchema = z.strictObject({ ...mutation, transactionId: ObjId, confirmPendingRemoval: z.boolean() });
+const LinkProof = z.string().regex(/^[a-f0-9]{64}$/);
+export const RecurrenceLinkPreviewQuerySchema = z.strictObject({ transactionId: ObjId });
+export const RecurrenceLinkPreviewSchema = z.strictObject({
+    transaction: candidate,
+    expectedVersion: Version,
+    proof: LinkProof,
+    pending: z.strictObject({ id: ObjId, title: z.string(), amountMinor: Minor, childCount: Count, editedFields: z.array(z.string()) }).nullable()
+});
+export const RecurrenceLinkSchema = z.strictObject({ ...mutation, transactionId: ObjId, confirmPendingRemoval: z.boolean(), proof: LinkProof });
 export const RecurrenceReassignSchema = z.strictObject({
     ...mutation,
     target: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema, expectedVersion: Version }),
@@ -332,6 +341,8 @@ export const recurrenceMvpSchemas = {
     RecurrenceDeactivate: RecurrenceDeactivateSchema,
     RecurrenceSkip: RecurrenceSkipSchema,
     RecurrenceUnskip: RecurrenceUnskipSchema,
+    RecurrenceLinkPreviewQuery: RecurrenceLinkPreviewQuerySchema,
+    RecurrenceLinkPreview: RecurrenceLinkPreviewSchema,
     RecurrenceLink: RecurrenceLinkSchema,
     RecurrenceReassign: RecurrenceReassignSchema,
     RecurrenceUnlink: RecurrenceUnlinkSchema,
@@ -367,6 +378,7 @@ export const recurrenceMvpOperations = [
     { method: 'post', path: slotPath + '/skip', role: 'member', request: 'RecurrenceSkip', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'post', path: slotPath + '/unskip', role: 'member', request: 'RecurrenceUnskip', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'get', path: slotPath + '/link-candidates', role: 'member', query: 'RecurrenceCandidatesQuery', response: 'RecurrenceCandidates', status: 200 },
+    { method: 'get', path: slotPath + '/link-preview', role: 'member', query: 'RecurrenceLinkPreviewQuery', response: 'RecurrenceLinkPreview', status: 200 },
     { method: 'post', path: slotPath + '/link', role: 'member', request: 'RecurrenceLink', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'post', path: slotPath + '/reassign', role: 'member', request: 'RecurrenceReassign', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'post', path: slotPath + '/unlink', role: 'member', request: 'RecurrenceUnlink', response: 'RecurrenceMutationResult', status: 200 },

@@ -1,10 +1,11 @@
 // Normal/product runtimes cannot enable recurrence features through environment
-// configuration. The two explicit switches below exist only for isolated tests.
+// configuration. The explicit switches below exist only for isolated tests.
 const isolatedTest = process.env.NODE_ENV === 'test';
 
 export const recurrenceDetailReadEnabled = isolatedTest && process.env.TOBU_TEST_ENABLE_V11_DETAIL === '1';
 export const recurrenceAmountAdoptionEnabled = isolatedTest && process.env.TOBU_TEST_ENABLE_V18_AMOUNT === '1';
 export const recurrenceCandidateReadEnabled = isolatedTest && process.env.TOBU_TEST_ENABLE_V19_CANDIDATES === '1';
+export const recurrenceLinkEnabled = recurrenceCandidateReadEnabled && process.env.TOBU_TEST_ENABLE_V20_LINK === '1';
 
 export const recurrenceFeatures = Object.freeze({
     implemented: false,

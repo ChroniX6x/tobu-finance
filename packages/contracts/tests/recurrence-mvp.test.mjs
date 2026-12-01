@@ -74,19 +74,21 @@ test('P03 IANA boundary projection is paired, and availability cannot claim impl
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, true);
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
 });
-test('P03 planned operations are unique, typed and role-bound; only implemented reads are registered', () => {
+test('P03 planned operations are unique, typed and role-bound; only implemented operations are registered', () => {
     assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);
-    const implementedReads = new Set([
+    const implemented = new Set([
         'get/api/accounts/:accountId/recurrences',
         'get/api/accounts/:accountId/recurrences/:recurrenceId',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/history',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates'
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview',
+        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link'
     ]);
     for (const op of operations) {
         assert.equal(
             endpoints.some((live) => live.method === op.method && live.path === op.path),
-            implementedReads.has(op.method + op.path)
+            implemented.has(op.method + op.path)
         );
         if (op.request) assert.ok(schemas[op.request]);
         if (op.query) assert.ok(schemas[op.query]);

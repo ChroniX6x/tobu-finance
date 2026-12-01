@@ -28,6 +28,10 @@ import {
     RecurrenceHistorySchema,
     RecurrenceListQuerySchema,
     RecurrenceListSchema,
+    RecurrenceLinkPreviewQuerySchema,
+    RecurrenceLinkPreviewSchema,
+    RecurrenceLinkSchema,
+    RecurrenceMutationResultSchema,
     RecurrenceRevisionsQuerySchema,
     RecurrenceRevisionsSchema
 } from './recurrence-mvp.js';
@@ -62,6 +66,8 @@ export const endpoints: Endpoint[] = [
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/history', RecurrenceHistorySchema, undefined, RecurrenceHistoryQuerySchema),
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/revisions', RecurrenceRevisionsSchema, undefined, RecurrenceRevisionsQuerySchema),
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates', RecurrenceCandidatesSchema, undefined, RecurrenceCandidatesQuerySchema),
+    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview', RecurrenceLinkPreviewSchema, undefined, RecurrenceLinkPreviewQuerySchema),
+    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link', RecurrenceMutationResultSchema, RecurrenceLinkSchema),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),

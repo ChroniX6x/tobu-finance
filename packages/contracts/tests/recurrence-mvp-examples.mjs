@@ -78,7 +78,26 @@ export const mvpExamples = {
     RecurrenceDeactivate: mutation,
     RecurrenceSkip: { ...mutation, confirmPendingRemoval: true },
     RecurrenceUnskip: { ...mutation, currentChoice: 'release' },
-    RecurrenceLink: { ...mutation, transactionId: ids.parent, confirmPendingRemoval: true },
+    RecurrenceLinkPreviewQuery: { transactionId: ids.parent },
+    RecurrenceLinkPreview: {
+        transaction: {
+            id: ids.parent,
+            title: parent.title,
+            type: parent.type,
+            status: parent.status,
+            amountMinor: parent.amountMinor,
+            month: parent.month,
+            bookDate: parent.bookDate,
+            isFromSharedAccount: parent.isFromSharedAccount,
+            categoryName: null,
+            paidByName: null,
+            availability: 'available'
+        },
+        expectedVersion: 1,
+        proof: 'a'.repeat(64),
+        pending: null
+    },
+    RecurrenceLink: { ...mutation, transactionId: ids.parent, confirmPendingRemoval: true, proof: 'a'.repeat(64) },
     RecurrenceReassign: { ...mutation, target: { recurrenceId: ids.recurrence, occurrenceKey: '2026-11', expectedVersion: 1 }, currentChoice: 'release', confirmPendingRemoval: true },
     RecurrenceUnlink: { ...mutation, currentChoice: 'generate' },
     RecurrenceDelete: { expectedVersion: 1, confirm: true },

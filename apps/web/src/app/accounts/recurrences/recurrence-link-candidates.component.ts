@@ -12,6 +12,7 @@ import {
   toSignal,
 } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import {
   ActivatedRoute,
   NavigationEnd,
@@ -22,6 +23,8 @@ import { MonthKeySchema, monthKeyFromAnchor } from '@tobu/contracts/calendar';
 import {
   RecurrenceCandidatesQuerySchema,
   RecurrenceCandidatesSchema,
+  RecurrenceLinkPreviewSchema,
+  RecurrenceLinkSchema,
 } from '@tobu/contracts/recurrence-mvp';
 import { bankDateOfStoredValue } from '@/shared/utils/calendar-picker';
 import {
@@ -32,6 +35,7 @@ import {
   of,
   startWith,
   Subject,
+  Subscription,
   switchMap,
   tap,
 } from 'rxjs';
@@ -43,6 +47,8 @@ type Query = z.input<typeof RecurrenceCandidatesQuerySchema>;
 type Result = z.output<typeof RecurrenceCandidatesSchema>;
 type Candidate = Result['items'][number];
 type Screen = { kind: 'loading' | 'error' } | { kind: 'ready'; result: Result };
+type LinkPreview = z.output<typeof RecurrenceLinkPreviewSchema>;
+type LinkRequest = z.output<typeof RecurrenceLinkSchema>;
 
 function emptyFilters() {
   return {
@@ -69,6 +75,15 @@ export class RecurrenceLinkCandidatesComponent {
   private readonly categoryApi = inject(CategoriesDataService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly requests = new Subject<Query>();
+  private previewRequest?: Subscription;
+  private directTransactionId: string | null = null;
+  protected readonly linkPreview = signal<LinkPreview | null>(null);
+  protected readonly linkBusy = signal(false);
+  protected readonly linkError = signal<string | null>(null);
+  protected readonly retryLink = signal<LinkRequest | null>(null);
+  protected readonly linked = signal(false);
+  protected readonly sourceTransactionId = signal<string | null>(null);
+  protected readonly directBooking = signal<Candidate | null>(null);
   protected readonly scope = signal({
     accountId: '',
     recurrenceId: '',
@@ -123,15 +138,21 @@ export class RecurrenceLinkCandidatesComponent {
               .find(Boolean) ?? '',
           recurrenceId: this.route.snapshot.paramMap.get('recurrenceId') ?? '',
           month: this.route.snapshot.paramMap.get('occurrenceKey') ?? '',
+          transactionId:
+            this.route.snapshot.queryParamMap.get('linkTransactionId'),
         })),
         distinctUntilChanged(
           (a, b) =>
             a.accountId === b.accountId &&
             a.recurrenceId === b.recurrenceId &&
-            a.month === b.month,
+            a.month === b.month &&
+            a.transactionId === b.transactionId,
         ),
         switchMap((scope) => {
           this.scope.set(scope);
+          this.directTransactionId = scope.transactionId;
+          this.sourceTransactionId.set(scope.transactionId);
+          this.directBooking.set(null);
           this.targetMonth = scope.month;
           this.filters = emptyFilters();
           this.priorPages.set([]);
@@ -139,6 +160,7 @@ export class RecurrenceLinkCandidatesComponent {
           return this.requests.pipe(
             startWith<Query>({ mode: 'suggestions' }),
             tap((query) => {
+              this.clearLink();
               this.query.set(query);
               this.selected.set(null);
               this.screen.set({ kind: 'loading' });
@@ -160,7 +182,106 @@ export class RecurrenceLinkCandidatesComponent {
         }),
         takeUntilDestroyed(this.destroyRef),
       )
-      .subscribe((screen) => this.screen.set(screen));
+      .subscribe((screen) => {
+        this.screen.set(screen);
+        const transactionId = this.directTransactionId;
+        if (
+          screen.kind === 'ready' &&
+          screen.result.linkEnabled &&
+          transactionId &&
+          (screen.result.target.state === 'open' ||
+            screen.result.target.state === 'generatedPending')
+        ) {
+          this.directTransactionId = null;
+          this.openLinkPreview(transactionId);
+        }
+      });
+  }
+
+  protected selectCandidate(item: Candidate): void {
+    if (this.linkBusy() || this.retryLink()) return;
+    this.clearLink();
+    this.selected.set(item);
+  }
+
+  protected openLinkPreview(transactionId: string): void {
+    this.clearLink();
+    const { accountId, recurrenceId, month } = this.scope();
+    this.linkBusy.set(true);
+    this.previewRequest = this.detail
+      .previewLink(accountId, recurrenceId, month, transactionId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (preview) => {
+          if (this.sourceTransactionId())
+            this.directBooking.set(preview.transaction);
+          this.linkPreview.set(preview);
+          this.linkBusy.set(false);
+        },
+        error: () => {
+          this.linkBusy.set(false);
+          this.linkError.set(
+            'Die Vorschau konnte nicht geladen werden. Bitte Buchung und Vorkommen erneut prüfen.',
+          );
+        },
+      });
+  }
+
+  protected clearLink(): void {
+    this.previewRequest?.unsubscribe();
+    this.linkPreview.set(null);
+    this.linkBusy.set(false);
+    this.retryLink.set(null);
+    this.linkError.set(null);
+    this.linked.set(false);
+  }
+
+  protected confirmLink(): void {
+    if (this.linkBusy()) return;
+    const preview = this.linkPreview();
+    const request =
+      this.retryLink() ??
+      (preview && {
+        expectedVersion: preview.expectedVersion,
+        transactionId: preview.transaction.id,
+        confirmPendingRemoval: Boolean(preview.pending),
+        commandId: crypto.randomUUID(),
+        proof: preview.proof,
+      });
+    if (!request) return;
+    const scope = this.scope();
+    this.linkBusy.set(true);
+    this.detail
+      .link(scope.accountId, scope.recurrenceId, scope.month, request)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (this.scope() !== scope) return;
+          this.clearLink();
+          this.selected.set(null);
+          this.linked.set(true);
+        },
+        error: (error: unknown) => {
+          if (this.scope() !== scope) return;
+          this.linkBusy.set(false);
+          this.linkPreview.set(null);
+          if (
+            !(error instanceof HttpErrorResponse) ||
+            error.status === 0 ||
+            error.status >= 500
+          ) {
+            this.retryLink.set(request);
+            this.linkError.set(
+              'Das Ergebnis ist unklar. Dieselbe Zuordnung kann erneut geprüft werden.',
+            );
+          } else {
+            this.retryLink.set(null);
+            this.linkError.set(
+              'Die Buchung oder das Vorkommen hat sich geändert. Bitte eine neue Vorschau öffnen.',
+            );
+          }
+        },
+      });
   }
 
   protected chooseMonth(): void {

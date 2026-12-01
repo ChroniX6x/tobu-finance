@@ -43,6 +43,7 @@ export async function activityStack(
         enableV11Detail = false,
         enableV18Amount = false,
         enableV19Candidates = false,
+        enableV20Link = false,
         apiAppName,
         dropCommitReply = false,
         d07FailureMode,
@@ -109,6 +110,7 @@ export async function activityStack(
     if (enableV11Detail) env.TOBU_TEST_ENABLE_V11_DETAIL = '1';
     if (enableV18Amount) env.TOBU_TEST_ENABLE_V18_AMOUNT = '1';
     if (enableV19Candidates) env.TOBU_TEST_ENABLE_V19_CANDIDATES = '1';
+    if (enableV20Link) env.TOBU_TEST_ENABLE_V20_LINK = '1';
     delete env.TOBU_TEST_D07_FAILURE_MODE;
     if (d07FailureMode) env.TOBU_TEST_D07_FAILURE_MODE = d07FailureMode;
     delete env.TOBU_TEST_D07_AUTH_RACE;

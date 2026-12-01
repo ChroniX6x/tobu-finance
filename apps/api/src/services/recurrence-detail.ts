@@ -292,36 +292,44 @@ async function readParents(accountId: Types.ObjectId, occurrences: OccurrenceRow
         .lean<ParentRow[]>();
 }
 
+function projectRoot(root: RootRow, revision: RevisionRow) {
+    return RecurrenceRootSchema.parse({
+        id: id(root._id),
+        accountId: id(root.accountId),
+        isActive: root.isActive,
+        mutationVersion: root.mutationVersion,
+        nextRevisionOrdinal: root.nextRevisionOrdinal,
+        currentRevision: revisionSnapshot(revision),
+        createdAt: root.createdAt.toISOString(),
+        updatedAt: root.updatedAt.toISOString()
+    });
+}
+
+export async function readLinkedOccurrence(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, transactionId: string, session: ClientSession) {
+    const root = await readRoot(context, recurrenceId, session);
+    if (!root) return null;
+    const scope = { accountId: root.accountId, recurrenceId: root._id };
+    const occurrence = await RecurrenceOccurrence.findOne({ ...scope, occurrenceKey, resolution: 'manualLinked', parentTransactionId: transactionId })
+        .session(session)
+        .lean<OccurrenceRow | null>();
+    if (!occurrence) return null;
+    const revision = await RecurrenceRevision.findOne({ ...scope, _id: root.currentRevisionId, discardedAt: null })
+        .session(session)
+        .lean<RevisionRow | null>();
+    if (!revision) throw new InvalidRecurrenceDetailData();
+    const parents = await readParents(root.accountId, [occurrence], session);
+    const sources = await readSourceRevisions(root.accountId, root._id, [occurrence], session);
+    return { recurrence: projectRoot(root, revision), occurrence: projectOccurrence(occurrence, new Map(parents.map((parent) => [id(parent._id), parent])), sources) };
+}
+
 export async function getRecurrenceDetail(context: AuthorizedContext, recurrenceId: string) {
     const rows = await readHeader(context, recurrenceId);
     if (!rows) return null;
     const occurrences = await RecurrenceOccurrence.find({ accountId: rows.accountId, recurrenceId: rows.root._id }).sort({ occurrenceKey: -1 }).lean<OccurrenceRow[]>();
     const [revisions, parents] = await Promise.all([readSourceRevisions(rows.accountId, rows.root._id, occurrences), readParents(rows.accountId, occurrences, null, rows.root._id)]);
     const parentById = new Map(parents.map((parent) => [id(parent._id), parent]));
-    const config = RecurrenceConfigSchema.parse({
-        ...rows.revision.config,
-        categoryId: id(rows.revision.config.categoryId),
-        paidByMemberId: rows.revision.config.paidByMemberId ? id(rows.revision.config.paidByMemberId) : null
-    });
-    const recurrence = RecurrenceRootSchema.parse({
-        id: id(rows.root._id),
-        accountId: id(rows.root.accountId),
-        isActive: rows.root.isActive,
-        mutationVersion: rows.root.mutationVersion,
-        nextRevisionOrdinal: rows.root.nextRevisionOrdinal,
-        currentRevision: {
-            id: id(rows.revision._id),
-            accountId: id(rows.revision.accountId),
-            recurrenceId: id(rows.revision.recurrenceId),
-            ordinal: rows.revision.ordinal,
-            config,
-            createdAt: rows.revision.createdAt.toISOString(),
-            actorUserId: id(rows.revision.actorUserId),
-            discardedAt: rows.revision.discardedAt?.toISOString() ?? null
-        },
-        createdAt: rows.root.createdAt.toISOString(),
-        updatedAt: rows.root.updatedAt.toISOString()
-    });
+    const recurrence = projectRoot(rows.root, rows.revision);
+    const config = recurrence.currentRevision.config;
     const currentMonth = accountCalendar(rows.account, now()).currentMonth;
     const counts = recurrenceActivityCounts(rows.root._id, occurrences, parents, currentMonth);
     return RecurrenceDetailSchema.parse({
@@ -370,6 +378,9 @@ export async function readCandidateTarget(context: AuthorizedContext, recurrence
                   : 'unavailable';
     return {
         accountId,
+        root,
+        occurrence,
+        revision,
         memberIds: account.members.map((entry) => entry.memberId),
         target: {
             accountId: id(accountId),

@@ -119,6 +119,7 @@ export const TransactionSchema = z.object({
     paidByMemberId: ObjId.nullable(),
     parentTransactionId: ObjId.nullable(),
     recurrenceId: ObjId.nullish(),
+    recurrenceLinkAllowed: z.literal(true).optional(),
     generatedBooking: z
         .object({
             title: TxTitle,

@@ -1,9 +1,34 @@
 <main class="mx-auto max-w-6xl space-y-4 p-4">
-  <a [routerLink]="historyLink()" queryParamsHandling="preserve"
-    >Zurück zum Verlauf</a
-  >
+  @if (sourceTransactionId(); as transactionId) {
+    <a
+      [routerLink]="[
+        '/accounts',
+        scope().accountId,
+        'transactions',
+        'link-occurrence',
+        transactionId,
+      ]"
+      [queryParams]="{ month: scope().month }"
+      >Anderes Vorkommen wählen</a
+    >
+    <a
+      class="ml-3"
+      [routerLink]="['/accounts', scope().accountId, 'transactions']"
+      [queryParams]="{ transactionId }"
+      >Zurück zur Buchung</a
+    >
+  } @else {
+    <a [routerLink]="historyLink()" queryParamsHandling="preserve"
+      >Zurück zum Verlauf</a
+    >
+  }
   <h2 class="text-xl font-semibold">Vorhandene Buchung suchen</h2>
-  <form class="flex flex-wrap items-end gap-3" (ngSubmit)="chooseMonth()">
+  <form
+    class="flex flex-wrap items-end gap-3"
+    [hidden]="!!sourceTransactionId()"
+    [inert]="linkBusy() || !!retryLink() || linked()"
+    (ngSubmit)="chooseMonth()"
+  >
     <label class="flex flex-col gap-1">
       Vorkommensmonat
       <input
@@ -18,6 +43,8 @@
 
   <form
     class="grid gap-3 rounded border p-3 sm:grid-cols-2 lg:grid-cols-4"
+    [hidden]="!!sourceTransactionId()"
+    [inert]="linkBusy() || !!retryLink() || linked()"
     (ngSubmit)="search()"
   >
     <label class="flex flex-col gap-1">
@@ -121,6 +148,8 @@
         <section
           class="space-y-3 rounded border p-3"
           aria-labelledby="candidate-heading"
+          [hidden]="!!sourceTransactionId()"
+          [inert]="linkBusy() || !!retryLink() || linked()"
         >
           <h3 id="candidate-heading" class="font-semibold">
             {{ query().mode === "search" ? "Suchergebnisse" : "Vorschläge" }}
@@ -177,7 +206,7 @@
                         type="button"
                         [attr.aria-pressed]="selected()?.id === item.id"
                         [attr.aria-label]="'Auswählen: ' + item.title"
-                        (click)="selected.set(item)"
+                        (click)="selectCandidate(item)"
                       >
                         Auswählen
                       </button>
@@ -231,7 +260,7 @@
               · {{ view.result.target.dueDate ?? "Ohne festen Fälligkeitstag" }}
             </p>
           </div>
-          @if (view.result.target.pending; as pending) {
+          @if (!linked() && view.result.target.pending; as pending) {
             <div>
               <h4 class="font-semibold">Vorhandene offene Buchung</h4>
               <p>
@@ -246,7 +275,10 @@
           }
           <div aria-live="polite">
             <h4 class="font-semibold">Ausgewählte Buchung</h4>
-            @if (selected(); as item) {
+            @if (
+              linkPreview()?.transaction ?? selected() ?? directBooking();
+              as item
+            ) {
               <p>
                 {{ item.title }} ·
                 {{ amount(item.amountMinor, view.result.target.currency) }}
@@ -267,10 +299,113 @@
                     : "Privat · " + (item.paidByName ?? "Zahler unbekannt")
                 }}
               </p>
-            } @else {
+            } @else if (!sourceTransactionId()) {
               <p>Keine Buchung ausgewählt.</p>
+            } @else if (
+              view.result.target.state === "filled" ||
+              view.result.target.state === "unavailable"
+            ) {
+              <p>
+                Dieses Vorkommen kann nicht zugeordnet werden. Bitte ein anderes
+                Vorkommen wählen.
+              </p>
             }
           </div>
+          @if (linked()) {
+            <p role="status">Die Buchung wurde zugeordnet.</p>
+            <a
+              [routerLink]="historyLink()"
+              [queryParams]="{
+                historyStatus: null,
+                historySource: null,
+                linkTransactionId: null,
+              }"
+              queryParamsHandling="merge"
+              >Zuordnung im Verlauf ansehen</a
+            >
+          } @else if (view.result.linkEnabled) {
+            @if (linkError(); as message) {
+              <p role="alert">{{ message }}</p>
+            }
+            @if (linkBusy()) {
+              <p role="status">Zuordnung wird geprüft …</p>
+            } @else if (retryLink()) {
+              <button
+                type="button"
+                class="border rounded p-2"
+                (click)="confirmLink()"
+              >
+                Dieselbe Zuordnung erneut prüfen
+              </button>
+            } @else if (linkPreview(); as preview) {
+              <section
+                class="space-y-2 border rounded p-3"
+                aria-labelledby="link-confirmation"
+              >
+                <h4 id="link-confirmation" class="font-semibold">
+                  Zuordnung bestätigen
+                </h4>
+                <p>
+                  {{ preview.transaction.title }} ·
+                  {{
+                    amount(
+                      preview.transaction.amountMinor,
+                      view.result.target.currency
+                    )
+                  }}
+                  → {{ view.result.target.title }} ·
+                  {{ view.result.target.occurrenceKey }}
+                </p>
+                <p>Die gewählte Buchung behält ihre Finanzdaten.</p>
+                @if (preview.pending; as pending) {
+                  <p>
+                    Die offene Buchung „{{ pending.title }}“ ({{
+                      amount(pending.amountMinor, view.result.target.currency)
+                    }}) wird entfernt.
+                  </p>
+                  @if (pending.childCount) {
+                    <p>Betroffene Teilbuchungen: {{ pending.childCount }}.</p>
+                  }
+                  @if (pending.editedFields.length) {
+                    <p class="font-semibold">
+                      Manuelle Änderungen gehen verloren:
+                      {{ pending.editedFields.join(", ") }}.
+                    </p>
+                  }
+                }
+                <button
+                  type="button"
+                  class="border rounded p-2"
+                  (click)="clearLink()"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  type="button"
+                  class="border rounded p-2"
+                  (click)="confirmLink()"
+                >
+                  Buchung verbindlich zuordnen
+                </button>
+              </section>
+            } @else if (
+              selected()?.id ?? sourceTransactionId();
+              as transactionId
+            ) {
+              @if (
+                view.result.target.state === "open" ||
+                view.result.target.state === "generatedPending"
+              ) {
+                <button
+                  type="button"
+                  class="border rounded p-2"
+                  (click)="openLinkPreview(transactionId)"
+                >
+                  Zuordnung prüfen
+                </button>
+              }
+            }
+          }
         </section>
       </div>
     }

@@ -38,6 +38,25 @@
       </p>
     }
 
+    @if (selectedTx(); as transaction) {
+      @if (transaction.recurrenceLinkAllowed && !saving()) {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'link-occurrence',
+            transaction._id,
+          ]"
+          [queryParams]="{
+            month: transaction.month.slice(0, 7),
+            title: transaction.title,
+          }"
+          >Mit einer Vorlage oder Ausführung verknüpfen</a
+        >
+      }
+    }
+
     <!-- Child: "Teil von" info bar -->
     @if (isChild()) {
       <div

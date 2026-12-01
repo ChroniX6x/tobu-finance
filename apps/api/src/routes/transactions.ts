@@ -15,7 +15,7 @@ import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Event from '../models/Event.js';
-import { recurrenceAmountAdoptionEnabled, recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
+import { recurrenceAmountAdoptionEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { recurrenceUpdateActivityScope, writeNextRecurrenceRevision, type RecurrenceRevisionHead } from '../services/recurrence-update.js';
 import { now } from '../lib/clock.js';
 
@@ -190,6 +190,7 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             const template = adoptionRoot && revisionsById.get(String(adoptionRoot.currentRevisionId));
             return {
                 ...parent,
+                ...(recurrenceLinkEnabled && !parent.parentTransactionId && !origin && !assignment && !parent.recurrenceId && !('isRecurring' in parent && parent.isRecurring === true) ? { recurrenceLinkAllowed: true as const } : {}),
                 ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
                     ? {
                           generatedBooking: {

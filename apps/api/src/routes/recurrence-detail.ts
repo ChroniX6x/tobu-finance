@@ -1,11 +1,14 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { ZodError } from 'zod';
 import { MonthKeySchema } from '@tobu/contracts/calendar';
-import { RecurrenceCandidatesQuerySchema, RecurrenceHistoryQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceCandidatesQuerySchema, RecurrenceErrorSchema, RecurrenceHistoryQuerySchema, RecurrenceLinkPreviewQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
 import { requireAccountContext } from '../auth/account-context.js';
-import { recurrenceCandidateReadEnabled, recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
+import { recurrenceCandidateReadEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';
 import { getRecurrenceCandidates } from '../services/recurrence-candidates.js';
+import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-writer.js';
+import { RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
+import { linkRecurrence, previewRecurrenceLink } from '../services/recurrence-link.js';
 
 const r = Router({ mergeParams: true });
 
@@ -35,6 +38,70 @@ function handleReadError(error: unknown, res: Response, next: NextFunction) {
     next(error);
 }
 
+function handleLinkError(error: unknown, res: Response, next: NextFunction) {
+    if (error instanceof RecurrenceLifecycleError || error instanceof ActivityCommitUnknown || error instanceof ActivityWriteError) {
+        const code =
+            error instanceof RecurrenceLifecycleError
+                ? error.code
+                : error instanceof ActivityCommitUnknown
+                  ? 'COMMIT_UNKNOWN'
+                  : error.message === 'ACTIVITY_ACTOR_UNAVAILABLE'
+                    ? 'UNAUTHENTICATED'
+                    : ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message)
+                      ? 'NOT_FOUND'
+                      : 'INVALID_STATE';
+        const status = error instanceof RecurrenceLifecycleError ? error.status : code === 'COMMIT_UNKNOWN' ? 503 : code === 'UNAUTHENTICATED' ? 401 : code === 'NOT_FOUND' ? 404 : 409;
+        const message =
+            code === 'COMMIT_UNKNOWN'
+                ? 'Das Ergebnis ist noch unklar. Dieselbe Zuordnung kann geprüft werden.'
+                : code === 'VERSION_STALE'
+                  ? 'Der Termin oder die Buchung hat sich geändert. Bitte die Vorschau neu laden.'
+                  : 'Die Zuordnung konnte nicht ausgeführt werden.';
+        res.status(status).json(RecurrenceErrorSchema.parse({ code, message }));
+        return;
+    }
+    handleReadError(error, res, next);
+}
+
+r.get('/:recurrenceId/occurrences/:occurrenceKey/link-preview', async (req, res, next) => {
+    const context = await authorize(req, res);
+    if (!context) return;
+    if (!recurrenceLinkEnabled) {
+        res.sendStatus(404);
+        return;
+    }
+    const key = MonthKeySchema.safeParse(req.params.occurrenceKey);
+    const query = RecurrenceLinkPreviewQuerySchema.safeParse(req.query);
+    if (!key.success || !query.success || !/^[a-f\d]{24}$/.test(req.params.recurrenceId)) {
+        res.status(422).json(RecurrenceErrorSchema.parse({ code: 'INVALID_REFERENCE', message: 'Termin oder Buchung ist ungültig.' }));
+        return;
+    }
+    try {
+        res.json(await previewRecurrenceLink(context, req.params.recurrenceId, key.data, query.data.transactionId));
+    } catch (error) {
+        handleLinkError(error, res, next);
+    }
+});
+
+r.post('/:recurrenceId/occurrences/:occurrenceKey/link', async (req, res, next) => {
+    const context = await authorize(req, res);
+    if (!context) return;
+    if (!recurrenceLinkEnabled) {
+        res.sendStatus(404);
+        return;
+    }
+    const key = MonthKeySchema.safeParse(req.params.occurrenceKey);
+    if (!key.success || !/^[a-f\d]{24}$/.test(req.params.recurrenceId)) {
+        res.status(422).json(RecurrenceErrorSchema.parse({ code: 'INVALID_REFERENCE', message: 'Der Termin ist ungültig.' }));
+        return;
+    }
+    try {
+        res.json(await linkRecurrence(context, req.params.recurrenceId, key.data, req.body));
+    } catch (error) {
+        handleLinkError(error, res, next);
+    }
+});
+
 r.get('/:recurrenceId/occurrences/:occurrenceKey/link-candidates', async (req, res, next) => {
     const context = await authorize(req, res);
     if (!context) return;
@@ -54,7 +121,7 @@ r.get('/:recurrenceId/occurrences/:occurrenceKey/link-candidates', async (req, r
             res.sendStatus(404);
             return;
         }
-        res.json(result);
+        res.json(recurrenceLinkEnabled ? { ...result, linkEnabled: true } : result);
     } catch (error) {
         handleReadError(error, res, next);
     }

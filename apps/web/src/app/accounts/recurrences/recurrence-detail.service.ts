@@ -7,6 +7,9 @@ import {
   RecurrenceDetailSchema,
   RecurrenceHistoryQuerySchema,
   RecurrenceHistorySchema,
+  RecurrenceLinkPreviewSchema,
+  RecurrenceLinkSchema,
+  RecurrenceMutationResultSchema,
   RecurrenceRevisionsQuerySchema,
   RecurrenceRevisionsSchema,
 } from '@tobu/contracts/recurrence-mvp';
@@ -111,5 +114,57 @@ export class RecurrenceDetailService {
         return result;
       }),
     );
+  }
+
+  previewLink(
+    accountId: string,
+    recurrenceId: string,
+    month: string,
+    transactionId: string,
+  ) {
+    return this.http
+      .get<unknown>(
+        this.occurrenceUrl(accountId, recurrenceId, month) + '/link-preview',
+        { params: { transactionId } },
+      )
+      .pipe(
+        map((body) => {
+          const preview = RecurrenceLinkPreviewSchema.parse(body);
+          if (preview.transaction.id !== transactionId)
+            throw new Error('Link preview transaction mismatch');
+          return preview;
+        }),
+      );
+  }
+
+  link(accountId: string, recurrenceId: string, month: string, raw: unknown) {
+    const request = RecurrenceLinkSchema.parse(raw);
+    return this.http
+      .post<unknown>(
+        this.occurrenceUrl(accountId, recurrenceId, month) + '/link',
+        request,
+      )
+      .pipe(
+        map((body) => {
+          const result = RecurrenceMutationResultSchema.parse(body);
+          if (
+            result.recurrence.accountId !== accountId ||
+            result.recurrence.id !== recurrenceId ||
+            result.occurrence?.occurrenceKey !== month ||
+            result.occurrence.resolution !== 'manualLinked' ||
+            result.occurrence.parent.id !== request.transactionId
+          )
+            throw new Error('Link result context mismatch');
+          return result;
+        }),
+      );
+  }
+
+  private occurrenceUrl(
+    accountId: string,
+    recurrenceId: string,
+    month: string,
+  ) {
+    return `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/occurrences/${month}`;
   }
 }

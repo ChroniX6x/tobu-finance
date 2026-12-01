@@ -41,6 +41,13 @@ function pageRoute(path: string): Route {
 
 export default [
   {
+    path: 'link-occurrence/:transactionId',
+    loadComponent: () =>
+      import('@/accounts/recurrences/recurrence-link-target.component').then(
+        (m) => m.RecurrenceLinkTargetComponent,
+      ),
+  },
+  {
     path: 'recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',
     loadComponent: () =>
       import(
