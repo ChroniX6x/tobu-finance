@@ -1,0 +1,231 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import {
+  takeUntilDestroyed,
+  toObservable,
+  toSignal,
+} from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  Router,
+  RouterLink,
+} from '@angular/router';
+import { MonthKeySchema, monthKeyFromAnchor } from '@tobu/contracts/calendar';
+import {
+  RecurrenceCandidatesQuerySchema,
+  RecurrenceCandidatesSchema,
+} from '@tobu/contracts/recurrence-mvp';
+import { bankDateOfStoredValue } from '@/shared/utils/calendar-picker';
+import {
+  catchError,
+  distinctUntilChanged,
+  filter,
+  map,
+  of,
+  startWith,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
+import { z } from 'zod';
+import { CategoriesDataService } from '../domain/categories-data.service';
+import { RecurrenceDetailService } from './recurrence-detail.service';
+
+type Query = z.input<typeof RecurrenceCandidatesQuerySchema>;
+type Result = z.output<typeof RecurrenceCandidatesSchema>;
+type Candidate = Result['items'][number];
+type Screen = { kind: 'loading' | 'error' } | { kind: 'ready'; result: Result };
+
+function emptyFilters() {
+  return {
+    title: '',
+    categoryId: '',
+    amount: null as number | null,
+    bookDate: '',
+    fromMonth: '',
+    toMonth: '',
+    status: 'booked' as 'booked' | 'pending',
+  };
+}
+
+@Component({
+  selector: 'tbf-recurrence-link-candidates',
+  imports: [FormsModule, RouterLink],
+  templateUrl: './recurrence-link-candidates.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RecurrenceLinkCandidatesComponent {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly detail = inject(RecurrenceDetailService);
+  private readonly categoryApi = inject(CategoriesDataService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly requests = new Subject<Query>();
+  protected readonly scope = signal({
+    accountId: '',
+    recurrenceId: '',
+    month: '',
+  });
+  protected readonly screen = signal<Screen>({ kind: 'loading' });
+  protected readonly selected = signal<Candidate | null>(null);
+  protected readonly query = signal<Query>({ mode: 'suggestions' });
+  protected readonly priorPages = signal<(string | null)[]>([]);
+  protected readonly filterError = signal(false);
+  protected filters = emptyFilters();
+  protected targetMonth = '';
+  protected readonly financialMonth = monthKeyFromAnchor;
+  protected readonly bookingDay = bankDateOfStoredValue;
+  protected readonly categories = toSignal(
+    toObservable(computed(() => this.scope().accountId)).pipe(
+      distinctUntilChanged(),
+      switchMap((id) =>
+        id
+          ? this.categoryApi.getCategoriesForAccountId(id).pipe(
+              startWith([]),
+              catchError(() => of([])),
+            )
+          : of([]),
+      ),
+    ),
+    { initialValue: [] },
+  );
+  protected readonly historyLink = computed(() => {
+    const scope = this.scope();
+    return [
+      '/accounts',
+      scope.accountId,
+      'transactions',
+      'recurrences',
+      scope.recurrenceId,
+      'history',
+    ];
+  });
+
+  constructor() {
+    // Read all route parameters together at NavigationEnd. Partial updates from an
+    // ancestor must not start a search with a new account and the previous target.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        startWith(null),
+        map(() => ({
+          accountId:
+            this.route.pathFromRoot
+              .map((route) => route.snapshot.paramMap.get('accountId'))
+              .find(Boolean) ?? '',
+          recurrenceId: this.route.snapshot.paramMap.get('recurrenceId') ?? '',
+          month: this.route.snapshot.paramMap.get('occurrenceKey') ?? '',
+        })),
+        distinctUntilChanged(
+          (a, b) =>
+            a.accountId === b.accountId &&
+            a.recurrenceId === b.recurrenceId &&
+            a.month === b.month,
+        ),
+        switchMap((scope) => {
+          this.scope.set(scope);
+          this.targetMonth = scope.month;
+          this.filters = emptyFilters();
+          this.priorPages.set([]);
+          this.filterError.set(false);
+          return this.requests.pipe(
+            startWith<Query>({ mode: 'suggestions' }),
+            tap((query) => {
+              this.query.set(query);
+              this.selected.set(null);
+              this.screen.set({ kind: 'loading' });
+            }),
+            switchMap((query) =>
+              this.detail
+                .loadCandidates(
+                  scope.accountId,
+                  scope.recurrenceId,
+                  scope.month,
+                  query,
+                )
+                .pipe(
+                  map((result): Screen => ({ kind: 'ready', result })),
+                  catchError(() => of<Screen>({ kind: 'error' })),
+                ),
+            ),
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((screen) => this.screen.set(screen));
+  }
+
+  protected chooseMonth(): void {
+    const month = MonthKeySchema.safeParse(this.targetMonth);
+    if (!month.success) return;
+    const scope = this.scope();
+    void this.router.navigate(
+      [
+        '/accounts',
+        scope.accountId,
+        'transactions',
+        'recurrences',
+        scope.recurrenceId,
+        'occurrences',
+        month.data,
+        'link-candidates',
+      ],
+      { queryParamsHandling: 'preserve' },
+    );
+  }
+
+  protected showSuggestions(): void {
+    this.filterError.set(false);
+    this.priorPages.set([]);
+    this.requests.next({ mode: 'suggestions' });
+  }
+
+  protected search(): void {
+    const { title, amount, categoryId, fromMonth, toMonth, bookDate, status } =
+      this.filters;
+    const query: Query = {
+      mode: 'search',
+      status,
+      q: title.trim() || undefined,
+      categoryId: categoryId || undefined,
+      bookDate: bookDate || undefined,
+      fromMonth: fromMonth || undefined,
+      toMonth: toMonth || undefined,
+      amountMinor:
+        amount === null ? undefined : String(Math.round(amount * 100)),
+    };
+    const valid = RecurrenceCandidatesQuerySchema.safeParse(query).success;
+    this.filterError.set(!valid);
+    if (!valid) return;
+    this.priorPages.set([]);
+    this.requests.next(query);
+  }
+
+  protected next(cursor: string): void {
+    this.priorPages.update((pages) => [...pages, this.query().cursor ?? null]);
+    this.requests.next({ ...this.query(), cursor });
+  }
+
+  protected previous(): void {
+    const pages = this.priorPages();
+    if (!pages.length) return;
+    this.priorPages.set(pages.slice(0, -1));
+    this.requests.next({ ...this.query(), cursor: pages.at(-1) });
+  }
+
+  protected retry(): void {
+    this.requests.next(this.query());
+  }
+
+  protected amount(minor: number, currency: string): string {
+    return `${(minor / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  }
+}

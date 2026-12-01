@@ -47,13 +47,31 @@ export const mvpExamples = {
     RecurrencePageQuery: { limit: '20' },
     RecurrenceRevisionsQuery: { limit: '20', revisionId: ids.revision },
     RecurrenceHistoryQuery: { fromMonth: '2026-10', toMonth: '2026-11', status: 'pending' },
-    RecurrenceCandidatesQuery: { q: 'abweichender Titel', amountMinor: '12500' },
+    RecurrenceCandidatesQuery: { mode: 'search', q: 'abweichender Titel', amountMinor: '12500', bookDate: '2026-11-03' },
     RecurrencePreviewList: { items: [preview] },
     RecurrenceBook: { status: 'booked', bookDate: '2026-11-01T00:00:00.000Z', amountMinor: 12500, useActualAmountForFuture: true, expectedRecurrenceVersion: 1 },
     RecurrenceDetail: { recurrence: root, callerRole: 'owner', pendingCount: 1, openTaskCount: 0, nextDue: preview, recent: [occurrence], upcoming: [preview] },
     RecurrenceHistory: { items: [occurrence], previousCursor: null, nextCursor: null },
     RecurrenceRevisions: { items: [revision], previousCursor: null, nextCursor: null, currentRevisionId: revision.id, selection: { revision, previousRevision: null, actorName: null } },
-    RecurrenceCandidates: { items: [parent], nextCursor: null },
+    RecurrenceCandidates: {
+        target: { accountId: ids.account, recurrenceId: ids.recurrence, occurrenceKey: '2026-10', title: 'Miete', expectedAmountMinor: 0, dueDate: '2026-10-31', currency: 'EUR', state: 'generatedPending', pending: parent },
+        items: [
+            {
+                id: '100000000000000000000009',
+                title: 'Abweichender Titel',
+                type: 'expense',
+                status: 'booked',
+                amountMinor: 12500,
+                bookDate: '2026-11-03T00:00:00.000Z',
+                month: '2026-11-01T00:00:00.000Z',
+                categoryName: null,
+                isFromSharedAccount: true,
+                paidByName: null,
+                availability: 'available'
+            }
+        ],
+        nextCursor: null
+    },
     RecurrenceCreate: { config, commandId, currentChoice: 'create' },
     RecurrenceUpdate: { ...mutation, config: { expectedAmountMinor: 12500 }, confirmPendingConflicts: true },
     RecurrenceLifecycle: mutation,

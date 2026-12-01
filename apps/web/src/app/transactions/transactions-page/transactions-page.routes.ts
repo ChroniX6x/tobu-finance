@@ -41,6 +41,13 @@ function pageRoute(path: string): Route {
 
 export default [
   {
+    path: 'recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',
+    loadComponent: () =>
+      import(
+        '@/accounts/recurrences/recurrence-link-candidates.component'
+      ).then((m) => m.RecurrenceLinkCandidatesComponent),
+  },
+  {
     path: 'recurrences/:recurrenceId/edit',
     canDeactivate: [recurrenceEditCanDeactivate],
     loadComponent: () =>

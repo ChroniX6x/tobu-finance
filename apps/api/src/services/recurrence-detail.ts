@@ -12,7 +12,8 @@ import {
     RecurrenceRevisionSchema,
     RecurrenceRevisionsSchema,
     RecurrenceRevisionsQuerySchema,
-    RecurrenceRootSchema
+    RecurrenceRootSchema,
+    isRecurrenceDue
 } from '@tobu/contracts/recurrence-mvp';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Account from '../models/Account.js';
@@ -181,12 +182,16 @@ function parentFor(occurrence: OccurrenceRow, parent: ParentRow | undefined) {
     });
 }
 
+function plannedBankDate(month: MonthKey, dayOfMonth: number | null) {
+    if (dayOfMonth === null) return null;
+    const daysInMonth = DateTime.fromISO(monthKeyToAnchorIso(month), { zone: 'utc' }).daysInMonth!;
+    return `${month}-${String(Math.min(dayOfMonth, daysInMonth)).padStart(2, '0')}`;
+}
+
 function projectOccurrence(occurrence: OccurrenceRow, parents: ReadonlyMap<string, ParentRow>, revisions: ReadonlyMap<string, SourceRevisionRow>) {
     const revision = revisions.get(id(occurrence.sourceRevisionId));
     if (!revision) throw new InvalidRecurrenceDetailData();
     const month = MonthKeySchema.parse(occurrence.occurrenceKey);
-    const daysInMonth = DateTime.fromISO(monthKeyToAnchorIso(month), { zone: 'utc' }).daysInMonth!;
-    const day = revision.config.dayOfMonth === null ? null : Math.min(revision.config.dayOfMonth, daysInMonth);
     return RecurrenceOccurrenceSchema.parse({
         id: id(occurrence._id),
         accountId: id(occurrence.accountId),
@@ -195,7 +200,7 @@ function projectOccurrence(occurrence: OccurrenceRow, parents: ReadonlyMap<strin
         sourceRevisionId: id(occurrence.sourceRevisionId),
         resolution: occurrence.resolution,
         planned: {
-            dueDate: day === null ? null : `${month}-${String(day).padStart(2, '0')}`,
+            dueDate: plannedBankDate(month, revision.config.dayOfMonth),
             amountMinor: revision.config.expectedAmountMinor,
             revisionOrdinal: revision.ordinal
         },
@@ -329,6 +334,55 @@ export async function getRecurrenceDetail(context: AuthorizedContext, recurrence
         recent: occurrences.slice(0, 5).map((occurrence) => projectOccurrence(occurrence, parentById, revisions)),
         upcoming: buildUpcoming(config, occurrences, currentMonth)
     });
+}
+
+export async function readCandidateTarget(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, session: ClientSession) {
+    const root = await readRoot(context, recurrenceId, session);
+    if (!root) return null;
+    const accountId = root.accountId;
+    const account = await Account.findById(accountId).session(session).lean();
+    if (!account) return null;
+    const scope = { accountId, recurrenceId: root._id };
+    const occurrence = await RecurrenceOccurrence.findOne({ ...scope, occurrenceKey })
+        .session(session)
+        .lean<OccurrenceRow | null>();
+    const revision = await RecurrenceRevision.findOne({
+        ...scope,
+        _id: occurrence?.sourceRevisionId ?? root.currentRevisionId,
+        ...(occurrence ? {} : { discardedAt: null })
+    })
+        .session(session)
+        .lean<RevisionRow | null>();
+    if (!revision) throw new InvalidRecurrenceDetailData();
+    const parents = occurrence?.parentTransactionId ? await readParents(accountId, [occurrence], session) : [];
+    const parent = occurrence ? parentFor(occurrence, parents[0]) : null;
+    const currentMonth = accountCalendar(account, now()).currentMonth;
+    const { config } = revision;
+    const state =
+        parent?.status === 'booked' || occurrence?.resolution === 'manualLinked'
+            ? 'filled'
+            : occurrenceKey > currentMonth || occurrence?.resolution === 'skipped'
+              ? 'unavailable'
+              : parent?.status === 'pending'
+                ? 'generatedPending'
+                : occurrence?.resolution === 'intentionallyReleased' || (root.isActive && isRecurrenceDue(occurrenceKey, config.startMonth, config.intervalMonths))
+                  ? 'open'
+                  : 'unavailable';
+    return {
+        accountId,
+        memberIds: account.members.map((entry) => entry.memberId),
+        target: {
+            accountId: id(accountId),
+            recurrenceId: id(root._id),
+            occurrenceKey,
+            title: config.title,
+            expectedAmountMinor: config.expectedAmountMinor,
+            dueDate: plannedBankDate(occurrenceKey, config.dayOfMonth),
+            currency: account.currency || 'EUR',
+            state,
+            pending: state === 'generatedPending' ? parent : null
+        } as const
+    };
 }
 
 export async function getRecurrenceHistory(context: AuthorizedContext, recurrenceId: string, query: ReturnType<typeof RecurrenceHistoryQuerySchema.parse>) {

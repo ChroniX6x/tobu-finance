@@ -1,0 +1,278 @@
+<main class="mx-auto max-w-6xl space-y-4 p-4">
+  <a [routerLink]="historyLink()" queryParamsHandling="preserve"
+    >Zurück zum Verlauf</a
+  >
+  <h2 class="text-xl font-semibold">Vorhandene Buchung suchen</h2>
+  <form class="flex flex-wrap items-end gap-3" (ngSubmit)="chooseMonth()">
+    <label class="flex flex-col gap-1">
+      Vorkommensmonat
+      <input
+        type="month"
+        name="targetMonth"
+        [(ngModel)]="targetMonth"
+        required
+      />
+    </label>
+    <button class="border rounded p-2" type="submit">Vorkommen anzeigen</button>
+  </form>
+
+  <form
+    class="grid gap-3 rounded border p-3 sm:grid-cols-2 lg:grid-cols-4"
+    (ngSubmit)="search()"
+  >
+    <label class="flex flex-col gap-1">
+      Titel
+      <input
+        class="border rounded p-2"
+        name="title"
+        maxlength="200"
+        [(ngModel)]="filters.title"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Betrag
+      <input
+        class="border rounded p-2"
+        name="amount"
+        type="number"
+        min="0"
+        step="0.01"
+        [(ngModel)]="filters.amount"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Kategorie
+      <select
+        class="border rounded p-2"
+        name="category"
+        [(ngModel)]="filters.categoryId"
+      >
+        <option value="">Alle</option>
+        @for (category of categories(); track category._id) {
+          <option [value]="category._id">{{ category.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="flex flex-col gap-1">
+      Buchungsstatus
+      <select
+        class="border rounded p-2"
+        name="status"
+        [(ngModel)]="filters.status"
+      >
+        <option value="booked">Gebucht</option>
+        <option value="pending">Offen</option>
+      </select>
+    </label>
+    <label class="flex flex-col gap-1">
+      Buchungstag
+      <input
+        class="border rounded p-2"
+        name="bookDate"
+        type="date"
+        [(ngModel)]="filters.bookDate"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Von Finanzmonat
+      <input
+        class="border rounded p-2"
+        name="fromMonth"
+        type="month"
+        [(ngModel)]="filters.fromMonth"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Bis Finanzmonat
+      <input
+        class="border rounded p-2"
+        name="toMonth"
+        type="month"
+        [(ngModel)]="filters.toMonth"
+      />
+    </label>
+    <div class="flex flex-wrap items-end gap-2">
+      <button class="border rounded p-2" type="submit">Suchen</button>
+      <button
+        class="border rounded p-2"
+        type="button"
+        (click)="showSuggestions()"
+      >
+        Vorschläge
+      </button>
+    </div>
+    @if (filterError()) {
+      <p role="alert" class="sm:col-span-2">
+        Bitte gültige Beträge, Daten und einen gültigen Zeitraum eingeben.
+      </p>
+    }
+  </form>
+
+  @if (screen(); as view) {
+    @if (view.kind === "loading") {
+      <p role="status">Buchungen werden geladen …</p>
+    } @else if (view.kind === "error") {
+      <p role="alert">Die Suche konnte nicht geladen werden.</p>
+      <button class="border rounded p-2" type="button" (click)="retry()">
+        Erneut versuchen
+      </button>
+    } @else if (view.kind === "ready") {
+      <div class="grid items-start gap-4 md:grid-cols-2">
+        <section
+          class="space-y-3 rounded border p-3"
+          aria-labelledby="candidate-heading"
+        >
+          <h3 id="candidate-heading" class="font-semibold">
+            {{ query().mode === "search" ? "Suchergebnisse" : "Vorschläge" }}
+          </h3>
+          @if (view.result.target.state === "filled") {
+            <p role="status">Dieses Vorkommen ist bereits erfüllt.</p>
+          } @else if (view.result.target.state === "unavailable") {
+            <p role="status">
+              Für dieses Vorkommen ist keine Auswahl verfügbar.
+            </p>
+          } @else if (view.result.items.length === 0) {
+            <p role="status">
+              {{
+                query().mode === "search"
+                  ? "Keine passenden Buchungen."
+                  : "Keine Vorschläge. Du kannst weiterhin frei suchen."
+              }}
+            </p>
+          } @else {
+            <ul class="space-y-2" aria-label="Buchungskandidaten">
+              @for (item of view.result.items; track item.id) {
+                <li class="rounded border p-2">
+                  <p class="font-semibold">{{ item.title }}</p>
+                  <p>
+                    {{ amount(item.amountMinor, view.result.target.currency) }}
+                    · {{ item.status === "booked" ? "Gebucht" : "Offen" }}
+                  </p>
+                  <p>
+                    Buchungstag
+                    {{
+                      item.bookDate ? bookingDay(item.bookDate) : "ohne Datum"
+                    }}
+                    · Finanzmonat {{ financialMonth(item.month) }}
+                  </p>
+                  <p>
+                    {{ item.categoryName ?? "Ohne Kategorie" }} ·
+                    {{
+                      item.isFromSharedAccount
+                        ? "Gemeinschaftskonto"
+                        : "Privat · " + (item.paidByName ?? "Zahler unbekannt")
+                    }}
+                  </p>
+                  @switch (item.availability) {
+                    @case ("assigned") {
+                      <p>Bereits zugeordnet</p>
+                    }
+                    @case ("legacy") {
+                      <p>Über bisherige Vorlage gebunden</p>
+                    }
+                    @default {
+                      <p>Frei</p>
+                      <button
+                        class="border rounded p-2"
+                        type="button"
+                        [attr.aria-pressed]="selected()?.id === item.id"
+                        [attr.aria-label]="'Auswählen: ' + item.title"
+                        (click)="selected.set(item)"
+                      >
+                        Auswählen
+                      </button>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (priorPages().length || view.result.nextCursor) {
+            <nav class="flex gap-2" aria-label="Suchergebnisseiten">
+              <button
+                type="button"
+                class="border rounded p-2"
+                [disabled]="!priorPages().length"
+                (click)="previous()"
+              >
+                Zurück
+              </button>
+              @if (view.result.nextCursor; as cursor) {
+                <button
+                  type="button"
+                  class="border rounded p-2"
+                  (click)="next(cursor)"
+                >
+                  Weiter
+                </button>
+              }
+            </nav>
+          }
+        </section>
+
+        <section
+          class="space-y-3 rounded border p-3"
+          aria-labelledby="comparison-heading"
+        >
+          <h3 id="comparison-heading" class="font-semibold">Vergleich</h3>
+          <div>
+            <h4 class="font-semibold">Erwartetes Vorkommen</h4>
+            <p>
+              {{ view.result.target.title }} ·
+              {{ view.result.target.occurrenceKey }}
+            </p>
+            <p>
+              {{
+                amount(
+                  view.result.target.expectedAmountMinor,
+                  view.result.target.currency
+                )
+              }}
+              · {{ view.result.target.dueDate ?? "Ohne festen Fälligkeitstag" }}
+            </p>
+          </div>
+          @if (view.result.target.pending; as pending) {
+            <div>
+              <h4 class="font-semibold">Vorhandene offene Buchung</h4>
+              <p>
+                {{ pending.title }} ·
+                {{ amount(pending.amountMinor, view.result.target.currency) }}
+              </p>
+              <p>
+                Diese Buchung wäre bei einer später bestätigten Zuordnung als
+                mögliche Dublette zu prüfen.
+              </p>
+            </div>
+          }
+          <div aria-live="polite">
+            <h4 class="font-semibold">Ausgewählte Buchung</h4>
+            @if (selected(); as item) {
+              <p>
+                {{ item.title }} ·
+                {{ amount(item.amountMinor, view.result.target.currency) }}
+              </p>
+              <p>
+                Buchungstag
+                {{ item.bookDate ? bookingDay(item.bookDate) : "ohne Datum" }} ·
+                Finanzmonat {{ financialMonth(item.month) }}
+              </p>
+              <p>
+                {{ item.status === "booked" ? "Gebucht" : "Offen" }} ·
+                {{ item.categoryName ?? "Ohne Kategorie" }}
+              </p>
+              <p>
+                {{
+                  item.isFromSharedAccount
+                    ? "Gemeinschaftskonto"
+                    : "Privat · " + (item.paidByName ?? "Zahler unbekannt")
+                }}
+              </p>
+            } @else {
+              <p>Keine Buchung ausgewählt.</p>
+            }
+          </div>
+        </section>
+      </div>
+    }
+  }
+</main>

@@ -1,9 +1,11 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { ZodError } from 'zod';
-import { RecurrenceHistoryQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import { MonthKeySchema } from '@tobu/contracts/calendar';
+import { RecurrenceCandidatesQuerySchema, RecurrenceHistoryQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
 import { requireAccountContext } from '../auth/account-context.js';
-import { recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
+import { recurrenceCandidateReadEnabled, recurrenceDetailReadEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';
+import { getRecurrenceCandidates } from '../services/recurrence-candidates.js';
 
 const r = Router({ mergeParams: true });
 
@@ -33,6 +35,31 @@ function handleReadError(error: unknown, res: Response, next: NextFunction) {
     next(error);
 }
 
+r.get('/:recurrenceId/occurrences/:occurrenceKey/link-candidates', async (req, res, next) => {
+    const context = await authorize(req, res);
+    if (!context) return;
+    if (!recurrenceCandidateReadEnabled) {
+        res.sendStatus(404);
+        return;
+    }
+    const month = MonthKeySchema.safeParse(req.params.occurrenceKey);
+    const query = RecurrenceCandidatesQuerySchema.safeParse(req.query);
+    if (!month.success || !query.success) {
+        res.status(400).json({ error: 'VALIDATION_ERROR' });
+        return;
+    }
+    try {
+        const result = await getRecurrenceCandidates(context, req.params.recurrenceId, month.data, query.data);
+        if (!result) {
+            res.sendStatus(404);
+            return;
+        }
+        res.json(result);
+    } catch (error) {
+        handleReadError(error, res, next);
+    }
+});
+
 r.get('/:recurrenceId/history', async (req, res, next) => {
     const context = await authorize(req, res);
     if (!context) return;
@@ -47,7 +74,7 @@ r.get('/:recurrenceId/history', async (req, res, next) => {
             res.sendStatus(404);
             return;
         }
-        res.status(200).json(result);
+        res.status(200).json(recurrenceCandidateReadEnabled ? { ...result, candidateSearchEnabled: true } : result);
     } catch (error) {
         handleReadError(error, res, next);
     }

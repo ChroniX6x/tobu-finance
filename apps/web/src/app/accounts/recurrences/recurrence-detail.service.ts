@@ -2,6 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { defer, EMPTY, expand, map, reduce } from 'rxjs';
 import {
+  RecurrenceCandidatesQuerySchema,
+  RecurrenceCandidatesSchema,
   RecurrenceDetailSchema,
   RecurrenceHistoryQuerySchema,
   RecurrenceHistorySchema,
@@ -77,5 +79,37 @@ export class RecurrenceDetailService {
         { params },
       );
     }).pipe(map((body) => RecurrenceRevisionsSchema.parse(body)));
+  }
+
+  loadCandidates(
+    accountId: string,
+    recurrenceId: string,
+    month: string,
+    rawQuery: unknown,
+  ) {
+    return defer(() => {
+      const filters = RecurrenceCandidatesQuerySchema.parse(rawQuery);
+      let params = new HttpParams();
+      for (const [key, value] of Object.entries(filters)) {
+        if (value !== undefined && value !== null)
+          params = params.set(key, String(value));
+      }
+      return this.http.get<unknown>(
+        `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/occurrences/${month}/link-candidates`,
+        { params },
+      );
+    }).pipe(
+      map((body) => {
+        const result = RecurrenceCandidatesSchema.parse(body);
+        if (
+          result.target.accountId !== accountId.toLowerCase() ||
+          result.target.recurrenceId !== recurrenceId.toLowerCase() ||
+          result.target.occurrenceKey !== month
+        ) {
+          throw new Error('Candidate search context mismatch');
+        }
+        return result;
+      }),
+    );
   }
 }

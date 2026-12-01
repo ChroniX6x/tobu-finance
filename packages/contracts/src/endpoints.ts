@@ -21,6 +21,8 @@ import { QueryAccountsSummary } from './accounts-summary.js';
 import { QueryMonthView, QueryPlanning, QueryMemberIncomes, QueryCategoryBudgets, QueryContributionRules } from './read-queries.js';
 import {
     RecurrenceAvailabilitySchema,
+    RecurrenceCandidatesQuerySchema,
+    RecurrenceCandidatesSchema,
     RecurrenceDetailSchema,
     RecurrenceHistoryQuerySchema,
     RecurrenceHistorySchema,
@@ -59,6 +61,7 @@ export const endpoints: Endpoint[] = [
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId', RecurrenceDetailSchema),
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/history', RecurrenceHistorySchema, undefined, RecurrenceHistoryQuerySchema),
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/revisions', RecurrenceRevisionsSchema, undefined, RecurrenceRevisionsQuerySchema),
+    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates', RecurrenceCandidatesSchema, undefined, RecurrenceCandidatesQuerySchema),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),

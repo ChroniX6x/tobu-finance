@@ -374,6 +374,22 @@
       aria-labelledby="history-title"
     >
       <h3 id="history-title">Vorlagenverlauf</h3>
+      @if (value.candidateSearchEnabled && value.currentMonth) {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'recurrences',
+            recurrenceId(),
+            'occurrences',
+            value.currentMonth,
+            'link-candidates',
+          ]"
+          queryParamsHandling="preserve"
+          >Vorkommen zur Buchungssuche wählen</a
+        >
+      }
       <form class="history-filters" (ngSubmit)="applyHistoryFilters()">
         <label>
           <span>Status</span>
@@ -691,6 +707,27 @@
                     : "Buchung öffnen"
                 }}
               </a>
+            }
+            @if (
+              history()?.candidateSearchEnabled &&
+              (item.resolution === "intentionallyReleased" ||
+                (item.resolution === "generated" &&
+                  item.parent.status === "pending"))
+            ) {
+              <a
+                [routerLink]="[
+                  '/accounts',
+                  accountId(),
+                  'transactions',
+                  'recurrences',
+                  recurrenceId(),
+                  'occurrences',
+                  item.occurrenceKey,
+                  'link-candidates',
+                ]"
+                queryParamsHandling="preserve"
+                >Vorhandene Buchung suchen</a
+              >
             }
             @if (
               rows.isActive ||

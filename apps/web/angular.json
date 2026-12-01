@@ -71,7 +71,10 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "proxyConfig": "proxy.conf.cjs"
+            "proxyConfig": "proxy.conf.cjs",
+            "prebundle": {
+              "exclude": ["@tobu/contracts"]
+            }
           }
         },
         "extract-i18n": {

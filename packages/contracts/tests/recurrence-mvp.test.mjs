@@ -80,7 +80,8 @@ test('P03 planned operations are unique, typed and role-bound; only implemented 
         'get/api/accounts/:accountId/recurrences',
         'get/api/accounts/:accountId/recurrences/:recurrenceId',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/history',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions'
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates'
     ]);
     for (const op of operations) {
         assert.equal(
@@ -97,7 +98,11 @@ test('P03 planned operations are unique, typed and role-bound; only implemented 
 
 test('P03 actual candidate fields, provenance truth, CURRENT outcomes and inactive list are enforced', () => {
     const candidate = { ...parent, title: 'Andere Zahlung', categoryId: ids.occurrence, isFromSharedAccount: false, paidByMemberId: ids.member, amountMinor: 1799 };
-    assert.deepEqual(schemas.RecurrenceCandidates.parse({ items: [candidate], nextCursor: null }).items[0], candidate);
+    const example = examples.RecurrenceCandidates;
+    assert.deepEqual(schemas.RecurrenceCandidates.parse(example), example);
+    for (const query of [{ fromMonth: '2026-12', toMonth: '2026-10' }, { amountMinor: '' }, { amountMinor: '2.5' }, { bookDate: '2026-11-31' }]) {
+        assert.equal(schemas.RecurrenceCandidatesQuery.safeParse(query).success, false);
+    }
     for (const patch of [{ title: '' }, { isFromSharedAccount: 'false' }, { categoryId: 'foreign' }, { paidByMemberId: 7 }]) assert.equal(schemas.RecurrenceParent.safeParse({ ...candidate, ...patch }).success, false);
     const manual = { ...parent, provenance: { origin: 'manual', generatedFrom: null, currentAssignment: provenance.currentAssignment } };
     assert.equal(schemas.RecurrenceOccurrence.safeParse({ ...occurrence, parent: manual }).success, false);

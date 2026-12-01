@@ -176,12 +176,15 @@ export const RecurrenceHistoryQuerySchema = RecurrencePageQuerySchema.extend({
     direction: z.enum(['asc', 'desc']).default('desc')
 }).refine((query) => !query.fromMonth || !query.toMonth || query.fromMonth <= query.toMonth, { path: ['toMonth'], message: 'End month must follow start month' });
 export const RecurrenceCandidatesQuerySchema = RecurrencePageQuerySchema.extend({
-    q: z.string().min(1).max(200).optional(),
+    mode: z.enum(['suggestions', 'search']).default('suggestions'),
+    q: z.string().trim().min(1).max(200).optional(),
     fromMonth: MonthKeySchema.optional(),
     toMonth: MonthKeySchema.optional(),
     status: z.enum(['pending', 'booked']).optional(),
-    amountMinor: z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER).optional()
-});
+    amountMinor: z.string().regex(/^\d+$/).transform(Number).pipe(Minor).optional(),
+    categoryId: ObjId.optional(),
+    bookDate: BankDateSchema.optional()
+}).refine((query) => !query.fromMonth || !query.toMonth || query.fromMonth <= query.toMonth, { path: ['toMonth'], message: 'End month must follow start month' });
 export const RecurrencePreviewListSchema = z.strictObject({ items: z.array(RecurrencePreviewSchema).max(4) });
 export const RecurrenceHistorySchema = z.strictObject({
     items: z.array(RecurrenceOccurrenceSchema).max(100),
@@ -191,7 +194,8 @@ export const RecurrenceHistorySchema = z.strictObject({
     nextCursor: Cursor,
     currentMonth: MonthKeySchema.optional(),
     isActive: z.boolean().optional(),
-    mutationVersion: Version.optional()
+    mutationVersion: Version.optional(),
+    candidateSearchEnabled: z.boolean().optional()
 });
 export const RecurrenceRevisionsSchema = z.strictObject({
     items: z.array(RecurrenceRevisionSchema).max(100),
@@ -200,7 +204,28 @@ export const RecurrenceRevisionsSchema = z.strictObject({
     currentRevisionId: ObjId.optional(),
     selection: z.strictObject({ revision: RecurrenceRevisionSchema, previousRevision: RecurrenceRevisionSchema.nullable(), actorName: z.string().nullable() }).nullable().optional()
 });
-export const RecurrenceCandidatesSchema = z.strictObject({ items: z.array(RecurrenceParentSchema).max(100), nextCursor: Cursor });
+const candidate = z.strictObject({
+    ...TransactionSchema.pick({ title: true, status: true, type: true, amountMinor: true, month: true, bookDate: true, isFromSharedAccount: true }).shape,
+    id: ObjId,
+    categoryName: z.string().nullable(),
+    paidByName: z.string().nullable(),
+    availability: z.enum(['available', 'assigned', 'legacy'])
+});
+export const RecurrenceCandidatesSchema = z.strictObject({
+    target: z.strictObject({
+        accountId: ObjId,
+        recurrenceId: ObjId,
+        occurrenceKey: MonthKeySchema,
+        title: z.string(),
+        expectedAmountMinor: Minor,
+        dueDate: BankDateSchema.nullable(),
+        currency: z.string(),
+        state: z.enum(['open', 'generatedPending', 'filled', 'unavailable']),
+        pending: RecurrenceParentSchema.nullable()
+    }),
+    items: z.array(candidate).max(100),
+    nextCursor: Cursor
+});
 const mutation = { expectedVersion: Version, commandId: RecurrenceCommandIdSchema };
 const currentChoice = z.enum(['create', 'skip']);
 const releaseChoice = z.enum(['generate', 'release']);
