@@ -98,8 +98,19 @@ export const mvpExamples = {
         pending: null
     },
     RecurrenceLink: { ...mutation, transactionId: ids.parent, confirmPendingRemoval: true, proof: 'a'.repeat(64) },
-    RecurrenceReassign: { ...mutation, target: { recurrenceId: ids.recurrence, occurrenceKey: '2026-11', expectedVersion: 1 }, currentChoice: 'release', confirmPendingRemoval: true },
-    RecurrenceUnlink: { ...mutation, currentChoice: 'generate' },
+    RecurrenceReassign: { ...mutation, target: { recurrenceId: ids.recurrence, occurrenceKey: '2026-11', expectedVersion: 1 }, currentChoice: 'release', confirmPendingRemoval: true, proof: 'a'.repeat(64) },
+    RecurrenceUnlink: { ...mutation, currentChoice: 'generate', proof: 'a'.repeat(64) },
+    RecurrenceAssignmentPreviewQuery: { targetRecurrenceId: ids.recurrence, targetOccurrenceKey: '2026-11' },
+    RecurrenceAssignmentPreview: {
+        source: { recurrenceId: ids.recurrence, occurrenceKey: '2026-10', title: 'Source template', expectedVersion: 1 },
+        target: null,
+        parent,
+        currency: 'EUR',
+        current: true,
+        canGenerate: true,
+        pending: null,
+        proof: 'a'.repeat(64)
+    },
     RecurrenceDelete: { expectedVersion: 1, confirm: true },
     RecurrenceDiscard: { ...mutation, confirmPendingRemoval: true, currentChoice: 'skip' },
     RecurrenceEnsure: {},

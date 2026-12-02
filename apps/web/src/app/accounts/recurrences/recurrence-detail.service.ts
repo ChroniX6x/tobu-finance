@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { defer, EMPTY, expand, map, reduce } from 'rxjs';
 import {
   RecurrenceCandidatesQuerySchema,
+  RecurrenceAssignmentPreviewSchema,
   RecurrenceCandidatesSchema,
   RecurrenceDetailSchema,
   RecurrenceHistoryQuerySchema,
@@ -10,6 +11,8 @@ import {
   RecurrenceLinkPreviewSchema,
   RecurrenceLinkSchema,
   RecurrenceMutationResultSchema,
+  RecurrenceReassignSchema,
+  RecurrenceUnlinkSchema,
   RecurrenceRevisionsQuerySchema,
   RecurrenceRevisionsSchema,
 } from '@tobu/contracts/recurrence-mvp';
@@ -155,6 +158,65 @@ export class RecurrenceDetailService {
             result.occurrence.parent.id !== request.transactionId
           )
             throw new Error('Link result context mismatch');
+          return result;
+        }),
+      );
+  }
+
+  previewAssignment(
+    accountId: string,
+    recurrenceId: string,
+    month: string,
+    targetRecurrenceId: string | null,
+    targetOccurrenceKey: string | null,
+  ) {
+    const params =
+      targetRecurrenceId && targetOccurrenceKey
+        ? { targetRecurrenceId, targetOccurrenceKey }
+        : undefined;
+    return this.http
+      .get<unknown>(
+        this.occurrenceUrl(accountId, recurrenceId, month) +
+          '/assignment-preview',
+        { params },
+      )
+      .pipe(
+        map((body) => {
+          const preview = RecurrenceAssignmentPreviewSchema.parse(body);
+          if (
+            preview.source.recurrenceId !== recurrenceId ||
+            preview.source.occurrenceKey !== month ||
+            preview.parent.accountId !== accountId ||
+            (preview.target?.recurrenceId ?? null) !== targetRecurrenceId ||
+            (preview.target?.occurrenceKey ?? null) !== targetOccurrenceKey
+          )
+            throw new Error('Assignment preview context mismatch');
+          return preview;
+        }),
+      );
+  }
+
+  correctAssignment(
+    accountId: string,
+    recurrenceId: string,
+    month: string,
+    raw: unknown,
+    action: 'unlink' | 'reassign',
+  ) {
+    const request =
+      action === 'unlink'
+        ? RecurrenceUnlinkSchema.parse(raw)
+        : RecurrenceReassignSchema.parse(raw);
+    return this.http
+      .post<unknown>(
+        this.occurrenceUrl(accountId, recurrenceId, month) + '/' + action,
+        request,
+      )
+      .pipe(
+        map((body) => {
+          const result = RecurrenceMutationResultSchema.parse(body);
+          if (result.recurrence.accountId !== accountId)
+            throw new Error('Assignment result account mismatch');
           return result;
         }),
       );

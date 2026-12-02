@@ -120,6 +120,7 @@ export const TransactionSchema = z.object({
     parentTransactionId: ObjId.nullable(),
     recurrenceId: ObjId.nullish(),
     recurrenceLinkAllowed: z.literal(true).optional(),
+    recurrenceAssignment: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema }).optional(),
     generatedBooking: z
         .object({
             title: TxTitle,

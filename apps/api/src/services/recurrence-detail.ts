@@ -306,17 +306,22 @@ function projectRoot(root: RootRow, revision: RevisionRow) {
 }
 
 export async function readLinkedOccurrence(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, transactionId: string, session: ClientSession) {
+    const result = await readOccurrenceResult(context, recurrenceId, occurrenceKey, session);
+    return result?.occurrence?.resolution === 'manualLinked' && result.occurrence.parent.id === transactionId ? result : null;
+}
+
+export async function readOccurrenceResult(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, session: ClientSession) {
     const root = await readRoot(context, recurrenceId, session);
     if (!root) return null;
     const scope = { accountId: root.accountId, recurrenceId: root._id };
-    const occurrence = await RecurrenceOccurrence.findOne({ ...scope, occurrenceKey, resolution: 'manualLinked', parentTransactionId: transactionId })
+    const occurrence = await RecurrenceOccurrence.findOne({ ...scope, occurrenceKey })
         .session(session)
         .lean<OccurrenceRow | null>();
-    if (!occurrence) return null;
     const revision = await RecurrenceRevision.findOne({ ...scope, _id: root.currentRevisionId, discardedAt: null })
         .session(session)
         .lean<RevisionRow | null>();
     if (!revision) throw new InvalidRecurrenceDetailData();
+    if (!occurrence) return { recurrence: projectRoot(root, revision), occurrence: null };
     const parents = await readParents(root.accountId, [occurrence], session);
     const sources = await readSourceRevisions(root.accountId, root._id, [occurrence], session);
     return { recurrence: projectRoot(root, revision), occurrence: projectOccurrence(occurrence, new Map(parents.map((parent) => [id(parent._id), parent])), sources) };
@@ -344,7 +349,7 @@ export async function getRecurrenceDetail(context: AuthorizedContext, recurrence
     });
 }
 
-export async function readCandidateTarget(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, session: ClientSession) {
+export async function readCandidateTarget(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, session: ClientSession, at = now()) {
     const root = await readRoot(context, recurrenceId, session);
     if (!root) return null;
     const accountId = root.accountId;
@@ -364,7 +369,7 @@ export async function readCandidateTarget(context: AuthorizedContext, recurrence
     if (!revision) throw new InvalidRecurrenceDetailData();
     const parents = occurrence?.parentTransactionId ? await readParents(accountId, [occurrence], session) : [];
     const parent = occurrence ? parentFor(occurrence, parents[0]) : null;
-    const currentMonth = accountCalendar(account, now()).currentMonth;
+    const currentMonth = accountCalendar(account, at).currentMonth;
     const { config } = revision;
     const state =
         parent?.status === 'booked' || occurrence?.resolution === 'manualLinked'
@@ -381,6 +386,8 @@ export async function readCandidateTarget(context: AuthorizedContext, recurrence
         root,
         occurrence,
         revision,
+        linkedParent: parent,
+        currentMonth,
         memberIds: account.members.map((entry) => entry.memberId),
         target: {
             accountId: id(accountId),

@@ -1,14 +1,15 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { ZodError } from 'zod';
 import { MonthKeySchema } from '@tobu/contracts/calendar';
-import { RecurrenceCandidatesQuerySchema, RecurrenceErrorSchema, RecurrenceHistoryQuerySchema, RecurrenceLinkPreviewQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceAssignmentPreviewQuerySchema, RecurrenceCandidatesQuerySchema, RecurrenceErrorSchema, RecurrenceHistoryQuerySchema, RecurrenceLinkPreviewQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
 import { requireAccountContext } from '../auth/account-context.js';
-import { recurrenceCandidateReadEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import { recurrenceAssignmentEnabled, recurrenceCandidateReadEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';
 import { getRecurrenceCandidates } from '../services/recurrence-candidates.js';
 import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-writer.js';
 import { RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
 import { linkRecurrence, previewRecurrenceLink } from '../services/recurrence-link.js';
+import { correctAssignment, previewAssignment } from '../services/recurrence-assignment.js';
 
 const r = Router({ mergeParams: true });
 
@@ -62,6 +63,43 @@ function handleLinkError(error: unknown, res: Response, next: NextFunction) {
     }
     handleReadError(error, res, next);
 }
+
+function assignmentRoute(action: 'preview' | 'reassign' | 'unlink') {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        const context = await authorize(req, res);
+        if (!context) return;
+        if (!recurrenceAssignmentEnabled) {
+            res.sendStatus(404);
+            return;
+        }
+        const id = req.params.recurrenceId;
+        const month = MonthKeySchema.safeParse(req.params.occurrenceKey);
+        if (!month.success || typeof id !== 'string' || !/^[a-f\d]{24}$/.test(id)) {
+            res.status(422).json(RecurrenceErrorSchema.parse({ code: 'INVALID_REFERENCE', message: 'Das Vorkommen ist ungültig.' }));
+            return;
+        }
+        const source = { recurrenceId: id, occurrenceKey: month.data };
+        try {
+            if (action !== 'preview') {
+                res.json(await correctAssignment(context, source, action, req.body));
+                return;
+            }
+            const query = RecurrenceAssignmentPreviewQuerySchema.safeParse(req.query);
+            if (!query.success) {
+                res.status(422).json(RecurrenceErrorSchema.parse({ code: 'INVALID_REFERENCE', message: 'Das Ziel ist ungültig.' }));
+                return;
+            }
+            const { targetRecurrenceId, targetOccurrenceKey } = query.data;
+            const target = targetRecurrenceId && targetOccurrenceKey ? { recurrenceId: targetRecurrenceId, occurrenceKey: targetOccurrenceKey } : null;
+            res.json(await previewAssignment(context, source, target));
+        } catch (error) {
+            handleLinkError(error, res, next);
+        }
+    };
+}
+r.get('/:recurrenceId/occurrences/:occurrenceKey/assignment-preview', assignmentRoute('preview'));
+r.post('/:recurrenceId/occurrences/:occurrenceKey/reassign', assignmentRoute('reassign'));
+r.post('/:recurrenceId/occurrences/:occurrenceKey/unlink', assignmentRoute('unlink'));
 
 r.get('/:recurrenceId/occurrences/:occurrenceKey/link-preview', async (req, res, next) => {
     const context = await authorize(req, res);
@@ -141,7 +179,11 @@ r.get('/:recurrenceId/history', async (req, res, next) => {
             res.sendStatus(404);
             return;
         }
-        res.status(200).json(recurrenceCandidateReadEnabled ? { ...result, candidateSearchEnabled: true } : result);
+        res.status(200).json({
+            ...result,
+            ...(recurrenceCandidateReadEnabled ? { candidateSearchEnabled: true } : {}),
+            ...(recurrenceAssignmentEnabled ? { assignmentActionsEnabled: true } : {})
+        });
     } catch (error) {
         handleReadError(error, res, next);
     }

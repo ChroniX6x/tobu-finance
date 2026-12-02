@@ -15,7 +15,7 @@ import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Event from '../models/Event.js';
-import { recurrenceAmountAdoptionEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import { recurrenceAmountAdoptionEnabled, recurrenceAssignmentEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { recurrenceUpdateActivityScope, writeNextRecurrenceRevision, type RecurrenceRevisionHead } from '../services/recurrence-update.js';
 import { now } from '../lib/clock.js';
 
@@ -190,6 +190,9 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             const template = adoptionRoot && revisionsById.get(String(adoptionRoot.currentRevisionId));
             return {
                 ...parent,
+                ...(recurrenceAssignmentEnabled && assignment && !parent.parentTransactionId && (!origin || parent.status === 'booked')
+                    ? { recurrenceAssignment: { recurrenceId: String(assignment.recurrenceId), occurrenceKey: assignment.occurrenceKey } }
+                    : {}),
                 ...(recurrenceLinkEnabled && !parent.parentTransactionId && !origin && !assignment && !parent.recurrenceId && !('isRecurring' in parent && parent.isRecurring === true) ? { recurrenceLinkAllowed: true as const } : {}),
                 ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
                     ? {
@@ -353,6 +356,26 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
         // Build next state for cross-field validation
         const nextBookDate = 'bookDate' in b ? b.bookDate : prev.bookDate ? prev.bookDate.toISOString() : null;
         const nextStatus = b.status ?? prev.status;
+        if (prev.status === 'booked' && nextStatus === 'pending' && prev.provenance?.origin === 'generated') {
+            const origin = prev.provenance.generatedFrom;
+            const assignment = prev.provenance.currentAssignment;
+            if (
+                !origin ||
+                !assignment ||
+                String(origin.recurrenceId) !== String(assignment.recurrenceId) ||
+                origin.occurrenceKey !== assignment.occurrenceKey ||
+                String(origin.sourceRevisionId) !== String(assignment.sourceRevisionId) ||
+                !(await RecurrenceOccurrence.exists({
+                    accountId: prev.accountId,
+                    recurrenceId: assignment.recurrenceId,
+                    occurrenceKey: assignment.occurrenceKey,
+                    sourceRevisionId: assignment.sourceRevisionId,
+                    parentTransactionId: prev._id,
+                    resolution: 'generated'
+                }).session(session))
+            )
+                throw new HttpError(422, { error: 'OCCURRENCE_ACTION_REQUIRED' });
+        }
         const nextIsShared = b.isFromSharedAccount ?? prev.isFromSharedAccount;
         const nextPaidBy = 'paidByMemberId' in b ? b.paidByMemberId : String(prev.paidByMemberId ?? '');
         if (adoption) {

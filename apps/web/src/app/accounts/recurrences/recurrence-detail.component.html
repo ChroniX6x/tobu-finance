@@ -709,6 +709,47 @@
               </a>
             }
             @if (
+              history()?.assignmentActionsEnabled &&
+              (item.resolution === "manualLinked" ||
+                (item.resolution === "generated" &&
+                  item.parent.status === "booked"))
+            ) {
+              <a
+                [routerLink]="[
+                  '/accounts',
+                  accountId(),
+                  'transactions',
+                  'recurrences',
+                  recurrenceId(),
+                  'occurrences',
+                  item.occurrenceKey,
+                  'assignment',
+                ]"
+                [queryParams]="{
+                  action: 'reassign',
+                  transactionId: item.parent.id,
+                }"
+                >Zuordnung ändern</a
+              >
+              <a
+                [routerLink]="[
+                  '/accounts',
+                  accountId(),
+                  'transactions',
+                  'recurrences',
+                  recurrenceId(),
+                  'occurrences',
+                  item.occurrenceKey,
+                  'assignment',
+                ]"
+                [queryParams]="{
+                  action: 'unlink',
+                  transactionId: item.parent.id,
+                }"
+                >Zuordnung lösen</a
+              >
+            }
+            @if (
               history()?.candidateSearchEnabled &&
               (item.resolution === "intentionallyReleased" ||
                 (item.resolution === "generated" &&

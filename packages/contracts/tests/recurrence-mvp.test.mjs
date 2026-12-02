@@ -83,7 +83,10 @@ test('P03 planned operations are unique, typed and role-bound; only implemented 
         'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview',
-        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link'
+        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/assignment-preview',
+        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/reassign',
+        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/unlink'
     ]);
     for (const op of operations) {
         assert.equal(

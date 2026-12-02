@@ -162,6 +162,35 @@ export class RecurrenceLinkTargetComponent {
     const target = this.checkedTarget();
     if (!target || target.month !== this.month) return;
     const { accountId, transactionId } = this.context();
+    const sourceId =
+      this.route.snapshot.queryParamMap.get('sourceRecurrenceId');
+    const sourceMonth = this.route.snapshot.queryParamMap.get(
+      'sourceOccurrenceKey',
+    );
+    if (sourceId && sourceMonth) {
+      void this.router.navigate(
+        [
+          '/accounts',
+          accountId,
+          'transactions',
+          'recurrences',
+          sourceId,
+          'occurrences',
+          sourceMonth,
+          'assignment',
+        ],
+        {
+          queryParams: {
+            action: 'reassign',
+            targetRecurrenceId: target.recurrenceId,
+            targetOccurrenceKey: target.month,
+            transactionId,
+            fromBooking: this.route.snapshot.queryParamMap.get('fromBooking'),
+          },
+        },
+      );
+      return;
+    }
     void this.router.navigate(
       [
         '/accounts',

@@ -18,16 +18,9 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
 const stale = () => new LinkError(409, 'VERSION_STALE');
 const snapshot = { readConcern: { level: 'snapshot' }, readPreference: 'primary' } as const;
 
-async function loadLink(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, transactionId: string, session: ClientSession, includeLabels = false) {
-    const rows = await readCandidateTarget(context, recurrenceId, occurrenceKey, session);
-    if (!rows) throw new LinkError(404, 'NOT_FOUND');
-    const { accountId, occurrence, root, revision, target } = rows;
-    const parent = await Transaction.findOne({ _id: transactionId, accountId }).session(session).lean();
-    if (!parent) throw new LinkError(404, 'NOT_FOUND');
-    if (parent.parentTransactionId || parent.provenance?.origin === 'generated' || parent.provenance?.generatedFrom || parent.recurrenceId || ('isRecurring' in parent && parent.isRecurring === true)) throw new LinkError(422, 'INVALID_REFERENCE');
-    if (parent.provenance?.currentAssignment || (await RecurrenceOccurrence.exists({ parentTransactionId: parent._id }).session(session)) || target.state === 'filled') throw stale();
-    if (target.state === 'unavailable') throw new LinkError(422, 'INVALID_STATE');
-
+export async function readReplaceablePending(rows: NonNullable<Awaited<ReturnType<typeof readCandidateTarget>>>, session: ClientSession) {
+    const { accountId, revision, target } = rows;
+    const { recurrenceId, occurrenceKey } = target;
     let pending = null;
     let childVersions: [string, number][] = [];
     if (target.pending) {
@@ -54,6 +47,20 @@ async function loadLink(context: AuthorizedContext, recurrenceId: string, occurr
         childVersions = children.map((child) => [String(child._id), child.mutationVersion ?? 0]);
     }
 
+    return { pending, childVersions };
+}
+
+async function loadLink(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, transactionId: string, session: ClientSession, includeLabels = false) {
+    const rows = await readCandidateTarget(context, recurrenceId, occurrenceKey, session);
+    if (!rows) throw new LinkError(404, 'NOT_FOUND');
+    const { accountId, occurrence, root, revision, target } = rows;
+    const parent = await Transaction.findOne({ _id: transactionId, accountId }).session(session).lean();
+    if (!parent) throw new LinkError(404, 'NOT_FOUND');
+    if (parent.parentTransactionId || parent.provenance?.origin === 'generated' || parent.provenance?.generatedFrom || parent.recurrenceId || ('isRecurring' in parent && parent.isRecurring === true)) throw new LinkError(422, 'INVALID_REFERENCE');
+    if (parent.provenance?.currentAssignment || (await RecurrenceOccurrence.exists({ parentTransactionId: parent._id }).session(session)) || target.state === 'filled') throw stale();
+    if (target.state === 'unavailable') throw new LinkError(422, 'INVALID_STATE');
+
+    const { pending, childVersions } = await readReplaceablePending(rows, session);
     const category = includeLabels && parent.categoryId ? await Category.findOne({ _id: parent.categoryId, accountId }, { name: 1 }).session(session).lean() : null;
     const payer = includeLabels && parent.paidByMemberId && rows.memberIds.some((memberId) => String(memberId) === String(parent.paidByMemberId)) ? await Member.findById(parent.paidByMemberId, { name: 1 }).session(session).lean() : null;
     const preview = RecurrenceLinkPreviewSchema.parse({

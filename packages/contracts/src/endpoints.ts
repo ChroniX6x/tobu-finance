@@ -21,6 +21,8 @@ import { QueryAccountsSummary } from './accounts-summary.js';
 import { QueryMonthView, QueryPlanning, QueryMemberIncomes, QueryCategoryBudgets, QueryContributionRules } from './read-queries.js';
 import {
     RecurrenceAvailabilitySchema,
+    RecurrenceAssignmentPreviewQuerySchema,
+    RecurrenceAssignmentPreviewSchema,
     RecurrenceCandidatesQuerySchema,
     RecurrenceCandidatesSchema,
     RecurrenceDetailSchema,
@@ -32,6 +34,8 @@ import {
     RecurrenceLinkPreviewSchema,
     RecurrenceLinkSchema,
     RecurrenceMutationResultSchema,
+    RecurrenceReassignSchema,
+    RecurrenceUnlinkSchema,
     RecurrenceRevisionsQuerySchema,
     RecurrenceRevisionsSchema
 } from './recurrence-mvp.js';
@@ -68,6 +72,9 @@ export const endpoints: Endpoint[] = [
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates', RecurrenceCandidatesSchema, undefined, RecurrenceCandidatesQuerySchema),
     endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview', RecurrenceLinkPreviewSchema, undefined, RecurrenceLinkPreviewQuerySchema),
     endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link', RecurrenceMutationResultSchema, RecurrenceLinkSchema),
+    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/assignment-preview', RecurrenceAssignmentPreviewSchema, undefined, RecurrenceAssignmentPreviewQuerySchema),
+    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/reassign', RecurrenceMutationResultSchema, RecurrenceReassignSchema),
+    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/unlink', RecurrenceMutationResultSchema, RecurrenceUnlinkSchema),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),

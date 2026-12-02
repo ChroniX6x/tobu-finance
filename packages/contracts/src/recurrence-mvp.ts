@@ -195,7 +195,8 @@ export const RecurrenceHistorySchema = z.strictObject({
     currentMonth: MonthKeySchema.optional(),
     isActive: z.boolean().optional(),
     mutationVersion: Version.optional(),
-    candidateSearchEnabled: z.boolean().optional()
+    candidateSearchEnabled: z.boolean().optional(),
+    assignmentActionsEnabled: z.literal(true).optional()
 });
 export const RecurrenceRevisionsSchema = z.strictObject({
     items: z.array(RecurrenceRevisionSchema).max(100),
@@ -241,21 +242,37 @@ export const RecurrenceSkipSchema = z.strictObject({
 });
 export const RecurrenceUnskipSchema = z.strictObject({ ...mutation, currentChoice: releaseChoice.optional() });
 const LinkProof = z.string().regex(/^[a-f0-9]{64}$/);
+const PendingRemoval = z.strictObject({ id: ObjId, title: z.string(), amountMinor: Minor, childCount: Count, editedFields: z.array(z.string()) });
 export const RecurrenceLinkPreviewQuerySchema = z.strictObject({ transactionId: ObjId });
 export const RecurrenceLinkPreviewSchema = z.strictObject({
     transaction: candidate,
     expectedVersion: Version,
     proof: LinkProof,
-    pending: z.strictObject({ id: ObjId, title: z.string(), amountMinor: Minor, childCount: Count, editedFields: z.array(z.string()) }).nullable()
+    pending: PendingRemoval.nullable()
 });
 export const RecurrenceLinkSchema = z.strictObject({ ...mutation, transactionId: ObjId, confirmPendingRemoval: z.boolean(), proof: LinkProof });
 export const RecurrenceReassignSchema = z.strictObject({
     ...mutation,
     target: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema, expectedVersion: Version }),
     currentChoice: releaseChoice.optional(),
-    confirmPendingRemoval: z.boolean()
+    confirmPendingRemoval: z.boolean(),
+    proof: LinkProof
 });
-export const RecurrenceUnlinkSchema = z.strictObject({ ...mutation, currentChoice: releaseChoice.optional() });
+export const RecurrenceUnlinkSchema = z.strictObject({ ...mutation, currentChoice: releaseChoice.optional(), proof: LinkProof });
+export const RecurrenceAssignmentPreviewQuerySchema = z
+    .strictObject({ targetRecurrenceId: ObjId.optional(), targetOccurrenceKey: MonthKeySchema.optional() })
+    .refine((value) => Boolean(value.targetRecurrenceId) === Boolean(value.targetOccurrenceKey));
+const assignmentPreviewSlot = z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema, title: z.string(), expectedVersion: Version });
+export const RecurrenceAssignmentPreviewSchema = z.strictObject({
+    source: assignmentPreviewSlot,
+    target: assignmentPreviewSlot.nullable(),
+    parent: RecurrenceParentSchema,
+    currency: z.string(),
+    current: z.boolean(),
+    canGenerate: z.boolean(),
+    pending: PendingRemoval.nullable(),
+    proof: LinkProof
+});
 export const RecurrenceDeleteSchema = z.strictObject({ expectedVersion: Version, confirm: z.literal(true) });
 export const RecurrenceDiscardSchema = z.strictObject({ ...mutation, confirmPendingRemoval: z.boolean(), currentChoice: currentChoice.optional() });
 export const RecurrenceEnsureSchema = z.strictObject({}); // Trusted server clock determines CURRENT. No client month, actor, or batch.
@@ -346,6 +363,8 @@ export const recurrenceMvpSchemas = {
     RecurrenceLink: RecurrenceLinkSchema,
     RecurrenceReassign: RecurrenceReassignSchema,
     RecurrenceUnlink: RecurrenceUnlinkSchema,
+    RecurrenceAssignmentPreviewQuery: RecurrenceAssignmentPreviewQuerySchema,
+    RecurrenceAssignmentPreview: RecurrenceAssignmentPreviewSchema,
     RecurrenceDelete: RecurrenceDeleteSchema,
     RecurrenceDiscard: RecurrenceDiscardSchema,
     RecurrenceEnsure: RecurrenceEnsureSchema,
@@ -380,6 +399,7 @@ export const recurrenceMvpOperations = [
     { method: 'get', path: slotPath + '/link-candidates', role: 'member', query: 'RecurrenceCandidatesQuery', response: 'RecurrenceCandidates', status: 200 },
     { method: 'get', path: slotPath + '/link-preview', role: 'member', query: 'RecurrenceLinkPreviewQuery', response: 'RecurrenceLinkPreview', status: 200 },
     { method: 'post', path: slotPath + '/link', role: 'member', request: 'RecurrenceLink', response: 'RecurrenceMutationResult', status: 200 },
+    { method: 'get', path: slotPath + '/assignment-preview', role: 'member', query: 'RecurrenceAssignmentPreviewQuery', response: 'RecurrenceAssignmentPreview', status: 200 },
     { method: 'post', path: slotPath + '/reassign', role: 'member', request: 'RecurrenceReassign', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'post', path: slotPath + '/unlink', role: 'member', request: 'RecurrenceUnlink', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'get', path: itemPath + '/delete-preview', role: 'owner', response: 'RecurrenceDeletePreview', status: 200 },

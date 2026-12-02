@@ -39,6 +39,46 @@
     }
 
     @if (selectedTx(); as transaction) {
+      @if (transaction.recurrenceAssignment; as assignment) {
+        <div class="flex flex-wrap gap-3">
+          <a
+            [routerLink]="[
+              '/accounts',
+              accountId(),
+              'transactions',
+              'recurrences',
+              assignment.recurrenceId,
+              'occurrences',
+              assignment.occurrenceKey,
+              'assignment',
+            ]"
+            [queryParams]="{
+              action: 'reassign',
+              transactionId: transaction._id,
+              fromBooking: '1',
+            }"
+            >Zuordnung ändern</a
+          >
+          <a
+            [routerLink]="[
+              '/accounts',
+              accountId(),
+              'transactions',
+              'recurrences',
+              assignment.recurrenceId,
+              'occurrences',
+              assignment.occurrenceKey,
+              'assignment',
+            ]"
+            [queryParams]="{
+              action: 'unlink',
+              transactionId: transaction._id,
+              fromBooking: '1',
+            }"
+            >Zuordnung lösen</a
+          >
+        </div>
+      }
       @if (transaction.recurrenceLinkAllowed && !saving()) {
         <a
           [routerLink]="[
