@@ -31,9 +31,19 @@
   margin: 0;
 }
 
+.detail-header {
+  align-items: flex-start;
+}
+
+.detail-header h2 {
+  overflow-wrap: anywhere;
+}
+
 .detail-title-row {
   flex: 1;
   align-items: flex-start;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .detail-title-row > div {
@@ -41,6 +51,26 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.detail-title-row .detail-actions {
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.detail-action-menu {
+  border: 1px solid var(--surface-border);
+  border-radius: 0.5rem;
+  background: var(--surface-card);
+  padding: 0.85rem;
+}
+
+.detail-action-menu summary {
+  cursor: pointer;
+}
+
+.detail-action-menu .revision-link {
+  margin-top: 0.5rem;
 }
 
 .back-button,

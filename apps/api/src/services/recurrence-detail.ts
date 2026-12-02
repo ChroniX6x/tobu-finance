@@ -29,7 +29,7 @@ import { recurrenceActivityCounts, nextDue } from './recurrence-list.js';
 import { listUpcoming } from './recurrence-schedule.js';
 
 type Assignment = { recurrenceId: Types.ObjectId; occurrenceKey: string; sourceRevisionId: Types.ObjectId };
-type RootRow = {
+export type RootRow = {
     _id: Types.ObjectId;
     accountId: Types.ObjectId;
     isActive: boolean;
@@ -39,7 +39,7 @@ type RootRow = {
     createdAt: Date;
     updatedAt: Date;
 };
-type RevisionRow = {
+export type RevisionRow = {
     _id: Types.ObjectId;
     accountId: Types.ObjectId;
     recurrenceId: Types.ObjectId;
@@ -60,7 +60,7 @@ type RevisionRow = {
     actorUserId: Types.ObjectId;
     discardedAt: Date | null;
 };
-type OccurrenceRow = {
+export type OccurrenceRow = {
     _id: Types.ObjectId;
     accountId: Types.ObjectId;
     recurrenceId: Types.ObjectId;

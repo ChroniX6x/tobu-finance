@@ -156,6 +156,7 @@ export const RecurrenceDetailSchema = z
     .strictObject({
         recurrence: RecurrenceRootSchema,
         callerRole: Role,
+        deleteAvailable: z.literal(true).optional(),
         currentMonth: MonthKeySchema.optional(),
         pendingCount: Count,
         openTaskCount: Count,
@@ -165,6 +166,7 @@ export const RecurrenceDetailSchema = z
     })
     .superRefine((detail, ctx) => {
         if (!detail.recurrence.isActive && detail.nextDue !== null) ctx.addIssue({ code: 'custom', path: ['nextDue'], message: 'Inactive has no next automatic due date' });
+        if (detail.deleteAvailable && detail.callerRole !== 'owner') ctx.addIssue({ code: 'custom', path: ['deleteAvailable'], message: 'Only the owner can delete a template' });
     });
 export const RecurrencePageQuerySchema = z.strictObject({ cursor: Cursor.optional(), limit: z.coerce.number().int().min(1).max(100).default(20) });
 export const RecurrenceRevisionsQuerySchema = RecurrencePageQuerySchema.extend({ revisionId: ObjId.optional() });
@@ -273,14 +275,30 @@ export const RecurrenceAssignmentPreviewSchema = z.strictObject({
     pending: PendingRemoval.nullable(),
     proof: LinkProof
 });
-export const RecurrenceDeleteSchema = z.strictObject({ expectedVersion: Version, confirm: z.literal(true) });
+export const RecurrenceDeleteSchema = z.strictObject({ expectedVersion: Version, confirm: z.literal(true), confirmedTitle: z.string().min(1).max(80), proof: LinkProof });
 export const RecurrenceDiscardSchema = z.strictObject({ ...mutation, confirmPendingRemoval: z.boolean(), currentChoice: currentChoice.optional() });
 export const RecurrenceEnsureSchema = z.strictObject({}); // Trusted server clock determines CURRENT. No client month, actor, or batch.
 export const RecurrenceMutationResultSchema = z.strictObject({ recurrence: RecurrenceRootSchema, occurrence: RecurrenceOccurrenceSchema.nullable(), changed: z.boolean() });
 const preflight = { recurrenceId: ObjId, expectedVersion: Version, generatedPendingCount: Count, editedPendingIds: z.array(ObjId), skipCount: Count, bookedCount: Count, manualLinkedCount: Count, protectedReferenceCount: Count };
-export const RecurrenceDeletePreviewSchema = z.strictObject({ ...preflight, canDelete: z.boolean() }).superRefine((value, ctx) => {
-    if (value.canDelete !== (value.bookedCount + value.manualLinkedCount + value.protectedReferenceCount === 0)) ctx.addIssue({ code: 'custom', path: ['canDelete'], message: 'Financial blockers prohibit full delete' });
-});
+export const RecurrenceDeletePreviewSchema = z
+    .strictObject({
+        ...preflight,
+        state: z.literal('ready'),
+        title: z.string().min(1).max(80),
+        isActive: z.boolean(),
+        childCount: Count,
+        editedPending: z.array(z.strictObject({ id: ObjId, title: z.string().min(1) })),
+        proof: LinkProof,
+        canDelete: z.boolean()
+    })
+    .superRefine((value, ctx) => {
+        if (value.canDelete !== (value.bookedCount + value.manualLinkedCount + value.protectedReferenceCount === 0)) ctx.addIssue({ code: 'custom', path: ['canDelete'], message: 'Financial blockers prohibit full delete' });
+        if (value.editedPendingIds.length !== value.editedPending.length || value.editedPending.some((entry, index) => entry.id !== value.editedPendingIds[index]) || value.editedPending.length > value.generatedPendingCount) {
+            ctx.addIssue({ code: 'custom', path: ['editedPending'], message: 'Edited pendings must match the generated pendings being deleted' });
+        }
+    });
+export const RecurrenceDeletePreviewQuerySchema = z.strictObject({ proof: LinkProof.optional() });
+export const RecurrenceDeletePreviewResultSchema = z.union([RecurrenceDeletePreviewSchema, z.strictObject({ state: z.enum(['deleted', 'unconfirmed']) })]);
 export const RecurrenceDiscardPreviewSchema = z.strictObject({ ...preflight, discardedRevisionId: ObjId, previousRevisionId: ObjId.nullable(), canDiscard: z.boolean(), requiresCurrentChoice: z.boolean() }).superRefine((value, ctx) => {
     const permitted = value.previousRevisionId !== null && value.previousRevisionId !== value.discardedRevisionId && value.bookedCount === 0 && value.manualLinkedCount === 0 && value.protectedReferenceCount === 0;
     if (value.canDiscard !== permitted) ctx.addIssue({ code: 'custom', message: 'Discard requires a previous valid revision without financial blockers' });
@@ -370,6 +388,8 @@ export const recurrenceMvpSchemas = {
     RecurrenceEnsure: RecurrenceEnsureSchema,
     RecurrenceMutationResult: RecurrenceMutationResultSchema,
     RecurrenceDeletePreview: RecurrenceDeletePreviewSchema,
+    RecurrenceDeletePreviewQuery: RecurrenceDeletePreviewQuerySchema,
+    RecurrenceDeletePreviewResult: RecurrenceDeletePreviewResultSchema,
     RecurrenceDiscardPreview: RecurrenceDiscardPreviewSchema,
     RecurrenceEnsureResult: RecurrenceEnsureResultSchema,
     RecurrenceError: RecurrenceErrorSchema,
@@ -402,7 +422,7 @@ export const recurrenceMvpOperations = [
     { method: 'get', path: slotPath + '/assignment-preview', role: 'member', query: 'RecurrenceAssignmentPreviewQuery', response: 'RecurrenceAssignmentPreview', status: 200 },
     { method: 'post', path: slotPath + '/reassign', role: 'member', request: 'RecurrenceReassign', response: 'RecurrenceMutationResult', status: 200 },
     { method: 'post', path: slotPath + '/unlink', role: 'member', request: 'RecurrenceUnlink', response: 'RecurrenceMutationResult', status: 200 },
-    { method: 'get', path: itemPath + '/delete-preview', role: 'owner', response: 'RecurrenceDeletePreview', status: 200 },
+    { method: 'get', path: itemPath + '/delete-preview', role: 'owner', query: 'RecurrenceDeletePreviewQuery', response: 'RecurrenceDeletePreviewResult', status: 200 },
     { method: 'get', path: itemPath + '/revisions/latest/discard-preview', role: 'owner', response: 'RecurrenceDiscardPreview', status: 200 },
     { method: 'post', path: itemPath + '/revisions/latest/discard', role: 'owner', request: 'RecurrenceDiscard', response: 'RecurrenceMutationResult', status: 200 }
 ] as const satisfies readonly PlannedOperation[];

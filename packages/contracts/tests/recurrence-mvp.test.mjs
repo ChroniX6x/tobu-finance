@@ -40,7 +40,8 @@ test('P03 strict writes reject actor/account/provenance/clock/version spoofing a
     assert.equal(schemas.RecurrenceUpdate.safeParse({ ...examples.RecurrenceUpdate, config: {} }).success, false);
     assert.deepEqual(schemas.RecurrenceUpdate.parse(examples.RecurrenceUpdate).config, { expectedAmountMinor: 12500 }, 'partial patch must not inject defaults that clear a stored private payer/day/notes');
     assert.equal(schemas.RecurrenceUnlink.safeParse({ ...examples.RecurrenceUnlink, currentChoice: 'automatic' }).success, false);
-    assert.equal(schemas.RecurrenceDelete.safeParse({ expectedVersion: 1, confirm: false }).success, false);
+    assert.equal(schemas.RecurrenceDelete.safeParse({ ...examples.RecurrenceDelete, confirm: false }).success, false);
+    assert.equal(schemas.RecurrenceDelete.safeParse({ ...examples.RecurrenceDelete, proof: '' }).success, false);
 });
 test('D07 ensure response records truthful per-root partial failure without weakening slot uniqueness', () => {
     const result = schemas.RecurrenceEnsureResult.parse(examples.RecurrenceEnsureResult);
@@ -66,6 +67,7 @@ test('P03 sparse slots, immutable generator and active assignment remain distinc
     assert.equal(schemas.RecurrenceRoot.safeParse({ ...root, currentRevision: { ...root.currentRevision, discardedAt: '2026-11-01T12:00:00.000Z' } }).success, false);
     assert.equal(schemas.RecurrenceRoot.safeParse({ ...root, nextRevisionOrdinal: 1 }).success, false);
     assert.equal(schemas.RecurrenceDeletePreview.safeParse({ ...examples.RecurrenceDeletePreview, manualLinkedCount: 1 }).success, false, 'manual pending also blocks delete');
+    assert.equal(schemas.RecurrenceDeletePreview.safeParse({ ...examples.RecurrenceDeletePreview, editedPendingIds: [examples.RecurrenceDeletePreview.recurrenceId] }).success, false);
 });
 test('P03 IANA boundary projection is paired, and availability cannot claim implemented writers', () => {
     assert.equal(schemas.RecurrenceAccountZone.safeParse({ ...examples.RecurrenceAccountZone, pendingZone: null }).success, false);
@@ -79,6 +81,8 @@ test('P03 planned operations are unique, typed and role-bound; only implemented 
     const implemented = new Set([
         'get/api/accounts/:accountId/recurrences',
         'get/api/accounts/:accountId/recurrences/:recurrenceId',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/delete-preview',
+        'delete/api/accounts/:accountId/recurrences/:recurrenceId',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/history',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',

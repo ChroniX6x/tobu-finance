@@ -1,7 +1,30 @@
-import { test as base, expect } from '@playwright/test';
+import {
+  test as base,
+  expect,
+  type Request,
+  type Route,
+} from '@playwright/test';
 import { assertResponse, findEndpoint } from '@tobu/contracts/endpoints';
 import { installMockGuard } from './mock-guard';
 export type { Page } from '@playwright/test';
+
+const forwardedBodies = new WeakMap<Request, unknown>();
+
+/** Capture one real API response before Chrome takes ownership of its body. */
+export async function forwardValidatedApiResponse(route: Route): Promise<void> {
+  const request = route.request();
+  const response = await route.fetch({ maxRedirects: 0 });
+  const body: unknown =
+    response.status() === 204 ? undefined : await response.json();
+  assertResponse(
+    request.method(),
+    new URL(request.url()).pathname,
+    response.status(),
+    body,
+  );
+  forwardedBodies.set(request, body);
+  await route.fulfill({ response });
+}
 
 export type TestOptions = {
   /**
@@ -34,8 +57,13 @@ export const test = base.extend<TestOptions>({
       pending.push(
         (async () => {
           try {
-            const body =
-              response.status() === 204 ? undefined : await response.json();
+            let body: unknown;
+            if (forwardedBodies.has(request)) {
+              body = forwardedBodies.get(request);
+              forwardedBodies.delete(request);
+            } else if (response.status() !== 204) {
+              body = await response.json();
+            }
             assertResponse(request.method(), path, response.status(), body);
             const endpoint = findEndpoint(request.method(), path)!;
             if (endpoint.body) endpoint.body.parse(request.postDataJSON());

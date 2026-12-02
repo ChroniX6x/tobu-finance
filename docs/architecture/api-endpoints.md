@@ -7,6 +7,8 @@ Quelle: packages/contracts/src/endpoints.ts. Keine weiteren API-Verbraucher sind
 | GET | /api/accounts/:accountId/recurrence-availability | bearer | — | — | 200 |
 | GET | /api/accounts/:accountId/recurrences | bearer | — | Zod-Schema | 200 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId | bearer | — | — | 200 |
+| GET | /api/accounts/:accountId/recurrences/:recurrenceId/delete-preview | bearer | — | Zod-Schema | 200 |
+| DELETE | /api/accounts/:accountId/recurrences/:recurrenceId | bearer | Zod-Schema | — | 204 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/history | bearer | — | Zod-Schema | 200 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/revisions | bearer | — | Zod-Schema | 200 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates | bearer | — | Zod-Schema | 200 |

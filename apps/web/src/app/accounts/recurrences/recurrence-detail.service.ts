@@ -6,6 +6,8 @@ import {
   RecurrenceAssignmentPreviewSchema,
   RecurrenceCandidatesSchema,
   RecurrenceDetailSchema,
+  RecurrenceDeletePreviewResultSchema,
+  RecurrenceDeleteSchema,
   RecurrenceHistoryQuerySchema,
   RecurrenceHistorySchema,
   RecurrenceLinkPreviewSchema,
@@ -22,6 +24,37 @@ import { API_BASE_URL } from '@/core/api-base-url.token';
 export class RecurrenceDetailService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
+
+  previewDelete(accountId: string, recurrenceId: string, proof?: string) {
+    return this.http
+      .get<unknown>(
+        `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/delete-preview`,
+        { params: proof ? { proof } : {} },
+      )
+      .pipe(
+        map((body) => {
+          const result = RecurrenceDeletePreviewResultSchema.parse(body);
+          if (
+            proof
+              ? result.state === 'ready'
+              : result.state !== 'ready' || result.recurrenceId !== recurrenceId
+          )
+            throw new Error('Unpassende Löschvorschau');
+          return result;
+        }),
+      );
+  }
+
+  deleteRecurrence(
+    accountId: string,
+    recurrenceId: string,
+    confirmation: ReturnType<typeof RecurrenceDeleteSchema.parse>,
+  ) {
+    return this.http.delete<void>(
+      `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}`,
+      { body: confirmation },
+    );
+  }
 
   loadDetail(accountId: string, recurrenceId: string) {
     return this.http

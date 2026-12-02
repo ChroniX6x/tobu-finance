@@ -1,0 +1,87 @@
+<dialog
+  #dialog
+  aria-labelledby="recurrence-delete-title"
+  (cancel)="cancel($event)"
+>
+  <h3 id="recurrence-delete-title">Vorlage vollständig löschen</h3>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+
+  @if (pendingProof()) {
+    <p>Prüfe, ob die Löschung gespeichert wurde.</p>
+    <button type="button" [disabled]="busy()" (click)="verify()">
+      Ergebnis prüfen
+    </button>
+    <button
+      type="button"
+      [disabled]="busy()"
+      (click)="reloadAfterVerification()"
+    >
+      Vorschau neu laden
+    </button>
+  } @else if (preview(); as value) {
+    @if (value.canDelete) {
+      <p>Mit „{{ value.title }}“ werden diese Einträge gelöscht:</p>
+    } @else {
+      <p>
+        „{{ value.title }}“ ist durch bestehende Buchungen oder Referenzen
+        geschützt.
+      </p>
+    }
+    <ul>
+      <li>
+        Offene automatisch erzeugte Buchungen: {{ value.generatedPendingCount }}
+      </li>
+      <li>Teilbuchungen: {{ value.childCount }}</li>
+      <li>Ausgesetzte Termine: {{ value.skipCount }}</li>
+      @if (value.bookedCount) {
+        <li>Gebuchte Buchungen: {{ value.bookedCount }}</li>
+      }
+      @if (value.manualLinkedCount) {
+        <li>
+          Manuell zugeordnete offene Buchungen: {{ value.manualLinkedCount }}
+        </li>
+      }
+      @if (value.protectedReferenceCount) {
+        <li>
+          Weitere geschützte Referenzen: {{ value.protectedReferenceCount }}
+        </li>
+      }
+    </ul>
+    @if (value.editedPending.length) {
+      <p>Bearbeitete offene Buchungen:</p>
+      <ul>
+        @for (item of value.editedPending; track item.id) {
+          <li>{{ item.title }}</li>
+        }
+      </ul>
+    }
+    @if (value.canDelete) {
+      <form (submit)="$event.preventDefault(); confirm()">
+        <label for="recurrence-delete-name">Vorlagennamen eingeben</label>
+        <input
+          id="recurrence-delete-name"
+          #name
+          [value]="title()"
+          (input)="title.set(name.value)"
+          [disabled]="busy()"
+          autocomplete="off"
+        />
+        <button type="submit" [disabled]="busy() || title() !== value.title">
+          Endgültig löschen
+        </button>
+      </form>
+    } @else if (value.isActive) {
+      <button type="button" (click)="offerDeactivation()">Deaktivieren</button>
+    }
+  } @else if (!busy()) {
+    <button type="button" (click)="load()">Vorschau erneut laden</button>
+  }
+  @if (busy()) {
+    <p role="status">Bitte warten …</p>
+  }
+  <button type="button" [disabled]="busy()" (click)="cancel()">
+    Schließen
+  </button>
+</dialog>

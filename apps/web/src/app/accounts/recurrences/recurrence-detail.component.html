@@ -11,29 +11,57 @@
             {{ value.recurrence.isActive ? "Aktiv" : "Inaktiv" }}
           </span>
         </div>
-        <button type="button" class="revision-link" (click)="edit()">
-          Vorlage bearbeiten
-        </button>
-        <button
-          type="button"
-          class="revision-link"
-          [disabled]="lifecycleBusy()"
-          (click)="changeLifecycle()"
-        >
-          {{
-            lifecycleBusy()
-              ? "Wird gespeichert …"
-              : value.recurrence.isActive
-                ? "Deaktivieren"
-                : "Aktivieren"
-          }}
-        </button>
+        <div class="detail-actions">
+          <button type="button" class="revision-link" (click)="edit()">
+            Vorlage bearbeiten
+          </button>
+          <button
+            type="button"
+            class="revision-link"
+            [disabled]="lifecycleBusy()"
+            (click)="changeLifecycle()"
+          >
+            {{
+              lifecycleBusy()
+                ? "Wird gespeichert …"
+                : value.recurrence.isActive
+                  ? "Deaktivieren"
+                  : "Aktivieren"
+            }}
+          </button>
+          @if (value.deleteAvailable) {
+            <details #actions class="detail-action-menu">
+              <summary #actionsTrigger>Vorlagenaktionen</summary>
+              <button
+                type="button"
+                class="revision-link"
+                (click)="
+                  actions.open = false;
+                  actionsTrigger.focus();
+                  deleteTarget.set(accountId() + '/' + recurrenceId())
+                "
+              >
+                Vorlage löschen
+              </button>
+            </details>
+          }
+        </div>
       </div>
       @if (lifecycleError()) {
         <p role="alert">{{ lifecycleError() }}</p>
       }
     }
   </header>
+
+  @if (deleteTarget() === accountId() + "/" + recurrenceId()) {
+    <tbf-recurrence-delete
+      [accountId]="accountId()"
+      [recurrenceId]="recurrenceId()"
+      (cancelled)="deleteTarget.set('')"
+      (deleted)="completeDelete()"
+      (deactivate)="deleteTarget.set(''); changeLifecycle()"
+    />
+  }
 
   @if (occurrenceError()) {
     <p role="alert">{{ occurrenceError() }}</p>

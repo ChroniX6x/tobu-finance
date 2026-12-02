@@ -111,11 +111,13 @@ export const mvpExamples = {
         pending: null,
         proof: 'a'.repeat(64)
     },
-    RecurrenceDelete: { expectedVersion: 1, confirm: true },
+    RecurrenceDelete: { expectedVersion: 1, confirm: true, confirmedTitle: 'Miete', proof: 'a'.repeat(64) },
     RecurrenceDiscard: { ...mutation, confirmPendingRemoval: true, currentChoice: 'skip' },
     RecurrenceEnsure: {},
     RecurrenceMutationResult: { recurrence: root, occurrence, changed: true },
-    RecurrenceDeletePreview: { ...preflight, canDelete: true },
+    RecurrenceDeletePreview: { ...preflight, state: 'ready', title: 'Miete', isActive: true, childCount: 0, editedPending: [], proof: 'a'.repeat(64), canDelete: true },
+    RecurrenceDeletePreviewQuery: { proof: 'a'.repeat(64) },
+    RecurrenceDeletePreviewResult: { state: 'deleted' },
     RecurrenceDiscardPreview: { ...preflight, canDiscard: true, previousRevisionId: ids.occurrence, discardedRevisionId: ids.revision, requiresCurrentChoice: true },
     RecurrenceEnsureResult: {
         accountId: ids.account,

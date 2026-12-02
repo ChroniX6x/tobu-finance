@@ -1,15 +1,26 @@
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { ZodError } from 'zod';
 import { MonthKeySchema } from '@tobu/contracts/calendar';
-import { RecurrenceAssignmentPreviewQuerySchema, RecurrenceCandidatesQuerySchema, RecurrenceErrorSchema, RecurrenceHistoryQuerySchema, RecurrenceLinkPreviewQuerySchema, RecurrenceRevisionsQuerySchema } from '@tobu/contracts/recurrence-mvp';
-import { requireAccountContext } from '../auth/account-context.js';
-import { recurrenceAssignmentEnabled, recurrenceCandidateReadEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import {
+    RecurrenceAssignmentPreviewQuerySchema,
+    RecurrenceCandidatesQuerySchema,
+    RecurrenceDeletePreviewQuerySchema,
+    RecurrenceDeleteSchema,
+    RecurrenceErrorSchema,
+    RecurrenceHistoryQuerySchema,
+    RecurrenceLinkPreviewQuerySchema,
+    RecurrenceRevisionsQuerySchema
+} from '@tobu/contracts/recurrence-mvp';
+import { requireAccountContext, resolveAccountContext } from '../auth/account-context.js';
+import { recurrenceAssignmentEnabled, recurrenceCandidateReadEnabled, recurrenceDeleteEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';
 import { getRecurrenceCandidates } from '../services/recurrence-candidates.js';
 import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-writer.js';
-import { RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
+import { recurrenceMutationScope, RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
 import { linkRecurrence, previewRecurrenceLink } from '../services/recurrence-link.js';
 import { correctAssignment, previewAssignment } from '../services/recurrence-assignment.js';
+import { activityRoute, reject } from '../services/activity-route.js';
+import { deleteRecurrence, readRecurrenceDelete, recurrenceDeleteIdentity, verifyRecurrenceDelete } from '../services/recurrence-delete.js';
 
 const r = Router({ mergeParams: true });
 
@@ -209,6 +220,48 @@ r.get('/:recurrenceId/revisions', async (req, res, next) => {
     }
 });
 
+function recurrenceDeletionRoute(write: boolean) {
+    return async (req: Request, res: Response, next: NextFunction) => {
+        const { accountId, recurrenceId } = req.params;
+        if (!recurrenceDeleteEnabled) return next();
+        if (typeof recurrenceId !== 'string' || !/^[a-f\d]{24}$/i.test(recurrenceId)) {
+            res.sendStatus(404);
+            return;
+        }
+        const id = recurrenceId.toLowerCase();
+        res.set('Cache-Control', 'no-store');
+        return activityRoute(req, res, async (session, emit) => {
+            const context = await resolveAccountContext(req, accountId, session);
+            if (!context) return { status: 404 };
+            if (context.account.role !== 'owner') return reject(403, 'OWNER_REQUIRED');
+            if (!write) {
+                const query = RecurrenceDeletePreviewQuerySchema.safeParse(req.query);
+                if (!query.success) return reject(422, 'INVALID_DELETE_PREVIEW');
+                const body = query.data.proof ? await verifyRecurrenceDelete(context, id, query.data.proof, session) : (await readRecurrenceDelete(context, id, session)).preview;
+                return { status: 200, body };
+            }
+            const state = await readRecurrenceDelete(context, id, session);
+            const parsed = RecurrenceDeleteSchema.safeParse(req.body);
+            if (!parsed.success) return reject(422, 'INVALID_DELETE_CONFIRMATION');
+            const { proof, expectedVersion, confirmedTitle } = parsed.data;
+            if (proof !== state.preview.proof || expectedVersion !== state.preview.expectedVersion) return reject(409, 'VERSION_STALE');
+            if (confirmedTitle !== state.preview.title) return reject(422, 'INVALID_DELETE_CONFIRMATION');
+            if (!state.preview.canDelete) return reject(409, 'RECURRENCE_DELETE_BLOCKED');
+            await emit(
+                context,
+                recurrenceDeleteIdentity(context, id, proof),
+                [{ code: 'recurrence.deleted', subject: { kind: 'recurrence', id }, params: { recurrenceId: id } }],
+                (session) => deleteRecurrence(state, session),
+                recurrenceMutationScope()
+            );
+            return { status: 204 };
+        });
+    };
+}
+
+r.get('/:recurrenceId/delete-preview', recurrenceDeletionRoute(false));
+r.delete('/:recurrenceId', recurrenceDeletionRoute(true));
+
 r.get('/:recurrenceId', async (req, res, next) => {
     const context = await authorize(req, res);
     if (!context) return;
@@ -218,7 +271,7 @@ r.get('/:recurrenceId', async (req, res, next) => {
             res.sendStatus(404);
             return;
         }
-        res.status(200).json(result);
+        res.status(200).json(recurrenceDeleteEnabled && context.account.role === 'owner' ? { ...result, deleteAvailable: true } : result);
     } catch (error) {
         handleReadError(error, res, next);
     }

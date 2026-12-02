@@ -16,6 +16,7 @@ import {
   inject,
   Injector,
   input,
+  output,
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
@@ -46,6 +47,7 @@ import {
   tap,
 } from 'rxjs';
 import { RecurrenceDetailService } from './recurrence-detail.service';
+import { RecurrenceDeleteComponent } from './recurrence-delete.component';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 import { RecurrenceOccurrenceActionsService } from './recurrence-occurrence-actions.service';
 import {
@@ -81,7 +83,13 @@ type Screen =
 @Component({
   selector: 'tbf-recurrence-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule, NgTemplateOutlet, RouterLink],
+  imports: [
+    CurrencyPipe,
+    FormsModule,
+    NgTemplateOutlet,
+    RouterLink,
+    RecurrenceDeleteComponent,
+  ],
   templateUrl: './recurrence-detail.component.html',
   styleUrl: './recurrence-detail.component.scss',
 })
@@ -92,6 +100,8 @@ export class RecurrenceDetailComponent {
   readonly categories = input<Category[]>([]);
   readonly members = input<Member[]>([]);
   readonly currency = input('EUR');
+  readonly deleted = output<void>();
+  protected readonly deleteTarget = signal('');
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -793,6 +803,12 @@ export class RecurrenceDetailComponent {
       queryParamsHandling: 'merge',
       queryParams: { revisionId: null, revisionsCursor: null },
     });
+  }
+
+  protected completeDelete(): void {
+    this.deleteTarget.set('');
+    this.deleted.emit();
+    this.closeDetails();
   }
 
   protected edit(): void {

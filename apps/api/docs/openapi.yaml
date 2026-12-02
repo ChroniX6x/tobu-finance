@@ -129,7 +129,8 @@ x-tobu-planned-recurrences:
     - method: get
       path: /api/accounts/:accountId/recurrences/:recurrenceId/delete-preview
       role: owner
-      response: RecurrenceDeletePreview
+      query: RecurrenceDeletePreviewQuery
+      response: RecurrenceDeletePreviewResult
       status: 200
     - method: get
       path: /api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard-preview
@@ -4616,6 +4617,9 @@ components:
           enum:
             - owner
             - member
+        deleteAvailable:
+          type: boolean
+          const: true
         currentMonth:
           type: string
           pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
@@ -7339,9 +7343,18 @@ components:
         confirm:
           type: boolean
           const: true
+        confirmedTitle:
+          type: string
+          minLength: 1
+          maxLength: 80
+        proof:
+          type: string
+          pattern: ^[a-f0-9]{64}$
       required:
         - expectedVersion
         - confirm
+        - confirmedTitle
+        - proof
       additionalProperties: false
       description: P03 contract-only. No recurrence domain handler is implemented or
         enabled. Cross-field/domain rules require the shared schema and later
@@ -8058,6 +8071,37 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        state:
+          type: string
+          const: ready
+        title:
+          type: string
+          minLength: 1
+          maxLength: 80
+        isActive:
+          type: boolean
+        childCount:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        editedPending:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                pattern: ^[a-f\d]{24}$
+              title:
+                type: string
+                minLength: 1
+            required:
+              - id
+              - title
+            additionalProperties: false
+        proof:
+          type: string
+          pattern: ^[a-f0-9]{64}$
         canDelete:
           type: boolean
       required:
@@ -8069,8 +8113,123 @@ components:
         - bookedCount
         - manualLinkedCount
         - protectedReferenceCount
+        - state
+        - title
+        - isActive
+        - childCount
+        - editedPending
+        - proof
         - canDelete
       additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDeletePreviewQuery:
+      type: object
+      properties:
+        proof:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      additionalProperties: false
+      description: P03 contract-only. No recurrence domain handler is implemented or
+        enabled. Cross-field/domain rules require the shared schema and later
+        domain validation.
+    RecurrenceDeletePreviewResult:
+      anyOf:
+        - type: object
+          properties:
+            recurrenceId:
+              type: string
+              pattern: ^[a-f\d]{24}$
+            expectedVersion:
+              type: integer
+              minimum: 1
+              maximum: 9007199254740991
+            generatedPendingCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            editedPendingIds:
+              type: array
+              items:
+                type: string
+                pattern: ^[a-f\d]{24}$
+            skipCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            bookedCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            manualLinkedCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            protectedReferenceCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            state:
+              type: string
+              const: ready
+            title:
+              type: string
+              minLength: 1
+              maxLength: 80
+            isActive:
+              type: boolean
+            childCount:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            editedPending:
+              type: array
+              items:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    pattern: ^[a-f\d]{24}$
+                  title:
+                    type: string
+                    minLength: 1
+                required:
+                  - id
+                  - title
+                additionalProperties: false
+            proof:
+              type: string
+              pattern: ^[a-f0-9]{64}$
+            canDelete:
+              type: boolean
+          required:
+            - recurrenceId
+            - expectedVersion
+            - generatedPendingCount
+            - editedPendingIds
+            - skipCount
+            - bookedCount
+            - manualLinkedCount
+            - protectedReferenceCount
+            - state
+            - title
+            - isActive
+            - childCount
+            - editedPending
+            - proof
+            - canDelete
+          additionalProperties: false
+        - type: object
+          properties:
+            state:
+              type: string
+              enum:
+                - deleted
+                - unconfirmed
+          required:
+            - state
+          additionalProperties: false
       description: P03 contract-only. No recurrence domain handler is implemented or
         enabled. Cross-field/domain rules require the shared schema and later
         domain validation.
@@ -8981,6 +9140,9 @@ paths:
                     enum:
                       - owner
                       - member
+                  deleteAvailable:
+                    type: boolean
+                    const: true
                   currentMonth:
                     type: string
                     pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
@@ -9557,6 +9719,241 @@ paths:
                   - recent
                   - upcoming
                 additionalProperties: false
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+        "410":
+          $ref: "#/components/responses/ApiError"
+        "422":
+          $ref: "#/components/responses/ApiError"
+        "503":
+          $ref: "#/components/responses/ApiError"
+    delete:
+      operationId: delete_api_accounts_accountId_recurrences_recurrenceId
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+        - name: recurrenceId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+        - name: X-Tobu-Mutation
+          in: header
+          required: false
+          description: Server-issued domain proof. Missing proof returns a write-free 428
+            challenge. Retain before submitting; reuse after response loss.
+          schema:
+            type: string
+            minLength: 64
+            maxLength: 2048
+            pattern: ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                confirm:
+                  type: boolean
+                  const: true
+                confirmedTitle:
+                  type: string
+                  minLength: 1
+                  maxLength: 80
+                proof:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+              required:
+                - expectedVersion
+                - confirm
+                - confirmedTitle
+                - proof
+              additionalProperties: false
+      responses:
+        "204":
+          description: No content
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+        "410":
+          $ref: "#/components/responses/ApiError"
+        "422":
+          $ref: "#/components/responses/ApiError"
+        "428":
+          description: No mutation. Retain the signed domain proof before resubmitting
+            once with X-Tobu-Creation or X-Tobu-Mutation. A stale mutation
+            revision returns 409 without writes.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                    const: MUTATION_PROOF_REQUIRED
+                  mutationProof:
+                    type: string
+                    minLength: 64
+                    maxLength: 2048
+                    pattern: ^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$
+                required:
+                  - error
+                  - mutationProof
+                additionalProperties: false
+        "503":
+          $ref: "#/components/responses/ApiError"
+  /api/accounts/{accountId}/recurrences/{recurrenceId}/delete-preview:
+    get:
+      operationId: get_api_accounts_accountId_recurrences_recurrenceId_delete_preview
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+        - name: recurrenceId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+        - name: proof
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      recurrenceId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      expectedVersion:
+                        type: integer
+                        minimum: 1
+                        maximum: 9007199254740991
+                      generatedPendingCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      editedPendingIds:
+                        type: array
+                        items:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                      skipCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      bookedCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      manualLinkedCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      protectedReferenceCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      state:
+                        type: string
+                        const: ready
+                      title:
+                        type: string
+                        minLength: 1
+                        maxLength: 80
+                      isActive:
+                        type: boolean
+                      childCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      editedPending:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                            title:
+                              type: string
+                              minLength: 1
+                          required:
+                            - id
+                            - title
+                          additionalProperties: false
+                      proof:
+                        type: string
+                        pattern: ^[a-f0-9]{64}$
+                      canDelete:
+                        type: boolean
+                    required:
+                      - recurrenceId
+                      - expectedVersion
+                      - generatedPendingCount
+                      - editedPendingIds
+                      - skipCount
+                      - bookedCount
+                      - manualLinkedCount
+                      - protectedReferenceCount
+                      - state
+                      - title
+                      - isActive
+                      - childCount
+                      - editedPending
+                      - proof
+                      - canDelete
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      state:
+                        type: string
+                        enum:
+                          - deleted
+                          - unconfirmed
+                    required:
+                      - state
+                    additionalProperties: false
         "400":
           $ref: "#/components/responses/ApiError"
         "401":

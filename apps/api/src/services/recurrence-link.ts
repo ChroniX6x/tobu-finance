@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { Types, type ClientSession } from 'mongoose';
+import { Types, type ClientSession, type InferSchemaType } from 'mongoose';
 import { monthKeyToAnchor, type MonthKey } from '@tobu/contracts/calendar';
 import { RecurrenceLinkPreviewSchema, RecurrenceLinkSchema, RecurrenceMutationResultSchema } from '@tobu/contracts/recurrence-mvp';
 import type { AuthorizedContext } from '../auth/account-context.js';
@@ -18,6 +18,20 @@ const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(va
 const stale = () => new LinkError(409, 'VERSION_STALE');
 const snapshot = { readConcern: { level: 'snapshot' }, readPreference: 'primary' } as const;
 
+export function generatedPendingEdits(duplicate: InferSchemaType<typeof Transaction.schema>, config: NonNullable<Awaited<ReturnType<typeof readCandidateTarget>>>['revision']['config'], occurrenceKey: MonthKey, childCount: number) {
+    return [
+        ...(duplicate.title !== config.title ? ['Titel'] : []),
+        ...(duplicate.amountMinor !== config.expectedAmountMinor ? ['Betrag'] : []),
+        ...(duplicate.type !== config.type ? ['Buchungsart'] : []),
+        ...(String(duplicate.categoryId) !== String(config.categoryId) ? ['Kategorie'] : []),
+        ...(duplicate.isFromSharedAccount !== (config.source === 'shared') || (duplicate.paidByMemberId ?? null)?.toString() !== (config.paidByMemberId ?? null)?.toString() ? ['Zahlungsquelle'] : []),
+        ...(duplicate.notes ? ['Notizen'] : []),
+        ...(duplicate.bookDate ? ['Buchungstag'] : []),
+        ...(duplicate.month.getTime() !== monthKeyToAnchor(occurrenceKey).getTime() ? ['Finanzmonat'] : []),
+        ...(childCount ? ['Teilbuchungen'] : [])
+    ];
+}
+
 export async function readReplaceablePending(rows: NonNullable<Awaited<ReturnType<typeof readCandidateTarget>>>, session: ClientSession) {
     const { accountId, revision, target } = rows;
     const { recurrenceId, occurrenceKey } = target;
@@ -31,18 +45,7 @@ export async function readReplaceablePending(rows: NonNullable<Awaited<ReturnTyp
         if (!duplicate || related?.origin !== 'generated' || !matches(related.generatedFrom) || !matches(related.currentAssignment)) throw new LinkError(422, 'INVALID_STATE');
         const children = await Transaction.find({ parentTransactionId: duplicate._id }).sort({ _id: 1 }).session(session).lean();
         if (children.some((child) => String(child.accountId) !== String(accountId) || child.status !== 'pending' || child.provenance || child.recurrenceId)) throw new LinkError(422, 'INVALID_STATE');
-        const { config } = revision;
-        const editedFields = [
-            ...(duplicate.title !== config.title ? ['Titel'] : []),
-            ...(duplicate.amountMinor !== config.expectedAmountMinor ? ['Betrag'] : []),
-            ...(duplicate.type !== config.type ? ['Buchungsart'] : []),
-            ...(String(duplicate.categoryId) !== String(config.categoryId) ? ['Kategorie'] : []),
-            ...(duplicate.isFromSharedAccount !== (config.source === 'shared') || (duplicate.paidByMemberId ?? null)?.toString() !== (config.paidByMemberId ?? null)?.toString() ? ['Zahlungsquelle'] : []),
-            ...(duplicate.notes ? ['Notizen'] : []),
-            ...(duplicate.bookDate ? ['Buchungstag'] : []),
-            ...(duplicate.month.getTime() !== monthKeyToAnchor(occurrenceKey).getTime() ? ['Finanzmonat'] : []),
-            ...(children.length ? ['Teilbuchungen'] : [])
-        ];
+        const editedFields = generatedPendingEdits(duplicate, revision.config, occurrenceKey, children.length);
         pending = { id: String(duplicate._id), title: duplicate.title, amountMinor: duplicate.amountMinor, childCount: children.length, editedFields };
         childVersions = children.map((child) => [String(child._id), child.mutationVersion ?? 0]);
     }
