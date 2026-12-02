@@ -41,6 +41,13 @@ function pageRoute(path: string): Route {
 
 export default [
   {
+    path: 'linked-delete/:transactionId',
+    loadComponent: () =>
+      import('./linked-delete/linked-delete.component').then(
+        (m) => m.LinkedDeleteComponent,
+      ),
+  },
+  {
     path: 'recurrences/:recurrenceId/occurrences/:occurrenceKey/assignment',
     loadComponent: () =>
       import('@/accounts/recurrences/recurrence-assignment.component').then(

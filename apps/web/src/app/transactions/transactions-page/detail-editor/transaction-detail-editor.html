@@ -39,6 +39,18 @@
     }
 
     @if (selectedTx(); as transaction) {
+      @if (transaction.transactionDeletePolicy === "linked") {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'linked-delete',
+            transaction._id,
+          ]"
+          >Buchung löschen</a
+        >
+      }
       @if (transaction.recurrenceAssignment; as assignment) {
         <div class="flex flex-wrap gap-3">
           <a

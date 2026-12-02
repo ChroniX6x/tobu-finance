@@ -40,7 +40,8 @@ Quelle: packages/contracts/src/endpoints.ts. Keine weiteren API-Verbraucher sind
 | GET | /api/transactions | bearer | — | Zod-Schema | 200 |
 | POST | /api/transactions | bearer | Zod-Schema | — | 201 |
 | PATCH | /api/transactions/:id | bearer | Zod-Schema | — | 200 |
-| DELETE | /api/transactions/:id | bearer | — | — | 204 |
+| GET | /api/transactions/:id/linked-delete-preview | bearer | — | Zod-Schema | 200 |
+| DELETE | /api/transactions/:id | bearer | — | Zod-Schema | 204 |
 | GET | /api/recurrences | bearer | — | Zod-Schema | 200 |
 | POST | /api/recurrences | bearer | Zod-Schema | — | 201 |
 | PATCH | /api/recurrences/:id | bearer | Zod-Schema | — | 200 |

@@ -121,6 +121,7 @@ export const TransactionSchema = z.object({
     recurrenceId: ObjId.nullish(),
     recurrenceLinkAllowed: z.literal(true).optional(),
     recurrenceAssignment: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema }).optional(),
+    transactionDeletePolicy: z.enum(['linked', 'protected']).optional(),
     generatedBooking: z
         .object({
             title: TxTitle,
@@ -142,6 +143,26 @@ export const TransactionsPagedResponseSchema = z.object({
     pageSize: z.number().int().min(1).max(200)
 });
 export type TransactionModel = z.infer<typeof TransactionSchema>;
+const LinkedDeleteProof = z.string().regex(/^[a-f0-9]{64}$/);
+const LinkedDeleteChoice = z.enum(['release', 'skip']);
+const linkedDeleteFields = { proof: LinkedDeleteProof.optional(), currentChoice: LinkedDeleteChoice.optional() };
+export const QueryTransactionDeleteSchema = z.strictObject(linkedDeleteFields).refine((value) => !value.currentChoice || Boolean(value.proof));
+export const QueryLinkedDeletePreviewSchema = z.strictObject({ accountId: ObjId, ...linkedDeleteFields }).refine((value) => !value.currentChoice || Boolean(value.proof));
+export const LinkedDeletePreviewSchema = z.discriminatedUnion('state', [
+    z.strictObject({
+        state: z.literal('ready'),
+        transactionId: ObjId,
+        title: TxTitle,
+        amountMinor: MoneyMinor,
+        bookDate: z.string().datetime().nullable(),
+        childCount: z.number().int().nonnegative(),
+        occurrence: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema, title: z.string() }),
+        currency: z.string(),
+        isCurrent: z.boolean(),
+        proof: LinkedDeleteProof
+    }),
+    z.strictObject({ state: z.enum(['deleted', 'unconfirmed']) })
+]);
 export type TransactionWithChildren = z.infer<typeof TransactionWithChildrenSchema>;
 export type TransactionsPagedResponse = z.infer<typeof TransactionsPagedResponseSchema>;
 export type CreateTransactionDto = z.input<typeof CreateTx>;

@@ -196,9 +196,10 @@
                   >Vorlagentermin</a
                 >
               }
-            } @else {
+            } @else if (tx.transactionDeletePolicy !== "protected") {
               <p-button
                 icon="pi pi-trash"
+                ariaLabel="Buchung löschen"
                 size="small"
                 [text]="true"
                 severity="danger"

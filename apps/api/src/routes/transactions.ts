@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { Types, type ClientSession } from 'mongoose';
 import { DateTime } from 'luxon';
+import { QueryLinkedDeletePreviewSchema, QueryTransactionDeleteSchema } from '@tobu/contracts/transactions';
 import Transaction from '../models/Transaction.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { CreateTx, PatchTx, QueryTx, monthFromYYYYMM } from '../validation/transactions.js';
@@ -15,7 +16,8 @@ import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Event from '../models/Event.js';
-import { recurrenceAmountAdoptionEnabled, recurrenceAssignmentEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import { recurrenceAmountAdoptionEnabled, recurrenceAssignmentEnabled, recurrenceDetailReadEnabled, recurrenceLinkedDeleteEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import { deleteLinkedTransaction, linkedDeleteIdentity, readLinkedDelete, verifyLinkedDelete } from '../services/recurrence-transaction-delete.js';
 import { recurrenceUpdateActivityScope, writeNextRecurrenceRevision, type RecurrenceRevisionHead } from '../services/recurrence-update.js';
 import { now } from '../lib/clock.js';
 
@@ -190,6 +192,9 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             const template = adoptionRoot && revisionsById.get(String(adoptionRoot.currentRevisionId));
             return {
                 ...parent,
+                ...(recurrenceLinkedDeleteEnabled && !parent.parentTransactionId && (assignment || (origin && parent.status === 'pending'))
+                    ? { transactionDeletePolicy: assignment && parent.provenance?.origin === 'manual' ? 'linked' : 'protected' }
+                    : {}),
                 ...(recurrenceAssignmentEnabled && assignment && !parent.parentTransactionId && (!origin || parent.status === 'booked')
                     ? { recurrenceAssignment: { recurrenceId: String(assignment.recurrenceId), occurrenceKey: assignment.occurrenceKey } }
                     : {}),
@@ -520,17 +525,66 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
     });
 });
 
+r.get('/:id/linked-delete-preview', async (req, res) => {
+    if (!recurrenceLinkedDeleteEnabled) {
+        res.sendStatus(404);
+        return;
+    }
+    const parsed = QueryLinkedDeletePreviewSchema.safeParse(req.query);
+    if (!parsed.success || !isObjectId(req.params.id)) {
+        res.status(422).json({ error: 'INVALID_LINKED_DELETE' });
+        return;
+    }
+    const id = req.params.id.toLowerCase();
+    const { accountId, proof, currentChoice } = parsed.data;
+    res.set('Cache-Control', 'no-store');
+    return activityRoute(req, res, async (session) => {
+        const context = await resolveAccountContext(req, accountId, session);
+        if (!context) return { status: 404 };
+        const body = proof ? await verifyLinkedDelete(context, id, proof, currentChoice, session) : (await readLinkedDelete(context, id, session)).preview;
+        return { status: 200, body };
+    });
+});
+
 r.delete('/:id', async (req, res) => {
     const target = await loadAuthorizedTransaction(req, res, req.params.id);
     if (!target) return;
     const context = await requireAccountContext(req, res, target.accountId);
     if (!context) return;
     return activityRoute(req, res, async (session, emit) => {
-        const current = await Transaction.findById(req.params.id).session(session);
+        const current = await Transaction.findOne({ _id: req.params.id, accountId: target.accountId }).session(session);
         if (!current) return { status: 404 };
+        const query = QueryTransactionDeleteSchema.safeParse(req.query);
+        if (!query.success) throw new HttpError(422, { error: 'INVALID_LINKED_DELETE' });
+        const { proof, currentChoice } = query.data;
+        if (proof) {
+            if (!recurrenceLinkedDeleteEnabled) throw new HttpError(422, { error: 'OCCURRENCE_ACTION_REQUIRED' });
+            const id = String(current._id);
+            if (current.provenance?.origin !== 'manual' || !current.provenance.currentAssignment) throw new HttpError(409, { error: 'VERSION_STALE' });
+            const state = await readLinkedDelete(context, id, session);
+            if (proof !== state.preview.proof) throw new HttpError(409, { error: 'VERSION_STALE' });
+            if (state.preview.isCurrent && !currentChoice) throw new HttpError(422, { error: 'CURRENT_CHOICE_REQUIRED' });
+            const intent: ActivityIntent = {
+                code: 'transaction.deleted',
+                subject: { kind: 'transaction', id },
+                params: {
+                    transactionId: id,
+                    type: state.parent.type,
+                    amountMinor: state.parent.amountMinor,
+                    childCount: state.preview.childCount
+                }
+            };
+            await emit(context, linkedDeleteIdentity(context, id, proof, currentChoice), [intent], () => deleteLinkedTransaction(state, currentChoice, session));
+            return { status: 204 };
+        }
         if (await Transaction.exists({ parentTransactionId: current._id, accountId: { $ne: current.accountId } }).session(session)) throw new HttpError(422, { error: 'SPLIT_ACCOUNT_MISMATCH' });
         if (current.parentTransactionId && !(await Transaction.exists({ _id: current.parentTransactionId, accountId: current.accountId, parentTransactionId: null }).session(session))) throw new DomainRejection(422, { error: 'PARENT_NOT_FOUND' });
-        if (current.provenance?.currentAssignment) throw new HttpError(422, { error: 'OCCURRENCE_ACTION_REQUIRED' });
+        if (
+            current.provenance?.currentAssignment ||
+            (current.provenance?.origin === 'generated' && current.status === 'pending') ||
+            (recurrenceLinkedDeleteEnabled && (await RecurrenceOccurrence.exists({ parentTransactionId: current._id }).session(session)))
+        )
+            throw new HttpError(422, { error: 'OCCURRENCE_ACTION_REQUIRED' });
         const childCount = await Transaction.countDocuments({ parentTransactionId: current._id, accountId: current.accountId }).session(session);
         const intent: ActivityIntent = current.parentTransactionId
             ? { code: 'transaction.splitChildDeleted', subject: { kind: 'transaction', id: String(current._id) }, params: { transactionId: String(current._id), parentTransactionId: String(current.parentTransactionId) } }

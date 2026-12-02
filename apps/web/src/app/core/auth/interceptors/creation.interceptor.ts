@@ -63,7 +63,12 @@ export const creationInterceptor: HttpInterceptorFn = (req, next) => {
     crypto.subtle.digest(
       'SHA-256',
       new TextEncoder().encode(
-        stable([userId, req.url, req.body, ...(mutation ? [req.method] : [])]),
+        stable([
+          userId,
+          req.urlWithParams,
+          req.body,
+          ...(mutation ? [req.method] : []),
+        ]),
       ),
     ),
   ).pipe(

@@ -45,6 +45,7 @@ export async function activityStack(
         enableV19Candidates = false,
         enableV20Link = false,
         enableV21Assignment = false,
+        enableV22LinkedDelete = false,
         apiAppName,
         dropCommitReply = false,
         d07FailureMode,
@@ -113,6 +114,7 @@ export async function activityStack(
     if (enableV19Candidates) env.TOBU_TEST_ENABLE_V19_CANDIDATES = '1';
     if (enableV20Link) env.TOBU_TEST_ENABLE_V20_LINK = '1';
     if (enableV21Assignment) env.TOBU_TEST_ENABLE_V21_ASSIGNMENT = '1';
+    if (enableV22LinkedDelete) env.TOBU_TEST_ENABLE_V22_LINKED_DELETE = '1';
     delete env.TOBU_TEST_D07_FAILURE_MODE;
     if (d07FailureMode) env.TOBU_TEST_D07_FAILURE_MODE = d07FailureMode;
     delete env.TOBU_TEST_D07_AUTH_RACE;

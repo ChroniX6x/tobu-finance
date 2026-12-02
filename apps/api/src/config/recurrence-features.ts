@@ -7,6 +7,7 @@ export const recurrenceAmountAdoptionEnabled = isolatedTest && process.env.TOBU_
 export const recurrenceCandidateReadEnabled = isolatedTest && process.env.TOBU_TEST_ENABLE_V19_CANDIDATES === '1';
 export const recurrenceLinkEnabled = recurrenceCandidateReadEnabled && process.env.TOBU_TEST_ENABLE_V20_LINK === '1';
 export const recurrenceAssignmentEnabled = recurrenceLinkEnabled && process.env.TOBU_TEST_ENABLE_V21_ASSIGNMENT === '1';
+export const recurrenceLinkedDeleteEnabled = recurrenceAssignmentEnabled && process.env.TOBU_TEST_ENABLE_V22_LINKED_DELETE === '1';
 
 export const recurrenceFeatures = Object.freeze({
     implemented: false,

@@ -6,7 +6,7 @@ import {
   output,
 } from '@angular/core';
 import { Store, select } from '@ngxs/store';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import * as _ from 'lodash';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -62,6 +62,7 @@ export class TransactionList {
 
   private store = inject(Store);
   private api = inject(TransactionsApiService);
+  private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
 
@@ -109,6 +110,17 @@ export class TransactionList {
 
   protected deleteTransaction(tx: TransactionModel, event: Event): void {
     event.stopPropagation();
+    if (tx.transactionDeletePolicy === 'protected') return;
+    if (tx.transactionDeletePolicy === 'linked') {
+      void this.router.navigate([
+        '/accounts',
+        this.accountId(),
+        'transactions',
+        'linked-delete',
+        tx._id,
+      ]);
+      return;
+    }
 
     const children = this.getChildren(tx._id);
     const hasChildren = children.length > 0;

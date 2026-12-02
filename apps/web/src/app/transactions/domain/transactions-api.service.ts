@@ -1,6 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
+import {
+  LinkedDeletePreviewSchema,
+  QueryLinkedDeletePreviewSchema,
+  QueryTransactionDeleteSchema,
+} from '@tobu/contracts/transactions';
+import type { z } from 'zod';
 import {
   CreateTransactionDto,
   PatchTransactionDto,
@@ -59,5 +65,51 @@ export class TransactionsApiService {
 
   deleteTransaction(id: string): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
+  linkedDeletePreview(
+    accountId: string,
+    id: string,
+    query: z.input<typeof QueryTransactionDeleteSchema> = {},
+  ) {
+    const parsed = QueryLinkedDeletePreviewSchema.parse({
+      accountId,
+      ...query,
+    });
+    const params = new HttpParams({
+      fromObject: {
+        accountId: parsed.accountId,
+        ...(parsed.proof ? { proof: parsed.proof } : {}),
+        ...(parsed.currentChoice
+          ? { currentChoice: parsed.currentChoice }
+          : {}),
+      },
+    });
+    return this.http
+      .get<unknown>(`${this.url}/${id}/linked-delete-preview`, { params })
+      .pipe(
+        map((body) => {
+          const result = LinkedDeletePreviewSchema.parse(body);
+          if (result.state === 'ready' && result.transactionId !== id)
+            throw new Error('Delete preview transaction mismatch');
+          return result;
+        }),
+      );
+  }
+
+  deleteLinkedTransaction(
+    id: string,
+    query: z.input<typeof QueryTransactionDeleteSchema>,
+  ) {
+    const parsed = QueryTransactionDeleteSchema.parse(query);
+    if (!parsed.proof) throw new Error('Missing linked delete confirmation');
+    return this.http.delete<void>(`${this.url}/${id}`, {
+      params: {
+        proof: parsed.proof,
+        ...(parsed.currentChoice
+          ? { currentChoice: parsed.currentChoice }
+          : {}),
+      },
+    });
   }
 }

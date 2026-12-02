@@ -24513,6 +24513,11 @@ paths:
                             - recurrenceId
                             - occurrenceKey
                           additionalProperties: false
+                        transactionDeletePolicy:
+                          type: string
+                          enum:
+                            - linked
+                            - protected
                         generatedBooking:
                           type: object
                           properties:
@@ -26205,6 +26210,11 @@ paths:
                             - recurrenceId
                             - occurrenceKey
                           additionalProperties: false
+                        transactionDeletePolicy:
+                          type: string
+                          enum:
+                            - linked
+                            - protected
                         generatedBooking:
                           type: object
                           properties:
@@ -26329,6 +26339,11 @@ paths:
                                   - recurrenceId
                                   - occurrenceKey
                                 additionalProperties: false
+                              transactionDeletePolicy:
+                                type: string
+                                enum:
+                                  - linked
+                                  - protected
                               generatedBooking:
                                 type: object
                                 properties:
@@ -26607,6 +26622,11 @@ paths:
                       - recurrenceId
                       - occurrenceKey
                     additionalProperties: false
+                  transactionDeletePolicy:
+                    type: string
+                    enum:
+                      - linked
+                      - protected
                   generatedBooking:
                     type: object
                     properties:
@@ -26887,6 +26907,11 @@ paths:
                       - recurrenceId
                       - occurrenceKey
                     additionalProperties: false
+                  transactionDeletePolicy:
+                    type: string
+                    enum:
+                      - linked
+                      - protected
                   generatedBooking:
                     type: object
                     properties:
@@ -26992,6 +27017,20 @@ paths:
           schema:
             type: string
             pattern: ^[a-fA-F0-9]{24}$
+        - name: proof
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+        - name: currentChoice
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - release
+              - skip
         - name: X-Tobu-Mutation
           in: header
           required: false
@@ -27040,6 +27079,132 @@ paths:
                   - error
                   - mutationProof
                 additionalProperties: false
+        "503":
+          $ref: "#/components/responses/ApiError"
+  /api/transactions/{id}/linked-delete-preview:
+    get:
+      operationId: get_api_transactions_id_linked_delete_preview
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-fA-F0-9]{24}$
+        - name: accountId
+          in: query
+          required: true
+          schema:
+            type: string
+            pattern: ^[a-f\d]{24}$
+        - name: proof
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: ^[a-f0-9]{64}$
+        - name: currentChoice
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - release
+              - skip
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                anyOf:
+                  - type: object
+                    properties:
+                      state:
+                        type: string
+                        const: ready
+                      transactionId:
+                        type: string
+                        pattern: ^[a-f\d]{24}$
+                      title:
+                        type: string
+                        minLength: 2
+                        maxLength: 80
+                      amountMinor:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      bookDate:
+                        anyOf:
+                          - type: string
+                            format: date-time
+                            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z))$
+                          - type: "null"
+                      childCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      occurrence:
+                        type: object
+                        properties:
+                          recurrenceId:
+                            type: string
+                            pattern: ^[a-f\d]{24}$
+                          occurrenceKey:
+                            type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                          title:
+                            type: string
+                        required:
+                          - recurrenceId
+                          - occurrenceKey
+                          - title
+                        additionalProperties: false
+                      currency:
+                        type: string
+                      isCurrent:
+                        type: boolean
+                      proof:
+                        type: string
+                        pattern: ^[a-f0-9]{64}$
+                    required:
+                      - state
+                      - transactionId
+                      - title
+                      - amountMinor
+                      - bookDate
+                      - childCount
+                      - occurrence
+                      - currency
+                      - isCurrent
+                      - proof
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      state:
+                        type: string
+                        enum:
+                          - deleted
+                          - unconfirmed
+                    required:
+                      - state
+                    additionalProperties: false
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "404":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+        "410":
+          $ref: "#/components/responses/ApiError"
+        "422":
+          $ref: "#/components/responses/ApiError"
         "503":
           $ref: "#/components/responses/ApiError"
   /api/recurrences:
