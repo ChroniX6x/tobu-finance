@@ -11,6 +11,8 @@ Quelle: packages/contracts/src/endpoints.ts. Keine weiteren API-Verbraucher sind
 | DELETE | /api/accounts/:accountId/recurrences/:recurrenceId | bearer | Zod-Schema | — | 204 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/history | bearer | — | Zod-Schema | 200 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/revisions | bearer | — | Zod-Schema | 200 |
+| GET | /api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard-preview | bearer | — | — | 200 |
+| POST | /api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard | bearer | Zod-Schema | — | 200 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates | bearer | — | Zod-Schema | 200 |
 | GET | /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview | bearer | — | Zod-Schema | 200 |
 | POST | /api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link | bearer | Zod-Schema | — | 200 |

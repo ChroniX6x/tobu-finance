@@ -6,6 +6,8 @@ import {
   RecurrenceAssignmentPreviewSchema,
   RecurrenceCandidatesSchema,
   RecurrenceDetailSchema,
+  RecurrenceDiscardPreviewSchema,
+  RecurrenceDiscardSchema,
   RecurrenceDeletePreviewResultSchema,
   RecurrenceDeleteSchema,
   RecurrenceHistoryQuerySchema,
@@ -24,6 +26,27 @@ import { API_BASE_URL } from '@/core/api-base-url.token';
 export class RecurrenceDetailService {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = inject(API_BASE_URL);
+
+  previewDiscard(accountId: string, recurrenceId: string) {
+    return this.http
+      .get<unknown>(
+        `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/revisions/latest/discard-preview`,
+      )
+      .pipe(map((body) => RecurrenceDiscardPreviewSchema.parse(body)));
+  }
+
+  discardRevision(
+    accountId: string,
+    recurrenceId: string,
+    request: ReturnType<typeof RecurrenceDiscardSchema.parse>,
+  ) {
+    return this.http
+      .post<unknown>(
+        `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}/revisions/latest/discard`,
+        request,
+      )
+      .pipe(map((body) => RecurrenceMutationResultSchema.parse(body)));
+  }
 
   previewDelete(accountId: string, recurrenceId: string, proof?: string) {
     return this.http

@@ -11,16 +11,17 @@ import {
     RecurrenceLinkPreviewQuerySchema,
     RecurrenceRevisionsQuerySchema
 } from '@tobu/contracts/recurrence-mvp';
-import { requireAccountContext, resolveAccountContext } from '../auth/account-context.js';
-import { recurrenceAssignmentEnabled, recurrenceCandidateReadEnabled, recurrenceDeleteEnabled, recurrenceDetailReadEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import { requireAccountContext, requireOwnerContext, resolveAccountContext } from '../auth/account-context.js';
+import { recurrenceAssignmentEnabled, recurrenceCandidateReadEnabled, recurrenceDeleteEnabled, recurrenceDetailReadEnabled, recurrenceDiscardEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';
 import { getRecurrenceCandidates } from '../services/recurrence-candidates.js';
 import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-writer.js';
 import { recurrenceMutationScope, RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
 import { linkRecurrence, previewRecurrenceLink } from '../services/recurrence-link.js';
 import { correctAssignment, previewAssignment } from '../services/recurrence-assignment.js';
-import { activityRoute, reject } from '../services/activity-route.js';
+import { activityRoute, DomainRejection, reject } from '../services/activity-route.js';
 import { deleteRecurrence, readRecurrenceDelete, recurrenceDeleteIdentity, verifyRecurrenceDelete } from '../services/recurrence-delete.js';
+import { discardRecurrenceRevision, readRecurrenceDiscard } from '../services/recurrence-discard.js';
 
 const r = Router({ mergeParams: true });
 
@@ -214,9 +215,45 @@ r.get('/:recurrenceId/revisions', async (req, res, next) => {
             res.sendStatus(404);
             return;
         }
-        res.status(200).json(result);
+        res.status(200).json(recurrenceDiscardEnabled && context.account.role === 'owner' ? { ...result, discardAvailable: true } : result);
     } catch (error) {
         handleReadError(error, res, next);
+    }
+});
+
+r.get('/:recurrenceId/revisions/latest/discard-preview', async (req, res, next) => {
+    if (!recurrenceDiscardEnabled) return next();
+    const { recurrenceId } = req.params;
+    const accountId = (req.params as Record<string, string>)['accountId'];
+    if (!/^[a-f\d]{24}$/i.test(recurrenceId)) return res.sendStatus(404);
+    res.set('Cache-Control', 'no-store');
+    return activityRoute(req, res, async (session) => {
+        const context = await resolveAccountContext(req, accountId, session);
+        if (!context) return { status: 404 };
+        if (context.account.role !== 'owner') return reject(403, 'OWNER_REQUIRED');
+        return { status: 200, body: (await readRecurrenceDiscard(context, recurrenceId.toLowerCase(), session)).preview };
+    });
+});
+
+r.post('/:recurrenceId/revisions/latest/discard', async (req, res, next) => {
+    if (!recurrenceDiscardEnabled) return next();
+    const { recurrenceId } = req.params;
+    const accountId = (req.params as Record<string, string>)['accountId'];
+    if (!/^[a-f\d]{24}$/i.test(recurrenceId)) return res.sendStatus(404);
+    const context = await requireOwnerContext(req, res, accountId);
+    if (!context) return;
+    try {
+        res.json(await discardRecurrenceRevision(context, recurrenceId.toLowerCase(), req.body));
+    } catch (error) {
+        if (error instanceof DomainRejection) {
+            res.status(error.status).json(error.body);
+        } else if (error instanceof ActivityCommitUnknown) {
+            res.status(503).json({ error: 'COMMIT_UNKNOWN' });
+        } else if (error instanceof ActivityWriteError || (error instanceof Error && 'code' in error && error.code === 11000)) {
+            res.status(409).json({ error: 'VERSION_STALE' });
+        } else {
+            handleReadError(error, res, next);
+        }
     }
 });
 

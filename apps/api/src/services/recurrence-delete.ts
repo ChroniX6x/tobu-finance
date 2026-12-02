@@ -40,11 +40,60 @@ export async function readRecurrenceDelete(context: AuthorizedContext, id: strin
     const ownRevisions = new Map(revisions.filter((row) => row.accountId.equals(accountId)).map((row) => [String(row._id), row]));
     const current = ownRevisions.get(String(root.currentRevisionId));
     if (!current || current.discardedAt) return reject(409, 'INVALID_STATE');
+    const finance = await readRecurrenceFinance(context, root, revisions, session);
+    const { pending, splits, occurrences, parents, children, editedPending, bookedCount, manualLinkedCount, protectedReferenceCount, skipCount } = finance;
+    const preview = RecurrenceDeletePreviewSchema.parse({
+        state: 'ready',
+        recurrenceId: id,
+        title: current.config.title,
+        isActive: root.isActive,
+        expectedVersion: root.mutationVersion,
+        generatedPendingCount: pending.length,
+        childCount: splits.length,
+        editedPending,
+        editedPendingIds: editedPending.map((row) => row.id),
+        skipCount,
+        bookedCount,
+        manualLinkedCount,
+        protectedReferenceCount,
+        canDelete: bookedCount + manualLinkedCount + protectedReferenceCount === 0,
+        proof: fingerprint([
+            context.account.accountId,
+            context.actor.userId,
+            id,
+            root.mutationVersion,
+            root.isActive,
+            String(root.currentRevisionId),
+            current.config.title,
+            revisions.map((row) => [String(row._id), row.discardedAt?.toISOString() ?? null]),
+            occurrences.map((row) => [String(row._id), row.resolution, String(row.parentTransactionId)]),
+            parents.map((row) => [String(row._id), row.mutationVersion ?? 0]),
+            children.map((row) => [String(row._id), row.mutationVersion ?? 0]),
+            bookedCount,
+            manualLinkedCount,
+            protectedReferenceCount
+        ])
+    });
+    return { root, pending, splits, occurrences, revisions, preview };
+}
+
+export async function readRecurrenceFinance(context: AuthorizedContext, root: RootRow, revisions: RevisionRow[], session: ClientSession, revisionId?: Types.ObjectId) {
+    const { accountId, _id: recurrenceId } = root;
+    const id = String(recurrenceId);
+    const ownRevisions = new Map(revisions.filter((row) => row.accountId.equals(accountId)).map((row) => [String(row._id), row]));
     let protectedReferenceCount = revisions.length - ownRevisions.size;
-    const occurrences = await RecurrenceOccurrence.find({ recurrenceId }).sort({ _id: 1 }).session(session).lean<OccurrenceRow[]>();
+    const occurrences = await RecurrenceOccurrence.find({ recurrenceId, ...(revisionId ? { sourceRevisionId: revisionId } : {}) })
+        .sort({ _id: 1 })
+        .session(session)
+        .lean<OccurrenceRow[]>();
     const byParent = new Map(occurrences.filter((row) => row.parentTransactionId).map((row) => [String(row.parentTransactionId), row]));
     const parents = await Transaction.find({
-        $or: [{ 'provenance.generatedFrom.recurrenceId': recurrenceId }, { 'provenance.currentAssignment.recurrenceId': recurrenceId }, { recurrenceId }, { _id: { $in: [...byParent.keys()] } }]
+        $or: [
+            revisionId ? { 'provenance.generatedFrom.sourceRevisionId': revisionId } : { 'provenance.generatedFrom.recurrenceId': recurrenceId },
+            revisionId ? { 'provenance.currentAssignment.sourceRevisionId': revisionId } : { 'provenance.currentAssignment.recurrenceId': recurrenceId },
+            ...(revisionId ? [] : [{ recurrenceId }]),
+            { _id: { $in: [...byParent.keys()] } }
+        ]
     })
         .sort({ _id: 1 })
         .session(session)
@@ -57,8 +106,10 @@ export async function readRecurrenceDelete(context: AuthorizedContext, id: strin
     // Unknown or inconsistent inverse links are blockers even when the foreign row has no matching recurrenceId.
     protectedReferenceCount += await RecurrenceRoot.countDocuments({ _id: { $ne: recurrenceId }, currentRevisionId: { $in: revisionIds } }).session(session);
     protectedReferenceCount += await RecurrenceOccurrence.countDocuments({
-        recurrenceId: { $ne: recurrenceId },
-        $or: [{ sourceRevisionId: { $in: revisionIds } }, { parentTransactionId: { $in: children.map((row) => row._id) } }]
+        $or: [
+            { recurrenceId: { $ne: recurrenceId }, sourceRevisionId: { $in: revisionIds } },
+            { parentTransactionId: { $in: children.map((row) => row._id) }, ...(revisionId ? {} : { recurrenceId: { $ne: recurrenceId } }) }
+        ]
     }).session(session);
     protectedReferenceCount += await Transaction.countDocuments({
         $or: [
@@ -121,39 +172,8 @@ export async function readRecurrenceDelete(context: AuthorizedContext, id: strin
         }
     }
 
-    const preview = RecurrenceDeletePreviewSchema.parse({
-        state: 'ready',
-        recurrenceId: id,
-        title: current.config.title,
-        isActive: root.isActive,
-        expectedVersion: root.mutationVersion,
-        generatedPendingCount: pending.length,
-        childCount: splits.length,
-        editedPending,
-        editedPendingIds: editedPending.map((row) => row.id),
-        skipCount: occurrences.filter((row) => row.accountId.equals(accountId) && row.resolution === 'skipped').length,
-        bookedCount,
-        manualLinkedCount,
-        protectedReferenceCount,
-        canDelete: bookedCount + manualLinkedCount + protectedReferenceCount === 0,
-        proof: fingerprint([
-            context.account.accountId,
-            context.actor.userId,
-            id,
-            root.mutationVersion,
-            root.isActive,
-            String(root.currentRevisionId),
-            current.config.title,
-            revisions.map((row) => [String(row._id), row.discardedAt?.toISOString() ?? null]),
-            occurrences.map((row) => [String(row._id), row.resolution, String(row.parentTransactionId)]),
-            parents.map((row) => [String(row._id), row.mutationVersion ?? 0]),
-            children.map((row) => [String(row._id), row.mutationVersion ?? 0]),
-            bookedCount,
-            manualLinkedCount,
-            protectedReferenceCount
-        ])
-    });
-    return { root, pending, splits, occurrences, revisions, preview };
+    const skipCount = occurrences.filter((row) => row.accountId.equals(accountId) && row.resolution === 'skipped').length;
+    return { pending, splits, parents, children, occurrences, editedPending, bookedCount, manualLinkedCount, protectedReferenceCount, skipCount };
 }
 
 export async function deleteRecurrence(state: Awaited<ReturnType<typeof readRecurrenceDelete>>, session: ClientSession) {

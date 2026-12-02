@@ -48,6 +48,7 @@ import {
 } from 'rxjs';
 import { RecurrenceDetailService } from './recurrence-detail.service';
 import { RecurrenceDeleteComponent } from './recurrence-delete.component';
+import { RecurrenceDiscardComponent } from './recurrence-discard.component';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 import { RecurrenceOccurrenceActionsService } from './recurrence-occurrence-actions.service';
 import {
@@ -89,6 +90,7 @@ type Screen =
     NgTemplateOutlet,
     RouterLink,
     RecurrenceDeleteComponent,
+    RecurrenceDiscardComponent,
   ],
   templateUrl: './recurrence-detail.component.html',
   styleUrl: './recurrence-detail.component.scss',
@@ -102,6 +104,11 @@ export class RecurrenceDetailComponent {
   readonly currency = input('EUR');
   readonly deleted = output<void>();
   protected readonly deleteTarget = signal('');
+  protected readonly discardTarget = signal<{
+    accountId: string;
+    recurrenceId: string;
+    revisionId: string;
+  } | null>(null);
 
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -733,6 +740,19 @@ export class RecurrenceDetailComponent {
 
   protected selectRevision(revisionId: string): void {
     void this.navigateQuery({ revisionId });
+  }
+
+  protected openDiscard(revisionId: string): void {
+    this.discardTarget.set({
+      accountId: this.accountId(),
+      recurrenceId: this.recurrenceId(),
+      revisionId,
+    });
+  }
+
+  protected completeDiscard(revisionId: string): void {
+    this.discardTarget.set(null);
+    void this.navigateQuery({ revisionId, revisionsCursor: null });
   }
 
   protected revisionDate(instant: string): string {

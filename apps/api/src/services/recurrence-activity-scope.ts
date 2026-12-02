@@ -81,7 +81,8 @@ export async function checkRecurrenceActivityScope(port: RecurrenceScopePort, ev
             if (revision) fail('ACTIVITY_E07_REVISION_ALREADY_EXISTS');
             continue;
         }
-        const optional = key === 'revisionId' && event.code === 'recurrence.config.updated' && phase === 'before';
+        const revisionCreatedByEdit = event.code === 'occurrence.generated' && batchEvents.some((candidate) => candidate.code === 'recurrence.config.updated' && candidate.subject.id === recurrenceId && candidate.params.revisionId === p.revisionId);
+        const optional = key === 'revisionId' && phase === 'before' && (event.code === 'recurrence.config.updated' || revisionCreatedByEdit);
         if (!revision) {
             if (optional) continue;
             fail('ACTIVITY_E07_REVISION_UNAVAILABLE');
@@ -95,7 +96,11 @@ export async function checkRecurrenceActivityScope(port: RecurrenceScopePort, ev
     if (event.subject.kind !== 'occurrence') return;
     const occurrence = await load('occurrence', event.subject.id);
     const optionalBefore = phase === 'before' && ['occurrence.generated', 'occurrence.skipped', 'occurrence.linked', 'occurrence.reassigned'].includes(event.code);
-    const optionalAfter = phase === 'after' && ['occurrence.unskipped', 'occurrence.unlinked'].includes(event.code) && !p.choice;
+    const replacedOnUnskip =
+        event.code === 'occurrence.unskipped' &&
+        p.choice === 'generate' &&
+        batchEvents.some((candidate) => candidate.code === 'occurrence.generated' && candidate.subject.id !== event.subject.id && candidate.params.recurrenceId === recurrenceId && candidate.params.occurrenceKey === p.occurrenceKey);
+    const optionalAfter = phase === 'after' && ((['occurrence.unskipped', 'occurrence.unlinked'].includes(event.code) && !p.choice) || replacedOnUnskip);
     if (!occurrence && !optionalBefore && !optionalAfter) fail('ACTIVITY_E07_OCCURRENCE_UNAVAILABLE');
     if (occurrence) {
         if (occurrence.kind !== 'occurrence' || occurrence.recurrenceId !== recurrenceId || occurrence.occurrenceKey !== p.occurrenceKey) fail('ACTIVITY_E07_OCCURRENCE_RELATION_INVALID');

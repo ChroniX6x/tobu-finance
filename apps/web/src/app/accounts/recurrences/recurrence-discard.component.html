@@ -1,0 +1,113 @@
+<dialog #dialog aria-labelledby="discard-title" (cancel)="cancel($event)">
+  <h3 id="discard-title">Letzte Version verwerfen</h3>
+  @if (message()) {
+    <p role="alert">{{ message() }}</p>
+  }
+  @if (unresolved()) {
+    <button type="button" [disabled]="busy()" (click)="verify()">
+      Ergebnis prüfen
+    </button>
+  } @else if (preview(); as value) {
+    @if (value.previousRevision; as previous) {
+      <p>
+        Version {{ previous.ordinal }} „{{ previous.title }}“ wird nach der
+        Rücknahme wieder aktuell.
+      </p>
+    } @else {
+      <p>Es gibt keine frühere gültige Version.</p>
+    }
+    <ul>
+      <li>
+        Betroffene offene automatisch erzeugte Buchungen:
+        {{ value.generatedPendingCount }}
+      </li>
+      <li>Betroffene Teilbuchungen: {{ value.childCount }}</li>
+      <li>Erhaltene Aussetzungen: {{ value.skipCount }}</li>
+    </ul>
+    @if (value.editedPending.length) {
+      <p>Bearbeitete offene Buchungen:</p>
+      <ul>
+        @for (item of value.editedPending; track item.id) {
+          <li>{{ item.title }}</li>
+        }
+      </ul>
+    }
+    @if (value.canDiscard) {
+      <form (submit)="$event.preventDefault(); confirm()">
+        @if (value.generatedPendingCount) {
+          <label
+            ><input
+              #confirmation
+              type="checkbox"
+              [checked]="confirmedPending()"
+              (change)="confirmedPending.set(confirmation.checked)"
+              [disabled]="busy()"
+            />
+            Offene Buchungen und Teilbuchungen entfernen</label
+          >
+        }
+        @if (value.requiresCurrentChoice) {
+          <fieldset [disabled]="busy()">
+            <legend>
+              Termin im aktuellen Kontomonat {{ value.currentMonth }}
+            </legend>
+            <label
+              ><input
+                type="radio"
+                name="discard-month"
+                [checked]="choice() === 'create'"
+                (change)="choice.set('create')"
+              />
+              Jetzt offene Buchung erzeugen</label
+            >
+            <label
+              ><input
+                type="radio"
+                name="discard-month"
+                [checked]="choice() === 'skip'"
+                (change)="choice.set('skip')"
+              />
+              Diesen Monat aussetzen</label
+            >
+          </fieldset>
+        }
+        <button
+          type="submit"
+          [disabled]="
+            busy() ||
+            (value.generatedPendingCount > 0 && !confirmedPending()) ||
+            (value.requiresCurrentChoice && !choice())
+          "
+        >
+          Verwerfen bestätigen
+        </button>
+      </form>
+    } @else {
+      @if (value.bookedCount) {
+        <p>
+          Gebuchte Buchungen sperren die Rücknahme ({{ value.bookedCount }}).
+        </p>
+      }
+      @if (value.manualLinkedCount) {
+        <p>
+          Manuell zugeordnete offene Buchungen sperren die Rücknahme ({{
+            value.manualLinkedCount
+          }}).
+        </p>
+      }
+      @if (value.protectedReferenceCount) {
+        <p>
+          Weitere geschützte Referenzen sperren die Rücknahme ({{
+            value.protectedReferenceCount
+          }}).
+        </p>
+      }
+    }
+  }
+  @if (busy()) {
+    <p role="status">Bitte warten …</p>
+  }
+  <button type="button" [disabled]="busy()" (click)="cancel()">
+    Schließen
+  </button>
+</dialog>

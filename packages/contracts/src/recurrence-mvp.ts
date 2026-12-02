@@ -205,6 +205,7 @@ export const RecurrenceRevisionsSchema = z.strictObject({
     previousCursor: Cursor,
     nextCursor: Cursor,
     currentRevisionId: ObjId.optional(),
+    discardAvailable: z.literal(true).optional(),
     selection: z.strictObject({ revision: RecurrenceRevisionSchema, previousRevision: RecurrenceRevisionSchema.nullable(), actorName: z.string().nullable() }).nullable().optional()
 });
 const candidate = z.strictObject({
@@ -276,7 +277,7 @@ export const RecurrenceAssignmentPreviewSchema = z.strictObject({
     proof: LinkProof
 });
 export const RecurrenceDeleteSchema = z.strictObject({ expectedVersion: Version, confirm: z.literal(true), confirmedTitle: z.string().min(1).max(80), proof: LinkProof });
-export const RecurrenceDiscardSchema = z.strictObject({ ...mutation, confirmPendingRemoval: z.boolean(), currentChoice: currentChoice.optional() });
+export const RecurrenceDiscardSchema = z.strictObject({ ...mutation, confirmPendingRemoval: z.boolean(), currentChoice: currentChoice.optional(), proof: LinkProof });
 export const RecurrenceEnsureSchema = z.strictObject({}); // Trusted server clock determines CURRENT. No client month, actor, or batch.
 export const RecurrenceMutationResultSchema = z.strictObject({ recurrence: RecurrenceRootSchema, occurrence: RecurrenceOccurrenceSchema.nullable(), changed: z.boolean() });
 const preflight = { recurrenceId: ObjId, expectedVersion: Version, generatedPendingCount: Count, editedPendingIds: z.array(ObjId), skipCount: Count, bookedCount: Count, manualLinkedCount: Count, protectedReferenceCount: Count };
@@ -299,10 +300,24 @@ export const RecurrenceDeletePreviewSchema = z
     });
 export const RecurrenceDeletePreviewQuerySchema = z.strictObject({ proof: LinkProof.optional() });
 export const RecurrenceDeletePreviewResultSchema = z.union([RecurrenceDeletePreviewSchema, z.strictObject({ state: z.enum(['deleted', 'unconfirmed']) })]);
-export const RecurrenceDiscardPreviewSchema = z.strictObject({ ...preflight, discardedRevisionId: ObjId, previousRevisionId: ObjId.nullable(), canDiscard: z.boolean(), requiresCurrentChoice: z.boolean() }).superRefine((value, ctx) => {
-    const permitted = value.previousRevisionId !== null && value.previousRevisionId !== value.discardedRevisionId && value.bookedCount === 0 && value.manualLinkedCount === 0 && value.protectedReferenceCount === 0;
-    if (value.canDiscard !== permitted) ctx.addIssue({ code: 'custom', message: 'Discard requires a previous valid revision without financial blockers' });
-});
+export const RecurrenceDiscardPreviewSchema = z
+    .strictObject({
+        ...preflight,
+        discardedRevisionId: ObjId,
+        previousRevisionId: ObjId.nullable(),
+        previousRevision: z.strictObject({ ordinal: Version, title: z.string().min(1) }).nullable(),
+        currentMonth: MonthKeySchema,
+        childCount: Count,
+        editedPending: z.array(z.strictObject({ id: ObjId, title: z.string().min(1) })),
+        proof: LinkProof,
+        canDiscard: z.boolean(),
+        requiresCurrentChoice: z.boolean()
+    })
+    .superRefine((value, ctx) => {
+        const permitted = value.previousRevisionId !== null && value.previousRevisionId !== value.discardedRevisionId && value.bookedCount === 0 && value.manualLinkedCount === 0 && value.protectedReferenceCount === 0;
+        if (value.canDiscard !== permitted) ctx.addIssue({ code: 'custom', message: 'Discard requires a previous valid revision without financial blockers' });
+        if ((value.previousRevisionId === null) !== (value.previousRevision === null) || (value.requiresCurrentChoice && !permitted)) ctx.addIssue({ code: 'custom', message: 'Invalid revision or current-month choice' });
+    });
 const outcomeFields = { recurrenceId: ObjId, occurrenceKey: MonthKeySchema };
 const outcome = z.discriminatedUnion('result', [
     z.strictObject({ ...outcomeFields, result: z.literal('created'), transactionId: ObjId }),

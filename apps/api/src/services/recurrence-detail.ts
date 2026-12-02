@@ -310,17 +310,19 @@ export async function readLinkedOccurrence(context: AuthorizedContext, recurrenc
     return result?.occurrence?.resolution === 'manualLinked' && result.occurrence.parent.id === transactionId ? result : null;
 }
 
-export async function readOccurrenceResult(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey, session: ClientSession) {
+export async function readOccurrenceResult(context: AuthorizedContext, recurrenceId: string, occurrenceKey: MonthKey | null, session: ClientSession) {
     const root = await readRoot(context, recurrenceId, session);
     if (!root) return null;
     const scope = { accountId: root.accountId, recurrenceId: root._id };
-    const occurrence = await RecurrenceOccurrence.findOne({ ...scope, occurrenceKey })
-        .session(session)
-        .lean<OccurrenceRow | null>();
     const revision = await RecurrenceRevision.findOne({ ...scope, _id: root.currentRevisionId, discardedAt: null })
         .session(session)
         .lean<RevisionRow | null>();
     if (!revision) throw new InvalidRecurrenceDetailData();
+    const occurrence = occurrenceKey
+        ? await RecurrenceOccurrence.findOne({ ...scope, occurrenceKey })
+              .session(session)
+              .lean<OccurrenceRow | null>()
+        : null;
     if (!occurrence) return { recurrence: projectRoot(root, revision), occurrence: null };
     const parents = await readParents(root.accountId, [occurrence], session);
     const sources = await readSourceRevisions(root.accountId, root._id, [occurrence], session);

@@ -66,6 +66,21 @@
   @if (occurrenceError()) {
     <p role="alert">{{ occurrenceError() }}</p>
   }
+  @if (discardTarget(); as target) {
+    @if (
+      target.accountId === accountId() &&
+      target.recurrenceId === recurrenceId() &&
+      section() === "revisions"
+    ) {
+      <tbf-recurrence-discard
+        [accountId]="target.accountId"
+        [recurrenceId]="target.recurrenceId"
+        [revisionId]="target.revisionId"
+        (cancelled)="discardTarget.set(null)"
+        (discarded)="completeDiscard($event)"
+      />
+    }
+  }
   @if (occurrenceDialog(); as dialog) {
     <section
       class="occurrence-confirmation"
@@ -564,6 +579,15 @@
           </h4>
           @if (selection.revision.id === value.currentRevisionId) {
             <span class="occurrence-state">Aktuelle Fassung</span>
+            @if (value.discardAvailable && selection.previousRevision) {
+              <button
+                type="button"
+                class="revision-link"
+                (click)="openDiscard(selection.revision.id)"
+              >
+                Letzte Version verwerfen
+              </button>
+            }
           }
           <p>
             Gespeichert am

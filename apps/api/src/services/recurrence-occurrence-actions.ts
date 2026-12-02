@@ -78,12 +78,15 @@ export async function changeRecurrenceOccurrence(context: AuthorizedContext, rec
         throw new ActionError(422, 'INVALID_STATE');
     }
     const occurrenceId = before?._id ?? stableId(`${identity}:slot`);
-    const sourceRevisionId = new Types.ObjectId(String(before?.sourceRevisionId ?? rootBefore.currentRevisionId));
+    const replaceDiscardedSlot = choice === 'generate' && before && Boolean(await RecurrenceRevision.exists({ _id: before.sourceRevisionId, accountId, recurrenceId, discardedAt: { $ne: null } }));
+    const sourceRevisionId = new Types.ObjectId(String(replaceDiscardedSlot ? rootBefore.currentRevisionId : (before?.sourceRevisionId ?? rootBefore.currentRevisionId)));
+    const generatedOccurrenceId = replaceDiscardedSlot ? stableId(`${identity}:generated-slot`) : occurrenceId;
     const transactionId = stableId(`${identity}:parent`);
     const subject = { kind: 'occurrence' as const, id: occurrenceId.toHexString() };
     const params = { recurrenceId: recurrenceIdString, occurrenceKey };
     const intents: RecurrenceActivityIntent[] = action === 'skip' ? [{ code: 'occurrence.skipped', subject, params }] : [{ code: 'occurrence.unskipped', subject, params: { ...params, ...(choice ? { choice } : {}) } }];
-    if (choice === 'generate') intents.push({ code: 'occurrence.generated', subject, params: { ...params, revisionId: sourceRevisionId.toHexString(), transactionId: transactionId.toHexString() } });
+    if (choice === 'generate')
+        intents.push({ code: 'occurrence.generated', subject: { kind: 'occurrence', id: generatedOccurrenceId.toHexString() }, params: { ...params, revisionId: sourceRevisionId.toHexString(), transactionId: transactionId.toHexString() } });
 
     const at = now();
     try {
@@ -132,7 +135,7 @@ export async function changeRecurrenceOccurrence(context: AuthorizedContext, rec
             if (choice === 'release') {
                 await RecurrenceOccurrence.updateOne({ _id: occurrenceId, ...filter }, { $set: { resolution: 'intentionallyReleased' } }, { session });
             } else if (choice === 'generate') {
-                const source = await RecurrenceRevision.findOne({ _id: sourceRevisionId, accountId, recurrenceId }).session(session).lean();
+                const source = await RecurrenceRevision.findOne({ _id: sourceRevisionId, accountId, recurrenceId, discardedAt: null }).session(session).lean();
                 if (!source) throw stale();
                 const payerId = source.config.source === 'private' && source.config.paidByMemberId ? new Types.ObjectId(String(source.config.paidByMemberId)) : null;
                 if (
@@ -149,7 +152,12 @@ export async function changeRecurrenceOccurrence(context: AuthorizedContext, rec
                     config: { ...source.config, categoryId: String(source.config.categoryId) },
                     payerId
                 });
-                await RecurrenceOccurrence.updateOne({ _id: occurrenceId, ...filter }, { $set: { resolution: 'generated', parentTransactionId: transactionId } }, { session });
+                if (replaceDiscardedSlot) {
+                    if ((await RecurrenceOccurrence.deleteOne({ _id: occurrenceId, ...filter, resolution: 'skipped' }, { session })).deletedCount !== 1) throw stale();
+                    await RecurrenceOccurrence.create([{ _id: generatedOccurrenceId, ...filter, sourceRevisionId, resolution: 'generated', parentTransactionId: transactionId }], { session });
+                } else {
+                    await RecurrenceOccurrence.updateOne({ _id: occurrenceId, ...filter }, { $set: { resolution: 'generated', parentTransactionId: transactionId } }, { session });
+                }
             } else {
                 await RecurrenceOccurrence.deleteOne({ _id: occurrenceId, ...filter }, { session });
             }

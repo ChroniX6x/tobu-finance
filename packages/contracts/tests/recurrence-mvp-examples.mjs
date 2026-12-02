@@ -112,13 +112,24 @@ export const mvpExamples = {
         proof: 'a'.repeat(64)
     },
     RecurrenceDelete: { expectedVersion: 1, confirm: true, confirmedTitle: 'Miete', proof: 'a'.repeat(64) },
-    RecurrenceDiscard: { ...mutation, confirmPendingRemoval: true, currentChoice: 'skip' },
+    RecurrenceDiscard: { ...mutation, confirmPendingRemoval: true, currentChoice: 'skip', proof: 'a'.repeat(64) },
     RecurrenceEnsure: {},
     RecurrenceMutationResult: { recurrence: root, occurrence, changed: true },
     RecurrenceDeletePreview: { ...preflight, state: 'ready', title: 'Miete', isActive: true, childCount: 0, editedPending: [], proof: 'a'.repeat(64), canDelete: true },
     RecurrenceDeletePreviewQuery: { proof: 'a'.repeat(64) },
     RecurrenceDeletePreviewResult: { state: 'deleted' },
-    RecurrenceDiscardPreview: { ...preflight, canDiscard: true, previousRevisionId: ids.occurrence, discardedRevisionId: ids.revision, requiresCurrentChoice: true },
+    RecurrenceDiscardPreview: {
+        ...preflight,
+        canDiscard: true,
+        previousRevisionId: ids.occurrence,
+        previousRevision: { ordinal: 1, title: 'Miete' },
+        discardedRevisionId: ids.revision,
+        requiresCurrentChoice: true,
+        currentMonth: '2026-10',
+        childCount: 0,
+        editedPending: [],
+        proof: 'a'.repeat(64)
+    },
     RecurrenceEnsureResult: {
         accountId: ids.account,
         currentMonth: '2026-10',

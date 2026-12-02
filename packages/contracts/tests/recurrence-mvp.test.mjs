@@ -85,6 +85,8 @@ test('P03 planned operations are unique, typed and role-bound; only implemented 
         'delete/api/accounts/:accountId/recurrences/:recurrenceId',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/history',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions',
+        'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard-preview',
+        'post/api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',
         'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview',
         'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link',
