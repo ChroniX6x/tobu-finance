@@ -25,6 +25,7 @@ import {
   type ActivityItem,
 } from '@tobu/contracts/activity';
 import { ActivityDataService } from './activity-data.service';
+import { recurrenceDestination } from '../recurrences/recurrence-navigation';
 import {
   activityDisplayZone,
   formatActivityInstant,
@@ -84,6 +85,7 @@ export class AccountActivity {
   };
   protected readonly actorText = renderActivityActor;
   protected readonly eventText = renderActivityText;
+  protected readonly recurrenceDestination = recurrenceDestination;
   protected readonly dateText = (date: string) =>
     formatActivityInstant(date, this.zone);
   protected readonly triggerText = (item: ActivityItem) =>

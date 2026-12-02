@@ -224,16 +224,27 @@ export class TransactionPageState {
 
   // ─── Action-Handler ───────────────────────────────────────────────────────
 
-  @Action(LoadTransactions)
+  @Action(LoadTransactions, { cancelUncompleted: true })
   load(
     ctx: StateContext<TransactionPageStateModel>,
     { filters }: LoadTransactions,
   ) {
+    const previous = ctx.getState().filters;
+    const changedAccount =
+      filters.accountId !== undefined &&
+      filters.accountId !== previous.accountId;
     const merged: TransactionsFilters = {
-      ...ctx.getState().filters,
+      ...(changedAccount ? DEFAULT_TRANSACTION_FILTERS : previous),
       ...filters,
     };
-    ctx.patchState({ loading: true, error: null, filters: merged });
+    ctx.patchState({
+      loading: true,
+      error: null,
+      filters: merged,
+      ...(changedAccount
+        ? { entities: {}, parentIds: [], selectedId: null, total: 0 }
+        : {}),
+    });
 
     return this.api.getTransactions(merged).pipe(
       tap((response: TransactionsPagedResponse) => {
@@ -254,6 +265,9 @@ export class TransactionPageState {
           parentIds,
           total: response.total,
           loading: false,
+          ...(merged.transactionId
+            ? { selectedId: entities[merged.transactionId]?._id ?? null }
+            : {}),
         });
       }),
       catchError((err) => {
@@ -387,6 +401,12 @@ export class TransactionPageState {
               s.entities[id] = {
                 ...updated,
                 generatedBooking: original.generatedBooking,
+                ...(current.recurrenceOccurrenceLink === undefined
+                  ? {}
+                  : {
+                      recurrenceOccurrenceLink:
+                        current.recurrenceOccurrenceLink,
+                    }),
               };
               for (const child of Object.values(s.entities)) {
                 if (child.parentTransactionId !== id) continue;
@@ -424,13 +444,24 @@ export class TransactionPageState {
 
     return this.api.patchTransaction(id, patch).pipe(
       tap((updated) => {
+        const current = ctx.getState().entities[id];
+        if (current?.accountId !== original.accountId) return;
         ctx.setState(
           produce((s) => {
-            s.entities[updated._id] = updated;
+            s.entities[updated._id] = {
+              ...updated,
+              ...(current.recurrenceOccurrenceLink === undefined
+                ? {}
+                : {
+                    recurrenceOccurrenceLink: current.recurrenceOccurrenceLink,
+                  }),
+            };
           }),
         );
       }),
       catchError((err) => {
+        if (ctx.getState().entities[id]?.accountId !== original.accountId)
+          return of(null);
         ctx.setState(
           produce((s) => {
             s.entities[id] = original;

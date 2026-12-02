@@ -28,13 +28,25 @@ function pageRoute(path: string): Route {
       categories: createStateRouteInitializer(
         (route) => new LoadCategories(route.params['accountId']),
       ),
-      transactions: createStateRouteInitializer(
-        (route) =>
-          new LoadTransactions({
-            accountId: route.params['accountId'],
-            page: 1,
-          }),
-      ),
+      transactions: createStateRouteInitializer((route) => {
+        const transactionId =
+          path === '' ? route.queryParamMap.get('transactionId') : null;
+        return new LoadTransactions({
+          accountId: route.params['accountId'],
+          transactionId,
+          ...(transactionId
+            ? {
+                parentTransactionId: 'null',
+                monthFrom: null,
+                monthTo: null,
+                categoryIds: null,
+                q: null,
+                status: null,
+              }
+            : {}),
+          page: 1,
+        });
+      }),
     },
   };
 }

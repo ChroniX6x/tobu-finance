@@ -16,10 +16,11 @@ import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Event from '../models/Event.js';
-import { recurrenceAmountAdoptionEnabled, recurrenceAssignmentEnabled, recurrenceDetailReadEnabled, recurrenceLinkedDeleteEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
+import { recurrenceAmountAdoptionEnabled, recurrenceAssignmentEnabled, recurrenceDetailReadEnabled, recurrenceInteropEnabled, recurrenceLinkedDeleteEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { deleteLinkedTransaction, linkedDeleteIdentity, readLinkedDelete, verifyLinkedDelete } from '../services/recurrence-transaction-delete.js';
 import { recurrenceUpdateActivityScope, writeNextRecurrenceRevision, type RecurrenceRevisionHead } from '../services/recurrence-update.js';
 import { now } from '../lib/clock.js';
+import { readRecurrenceBookings } from '../services/recurrence-insights.js';
 
 const r = Router();
 
@@ -164,6 +165,8 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
         const revisionsById = new Map(revisions.map((revision) => [String(revision._id), revision]));
         // Batch-fetch all children for the returned page of parents in one query
         const parentIds = parents.map((p) => p._id);
+        const recurrenceBookings = recurrenceInteropEnabled ? await readRecurrenceBookings(req, accountId, { parentIds }) : undefined;
+        const bookingLinks = new Map(recurrenceBookings?.links.map(({ transactionId, recurrenceId, occurrenceKey }) => [transactionId, { recurrenceId, occurrenceKey }]));
         const allChildren = await Transaction.find({ accountId: new Types.ObjectId(accountId), parentTransactionId: { $in: parentIds } })
             .sort({ amountMinor: -1, _id: 1 })
             .lean();
@@ -192,6 +195,7 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             const template = adoptionRoot && revisionsById.get(String(adoptionRoot.currentRevisionId));
             return {
                 ...parent,
+                ...(recurrenceInteropEnabled ? { recurrenceOccurrenceLink: bookingLinks.get(String(parent._id)) ?? null } : {}),
                 ...(recurrenceLinkedDeleteEnabled && !parent.parentTransactionId && (assignment || (origin && parent.status === 'pending'))
                     ? { transactionDeletePolicy: assignment && parent.provenance?.origin === 'manual' ? 'linked' : 'protected' }
                     : {}),

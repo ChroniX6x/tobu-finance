@@ -252,6 +252,7 @@ export const ActivityActorViewSchema = z.discriminatedUnion('kind', [z.strictObj
 export const ActivityTriggerViewSchema = z.strictObject({ kind: z.enum([...ActivityTriggerKinds, 'unknown']), initiatedBy: MemberRef.optional() });
 /** `deleted` is computed by the server at read time; the UI links a subject only when `deleted` is false. */
 export const ActivitySubjectViewSchema = z.strictObject({ kind: ActivitySubjectKindSchema, id: ObjId, deleted: z.boolean(), label: z.string().max(120).optional() }).nullable();
+export const ActivityRecurrenceTargetSchema = z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema.optional(), revisionId: ObjId.optional() });
 
 const itemBase = {
     id: ObjId,
@@ -262,6 +263,7 @@ const itemBase = {
     actor: ActivityActorViewSchema,
     trigger: ActivityTriggerViewSchema,
     subject: ActivitySubjectViewSchema,
+    recurrenceTarget: ActivityRecurrenceTargetSchema.optional(),
     /** Read-only privacy fallback: no reference ids or params when their account binding cannot be verified. */
     detailsUnavailable: z.literal(true).optional(),
     /** Only loaded events may be counted. No completion, planned-total or successful-batch claim. */
@@ -287,6 +289,7 @@ export const ActivityItemSchema = (z.discriminatedUnion('code', [...itemVariants
         ctx.addIssue({ code: 'custom', message: 'Account time-zone activity requires its current user-action projection' });
     if ((item.params === null) !== (item.detailsUnavailable === true)) ctx.addIssue({ code: 'custom', message: 'Unavailable details require null params, and vice versa' });
     if (item.detailsUnavailable && item.subject !== null) ctx.addIssue({ code: 'custom', message: 'Unavailable details cannot expose subject ids' });
+    if (item.recurrenceTarget && (!isRecurrenceActivityCode(item.code) || !item.subject || item.subject.deleted || item.detailsUnavailable)) ctx.addIssue({ code: 'custom', message: 'Recurrence links require a live authorized subject' });
     if (item.schemaVersion !== 1 && (item.group || item.batchId || item.correlationId)) ctx.addIssue({ code: 'custom', message: 'Only validated current events may carry grouping keys' });
     if (isRecurrenceActivityCode(item.code) && (item.schemaVersion !== 1 || item.actor.kind === 'unknown' || (item.actor.kind === 'system' && item.code !== 'occurrence.generated')))
         ctx.addIssue({ code: 'custom', message: 'E07 read actors must satisfy the current emit matrix' });

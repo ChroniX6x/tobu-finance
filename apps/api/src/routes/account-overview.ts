@@ -22,6 +22,8 @@ import { round1, linRegForecastNext } from '../utils/math.js';
 import { incomeWeights, distribute, type Dist } from '../utils/contrib.js';
 import { buildInsights } from '../services/insights.js';
 import { ActivityReadError, readAccountActivity, previewActivity } from '../services/activity-read.js';
+import { recurrenceInteropEnabled } from '../config/recurrence-features.js';
+import { groupRecurrenceAttention, readRecurrenceBookings } from '../services/recurrence-insights.js';
 
 const r = Router();
 
@@ -41,7 +43,8 @@ r.get('/:id/overview', async (req, res) => {
 
     // current month (ISO month anchor, UTC; the clock can be frozen in tests only)
     const now = DateTime.fromJSDate(clockNow(), { zone: 'utc' });
-    const currentMonthISO = toMonthAnchorISO(accountCalendar(account, now.toJSDate()).currentMonth);
+    const currentMonth = accountCalendar(account, now.toJSDate()).currentMonth;
+    const currentMonthISO = toMonthAnchorISO(currentMonth);
     const { start: curStart, end: curEnd } = monthRangeFromISO(currentMonthISO);
 
     // Mitglieder
@@ -148,12 +151,15 @@ r.get('/:id/overview', async (req, res) => {
     }));
 
     // Pending recurring (current month)
-    const pendingRecurringCount = await Transaction.countDocuments({
+    const recurrenceBookings = recurrenceInteropEnabled ? await readRecurrenceBookings(req, id) : undefined;
+    const pendingLegacyCount = await Transaction.countDocuments({
         accountId,
         month: { $gte: curStart, $lt: curEnd },
         status: 'pending',
-        recurrenceId: { $ne: null }
+        recurrenceId: { $ne: null },
+        ...(recurrenceBookings ? { parentTransactionId: null, 'provenance.currentAssignment': null } : {})
     });
+    const pendingRecurringCount = pendingLegacyCount + (recurrenceBookings?.links.filter((booking) => booking.occurrenceKey === currentMonth).length ?? 0);
 
     // Contribution rules active this month
     const rules = await ContributionRule.find({
@@ -256,6 +262,7 @@ r.get('/:id/overview', async (req, res) => {
         accountId: String(accountId),
         currentMonthISO,
         pendingRecurringCount,
+        ...(recurrenceBookings ? { recurrenceAttention: groupRecurrenceAttention(recurrenceBookings.links, recurrenceBookings.titles, currentMonth) } : {}),
         extraContribCount,
         extraContribSumMinor,
         forecastMinor: forecast,

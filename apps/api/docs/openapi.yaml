@@ -163,14 +163,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.created
@@ -181,11 +183,11 @@ components:
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     type:
-                      $ref: "#/components/schemas/ActivityItem___schema13"
-                    amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
-                    title:
                       $ref: "#/components/schemas/ActivityItem___schema15"
+                    amountMinor:
+                      $ref: "#/components/schemas/ActivityItem___schema16"
+                    title:
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                     categoryId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                   required:
@@ -221,14 +223,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.splitChildCreated
@@ -241,11 +245,11 @@ components:
                     parentTransactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     type:
-                      $ref: "#/components/schemas/ActivityItem___schema13"
-                    amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
-                    title:
                       $ref: "#/components/schemas/ActivityItem___schema15"
+                    amountMinor:
+                      $ref: "#/components/schemas/ActivityItem___schema16"
+                    title:
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                     categoryId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                   required:
@@ -282,14 +286,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.booked
@@ -300,11 +306,11 @@ components:
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     type:
-                      $ref: "#/components/schemas/ActivityItem___schema13"
-                    amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
-                    title:
                       $ref: "#/components/schemas/ActivityItem___schema15"
+                    amountMinor:
+                      $ref: "#/components/schemas/ActivityItem___schema16"
+                    title:
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   required:
                     - transactionId
                     - type
@@ -338,14 +344,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.statusChanged
@@ -356,11 +364,11 @@ components:
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     from:
-                      $ref: "#/components/schemas/ActivityItem___schema16"
+                      $ref: "#/components/schemas/ActivityItem___schema18"
                     to:
-                      $ref: "#/components/schemas/ActivityItem___schema16"
+                      $ref: "#/components/schemas/ActivityItem___schema18"
                     title:
-                      $ref: "#/components/schemas/ActivityItem___schema15"
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   required:
                     - transactionId
                     - from
@@ -394,14 +402,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.updated
@@ -432,9 +442,9 @@ components:
                       type: object
                       properties:
                         from:
-                          $ref: "#/components/schemas/ActivityItem___schema14"
+                          $ref: "#/components/schemas/ActivityItem___schema16"
                         to:
-                          $ref: "#/components/schemas/ActivityItem___schema14"
+                          $ref: "#/components/schemas/ActivityItem___schema16"
                       required:
                         - from
                         - to
@@ -443,15 +453,15 @@ components:
                       type: object
                       properties:
                         from:
-                          $ref: "#/components/schemas/ActivityItem___schema17"
+                          $ref: "#/components/schemas/ActivityItem___schema19"
                         to:
-                          $ref: "#/components/schemas/ActivityItem___schema17"
+                          $ref: "#/components/schemas/ActivityItem___schema19"
                       required:
                         - from
                         - to
                       additionalProperties: false
                     title:
-                      $ref: "#/components/schemas/ActivityItem___schema15"
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   required:
                     - transactionId
                     - changedFields
@@ -484,14 +494,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.deleted
@@ -502,11 +514,11 @@ components:
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     type:
-                      $ref: "#/components/schemas/ActivityItem___schema13"
-                    amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
-                    title:
                       $ref: "#/components/schemas/ActivityItem___schema15"
+                    amountMinor:
+                      $ref: "#/components/schemas/ActivityItem___schema16"
+                    title:
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                     childCount:
                       type: integer
                       minimum: 0
@@ -545,14 +557,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: transaction.splitChildDeleted
@@ -596,14 +610,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: category.created
@@ -614,7 +630,7 @@ components:
                     categoryId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     name:
-                      $ref: "#/components/schemas/ActivityItem___schema18"
+                      $ref: "#/components/schemas/ActivityItem___schema20"
                   required:
                     - categoryId
                     - name
@@ -647,14 +663,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: category.updated
@@ -674,7 +692,7 @@ components:
                           - name
                           - customSplit
                     name:
-                      $ref: "#/components/schemas/ActivityItem___schema18"
+                      $ref: "#/components/schemas/ActivityItem___schema20"
                   required:
                     - categoryId
                     - changedFields
@@ -707,14 +725,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: category.deleted
@@ -725,7 +745,7 @@ components:
                     categoryId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     name:
-                      $ref: "#/components/schemas/ActivityItem___schema18"
+                      $ref: "#/components/schemas/ActivityItem___schema20"
                   required:
                     - categoryId
                     - name
@@ -758,14 +778,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: account.created
@@ -808,14 +830,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: account.settings.updated
@@ -864,14 +888,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: account.timezone.changed
@@ -880,16 +906,16 @@ components:
                 - type: object
                   properties:
                     previousEffectiveZone:
-                      $ref: "#/components/schemas/ActivityItem___schema19"
+                      $ref: "#/components/schemas/ActivityItem___schema21"
                     previousPendingZone:
                       anyOf:
-                        - $ref: "#/components/schemas/ActivityItem___schema19"
+                        - $ref: "#/components/schemas/ActivityItem___schema21"
                         - type: "null"
                     selectedZone:
-                      $ref: "#/components/schemas/ActivityItem___schema19"
+                      $ref: "#/components/schemas/ActivityItem___schema21"
                     pendingZone:
                       anyOf:
-                        - $ref: "#/components/schemas/ActivityItem___schema19"
+                        - $ref: "#/components/schemas/ActivityItem___schema21"
                         - type: "null"
                     effectiveAtUTC:
                       anyOf:
@@ -932,14 +958,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: account.member.added
@@ -950,7 +978,7 @@ components:
                     memberId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     role:
-                      $ref: "#/components/schemas/ActivityItem___schema20"
+                      $ref: "#/components/schemas/ActivityItem___schema22"
                   required:
                     - memberId
                   additionalProperties: false
@@ -982,14 +1010,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: account.member.removed
@@ -1030,14 +1060,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: account.member.roleChanged
@@ -1048,9 +1080,9 @@ components:
                     memberId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     from:
-                      $ref: "#/components/schemas/ActivityItem___schema20"
+                      $ref: "#/components/schemas/ActivityItem___schema22"
                     to:
-                      $ref: "#/components/schemas/ActivityItem___schema20"
+                      $ref: "#/components/schemas/ActivityItem___schema22"
                   required:
                     - memberId
                     - from
@@ -1084,14 +1116,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: member.updated
@@ -1142,14 +1176,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: memberIncome.added
@@ -1160,7 +1196,7 @@ components:
                     memberId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
+                      $ref: "#/components/schemas/ActivityItem___schema16"
                   required:
                     - memberId
                     - amountMinor
@@ -1193,14 +1229,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: memberIncome.updated
@@ -1211,7 +1249,7 @@ components:
                     memberId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
+                      $ref: "#/components/schemas/ActivityItem___schema16"
                   required:
                     - memberId
                     - amountMinor
@@ -1244,14 +1282,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: memberIncome.removed
@@ -1292,14 +1332,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: contributionRule.added
@@ -1315,7 +1357,7 @@ components:
                         - additional
                         - topup
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
+                      $ref: "#/components/schemas/ActivityItem___schema16"
                   required:
                     - ruleId
                     - ruleType
@@ -1349,14 +1391,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: contributionRule.updated
@@ -1372,7 +1416,7 @@ components:
                         - additional
                         - topup
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
+                      $ref: "#/components/schemas/ActivityItem___schema16"
                   required:
                     - ruleId
                     - ruleType
@@ -1406,14 +1450,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: contributionRule.removed
@@ -1460,14 +1506,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: categoryBudget.added
@@ -1478,7 +1526,7 @@ components:
                     categoryId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
+                      $ref: "#/components/schemas/ActivityItem___schema16"
                   required:
                     - categoryId
                     - amountMinor
@@ -1511,14 +1559,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: categoryBudget.updated
@@ -1529,7 +1579,7 @@ components:
                     categoryId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema14"
+                      $ref: "#/components/schemas/ActivityItem___schema16"
                   required:
                     - categoryId
                     - amountMinor
@@ -1562,14 +1612,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: categoryBudget.removed
@@ -1610,14 +1662,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: carryOver.set
@@ -1629,10 +1683,10 @@ components:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     month:
                       anyOf:
-                        - $ref: "#/components/schemas/ActivityItem___schema21"
+                        - $ref: "#/components/schemas/ActivityItem___schema9"
                         - type: "null"
                     amountMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema22"
+                      $ref: "#/components/schemas/ActivityItem___schema23"
                   required:
                     - memberId
                     - month
@@ -1666,14 +1720,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: carryOver.removed
@@ -1685,7 +1741,7 @@ components:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     month:
                       anyOf:
-                        - $ref: "#/components/schemas/ActivityItem___schema21"
+                        - $ref: "#/components/schemas/ActivityItem___schema9"
                         - type: "null"
                   required:
                     - memberId
@@ -1719,14 +1775,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: accountBalance.set
@@ -1736,10 +1794,10 @@ components:
                   properties:
                     month:
                       anyOf:
-                        - $ref: "#/components/schemas/ActivityItem___schema21"
+                        - $ref: "#/components/schemas/ActivityItem___schema9"
                         - type: "null"
                     closingBalanceMinor:
-                      $ref: "#/components/schemas/ActivityItem___schema22"
+                      $ref: "#/components/schemas/ActivityItem___schema23"
                   required:
                     - month
                     - closingBalanceMinor
@@ -1772,14 +1830,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: accountBalance.removed
@@ -1789,7 +1849,7 @@ components:
                   properties:
                     month:
                       anyOf:
-                        - $ref: "#/components/schemas/ActivityItem___schema21"
+                        - $ref: "#/components/schemas/ActivityItem___schema9"
                         - type: "null"
                   required:
                     - month
@@ -1822,14 +1882,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: legacyRecurrence.created
@@ -1838,7 +1900,7 @@ components:
                 - type: object
                   properties:
                     title:
-                      $ref: "#/components/schemas/ActivityItem___schema15"
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   additionalProperties: false
                 - type: "null"
           required:
@@ -1868,14 +1930,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: legacyRecurrence.updated
@@ -1884,7 +1948,7 @@ components:
                 - type: object
                   properties:
                     title:
-                      $ref: "#/components/schemas/ActivityItem___schema15"
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   additionalProperties: false
                 - type: "null"
           required:
@@ -1914,14 +1978,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: legacyRecurrence.deleted
@@ -1930,7 +1996,7 @@ components:
                 - type: object
                   properties:
                     title:
-                      $ref: "#/components/schemas/ActivityItem___schema15"
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   additionalProperties: false
                 - type: "null"
           required:
@@ -1960,14 +2026,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: recurrence.created
@@ -1980,7 +2048,7 @@ components:
                     revisionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     title:
-                      $ref: "#/components/schemas/ActivityItem___schema15"
+                      $ref: "#/components/schemas/ActivityItem___schema17"
                   required:
                     - recurrenceId
                     - revisionId
@@ -2013,14 +2081,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: recurrence.config.updated
@@ -2084,14 +2154,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: recurrence.activated
@@ -2132,14 +2204,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: recurrence.deactivated
@@ -2180,14 +2254,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: recurrence.revision.discarded
@@ -2233,14 +2309,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: recurrence.deleted
@@ -2281,14 +2359,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: occurrence.generated
@@ -2301,7 +2381,7 @@ components:
                     revisionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     occurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                   required:
@@ -2338,14 +2418,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: occurrence.skipped
@@ -2356,7 +2438,7 @@ components:
                     recurrenceId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     occurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                   required:
                     - recurrenceId
                     - occurrenceKey
@@ -2389,14 +2471,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: occurrence.unskipped
@@ -2407,7 +2491,7 @@ components:
                     recurrenceId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     occurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                     choice:
                       type: string
                       enum:
@@ -2445,14 +2529,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: occurrence.linked
@@ -2463,7 +2549,7 @@ components:
                     recurrenceId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     occurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                   required:
@@ -2499,14 +2585,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: occurrence.reassigned
@@ -2517,7 +2605,7 @@ components:
                     recurrenceId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     occurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     previousRecurrenceId:
@@ -2525,7 +2613,7 @@ components:
                     previousOccurrenceId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     previousOccurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                   required:
                     - recurrenceId
                     - occurrenceKey
@@ -2562,14 +2650,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: occurrence.unlinked
@@ -2580,7 +2670,7 @@ components:
                     recurrenceId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     occurrenceKey:
-                      $ref: "#/components/schemas/ActivityItem___schema21"
+                      $ref: "#/components/schemas/ActivityItem___schema9"
                     transactionId:
                       $ref: "#/components/schemas/ActivityItem___schema0"
                     choice:
@@ -2621,14 +2711,16 @@ components:
               $ref: "#/components/schemas/ActivityItem___schema6"
             subject:
               $ref: "#/components/schemas/ActivityItem___schema7"
-            detailsUnavailable:
+            recurrenceTarget:
               $ref: "#/components/schemas/ActivityItem___schema8"
-            group:
-              $ref: "#/components/schemas/ActivityItem___schema9"
-            correlationId:
+            detailsUnavailable:
               $ref: "#/components/schemas/ActivityItem___schema10"
-            batchId:
+            group:
+              $ref: "#/components/schemas/ActivityItem___schema11"
+            correlationId:
               $ref: "#/components/schemas/ActivityItem___schema12"
+            batchId:
+              $ref: "#/components/schemas/ActivityItem___schema14"
             code:
               type: string
               const: legacy.unknown
@@ -2761,9 +2853,24 @@ components:
           additionalProperties: false
         - type: "null"
     ActivityItem___schema8:
+      type: object
+      properties:
+        recurrenceId:
+          $ref: "#/components/schemas/ActivityItem___schema0"
+        occurrenceKey:
+          $ref: "#/components/schemas/ActivityItem___schema9"
+        revisionId:
+          $ref: "#/components/schemas/ActivityItem___schema0"
+      required:
+        - recurrenceId
+      additionalProperties: false
+    ActivityItem___schema9:
+      type: string
+      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+    ActivityItem___schema10:
       type: boolean
       const: true
-    ActivityItem___schema9:
+    ActivityItem___schema11:
       type: object
       properties:
         key:
@@ -2782,52 +2889,49 @@ components:
         - source
         - scope
       additionalProperties: false
-    ActivityItem___schema10:
-      $ref: "#/components/schemas/ActivityItem___schema11"
-    ActivityItem___schema11:
+    ActivityItem___schema12:
+      $ref: "#/components/schemas/ActivityItem___schema13"
+    ActivityItem___schema13:
       type: string
       pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]{7,63}$
-    ActivityItem___schema12:
-      $ref: "#/components/schemas/ActivityItem___schema11"
-    ActivityItem___schema13:
+    ActivityItem___schema14:
+      $ref: "#/components/schemas/ActivityItem___schema13"
+    ActivityItem___schema15:
       type: string
       enum:
         - income
         - expense
-    ActivityItem___schema14:
+    ActivityItem___schema16:
       type: integer
       minimum: 0
       maximum: 9007199254740991
-    ActivityItem___schema15:
+    ActivityItem___schema17:
       type: string
       minLength: 1
       maxLength: 120
-    ActivityItem___schema16:
+    ActivityItem___schema18:
       type: string
       enum:
         - booked
         - pending
-    ActivityItem___schema17:
+    ActivityItem___schema19:
       anyOf:
         - $ref: "#/components/schemas/ActivityItem___schema0"
         - type: "null"
-    ActivityItem___schema18:
+    ActivityItem___schema20:
       anyOf:
         - type: string
           minLength: 1
           maxLength: 80
         - type: "null"
-    ActivityItem___schema19:
+    ActivityItem___schema21:
       type: string
-    ActivityItem___schema20:
+    ActivityItem___schema22:
       type: string
       enum:
         - owner
         - member
-    ActivityItem___schema21:
-      type: string
-      pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
-    ActivityItem___schema22:
+    ActivityItem___schema23:
       type: integer
       minimum: -9007199254740991
       maximum: 9007199254740991
@@ -15224,6 +15328,54 @@ paths:
                                 type: string
                             required:
                               - labelCode
+                        recurrenceAttention:
+                          type: object
+                          properties:
+                            recurrenceId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                            title:
+                              type: string
+                              minLength: 1
+                            bookings:
+                              minItems: 1
+                              type: array
+                              items:
+                                type: object
+                                properties:
+                                  transactionId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                  recurrenceId:
+                                    type: string
+                                    pattern: ^[a-f\d]{24}$
+                                  title:
+                                    type: string
+                                    minLength: 1
+                                  occurrenceKey:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  financialMonth:
+                                    type: string
+                                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                  status:
+                                    type: string
+                                    enum:
+                                      - pending
+                                      - booked
+                                required:
+                                  - transactionId
+                                  - recurrenceId
+                                  - title
+                                  - occurrenceKey
+                                  - financialMonth
+                                  - status
+                                additionalProperties: false
+                          required:
+                            - recurrenceId
+                            - title
+                            - bookings
+                          additionalProperties: false
                       required:
                         - id
                         - createdAt
@@ -15246,6 +15398,23 @@ paths:
                             - type: "null"
                         text:
                           type: string
+                        trigger:
+                          type: string
+                        recurrenceTarget:
+                          type: object
+                          properties:
+                            recurrenceId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                            occurrenceKey:
+                              type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                            revisionId:
+                              type: string
+                              pattern: ^[a-f\d]{24}$
+                          required:
+                            - recurrenceId
+                          additionalProperties: false
                       required:
                         - id
                         - date
@@ -15532,6 +15701,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -15721,6 +15905,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -15914,6 +16113,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -16100,6 +16314,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -16287,6 +16516,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -16512,6 +16756,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -16703,6 +16962,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -16878,6 +17152,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -17056,6 +17345,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -17243,6 +17547,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -17421,6 +17740,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -17593,6 +17927,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -17771,6 +18120,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -17961,6 +18325,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -18137,6 +18516,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -18308,6 +18702,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -18491,6 +18900,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -18672,6 +19096,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -18848,6 +19287,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -19024,6 +19478,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -19195,6 +19664,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -19377,6 +19861,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -19559,6 +20058,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -19736,6 +20250,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -19912,6 +20441,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -20088,6 +20632,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -20259,6 +20818,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -20441,6 +21015,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -20618,6 +21207,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -20796,6 +21400,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -20969,6 +21588,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -21139,6 +21773,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -21309,6 +21958,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -21479,6 +22143,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -21658,6 +22337,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -21854,6 +22548,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -22025,6 +22734,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -22196,6 +22920,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -22374,6 +23113,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -22545,6 +23299,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -22728,6 +23497,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -22903,6 +23687,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -23083,6 +23882,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -23262,6 +24076,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -23453,6 +24282,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -23637,6 +24481,21 @@ paths:
                                     - deleted
                                   additionalProperties: false
                                 - type: "null"
+                            recurrenceTarget:
+                              type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                revisionId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                              required:
+                                - recurrenceId
+                              additionalProperties: false
                             detailsUnavailable:
                               type: boolean
                               const: true
@@ -23925,6 +24784,39 @@ paths:
                       required:
                         - month
                         - spentByCategoryId
+                  recurrenceBookings:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        transactionId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        recurrenceId:
+                          type: string
+                          pattern: ^[a-f\d]{24}$
+                        title:
+                          type: string
+                          minLength: 1
+                        occurrenceKey:
+                          type: string
+                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                        financialMonth:
+                          type: string
+                          pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                        status:
+                          type: string
+                          enum:
+                            - pending
+                            - booked
+                      required:
+                        - transactionId
+                        - recurrenceId
+                        - title
+                        - occurrenceKey
+                        - financialMonth
+                        - status
+                      additionalProperties: false
                 required:
                   - account
                   - kpis
@@ -25823,6 +26715,21 @@ paths:
                             - recurrenceId
                             - occurrenceKey
                           additionalProperties: false
+                        recurrenceOccurrenceLink:
+                          anyOf:
+                            - type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                              required:
+                                - recurrenceId
+                                - occurrenceKey
+                              additionalProperties: false
+                            - type: "null"
                         transactionDeletePolicy:
                           type: string
                           enum:
@@ -27520,6 +28427,21 @@ paths:
                             - recurrenceId
                             - occurrenceKey
                           additionalProperties: false
+                        recurrenceOccurrenceLink:
+                          anyOf:
+                            - type: object
+                              properties:
+                                recurrenceId:
+                                  type: string
+                                  pattern: ^[a-f\d]{24}$
+                                occurrenceKey:
+                                  type: string
+                                  pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                              required:
+                                - recurrenceId
+                                - occurrenceKey
+                              additionalProperties: false
+                            - type: "null"
                         transactionDeletePolicy:
                           type: string
                           enum:
@@ -27649,6 +28571,21 @@ paths:
                                   - recurrenceId
                                   - occurrenceKey
                                 additionalProperties: false
+                              recurrenceOccurrenceLink:
+                                anyOf:
+                                  - type: object
+                                    properties:
+                                      recurrenceId:
+                                        type: string
+                                        pattern: ^[a-f\d]{24}$
+                                      occurrenceKey:
+                                        type: string
+                                        pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                                    required:
+                                      - recurrenceId
+                                      - occurrenceKey
+                                    additionalProperties: false
+                                  - type: "null"
                               transactionDeletePolicy:
                                 type: string
                                 enum:
@@ -27932,6 +28869,21 @@ paths:
                       - recurrenceId
                       - occurrenceKey
                     additionalProperties: false
+                  recurrenceOccurrenceLink:
+                    anyOf:
+                      - type: object
+                        properties:
+                          recurrenceId:
+                            type: string
+                            pattern: ^[a-f\d]{24}$
+                          occurrenceKey:
+                            type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                        required:
+                          - recurrenceId
+                          - occurrenceKey
+                        additionalProperties: false
+                      - type: "null"
                   transactionDeletePolicy:
                     type: string
                     enum:
@@ -28217,6 +29169,21 @@ paths:
                       - recurrenceId
                       - occurrenceKey
                     additionalProperties: false
+                  recurrenceOccurrenceLink:
+                    anyOf:
+                      - type: object
+                        properties:
+                          recurrenceId:
+                            type: string
+                            pattern: ^[a-f\d]{24}$
+                          occurrenceKey:
+                            type: string
+                            pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])$
+                        required:
+                          - recurrenceId
+                          - occurrenceKey
+                        additionalProperties: false
+                      - type: "null"
                   transactionDeletePolicy:
                     type: string
                     enum:

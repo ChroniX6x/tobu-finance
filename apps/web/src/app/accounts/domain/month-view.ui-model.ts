@@ -3,9 +3,9 @@
 // Alle Geldwerte sind in Minor-Units (Cent) gespeichert; Formatierung erfolgt im Template.
 
 export interface MonthViewKpisUi {
-  totalDueMinor: number;       // Monatsbedarf gesamt
-  totalPaidMinor: number;      // Eingezahlt gesamt
-  totalSpentMinor: number;     // Ausgegeben gesamt
+  totalDueMinor: number; // Monatsbedarf gesamt
+  totalPaidMinor: number; // Eingezahlt gesamt
+  totalSpentMinor: number; // Ausgegeben gesamt
   carryoverTotalMinor: number; // Übertrag gesamt
 }
 
@@ -80,4 +80,5 @@ export interface MonthViewUi {
   carryovers: MonthViewCarryoverUi[];
   /** Last 6 months of category spend for the history chart */
   categoryHistory: MonthViewCategoryHistoryUi[];
+  recurrenceBookings?: import('@tobu/contracts/views').RecurrenceBookingLink[];
 }

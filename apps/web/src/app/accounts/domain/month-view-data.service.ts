@@ -69,6 +69,7 @@ export class MonthViewDataService {
       categoryHistory: (api.categoryHistory ?? []).map((h) =>
         this.mapCategoryHistory(h),
       ),
+      recurrenceBookings: api.recurrenceBookings ?? [],
     };
   }
 

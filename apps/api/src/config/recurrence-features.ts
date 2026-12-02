@@ -10,6 +10,7 @@ export const recurrenceAssignmentEnabled = recurrenceLinkEnabled && process.env.
 export const recurrenceLinkedDeleteEnabled = recurrenceAssignmentEnabled && process.env.TOBU_TEST_ENABLE_V22_LINKED_DELETE === '1';
 export const recurrenceDeleteEnabled = recurrenceDetailReadEnabled && process.env.TOBU_TEST_ENABLE_V23_DELETE === '1';
 export const recurrenceDiscardEnabled = recurrenceDetailReadEnabled && process.env.TOBU_TEST_ENABLE_V24_DISCARD === '1';
+export const recurrenceInteropEnabled = recurrenceDetailReadEnabled && process.env.TOBU_TEST_ENABLE_V25_INTEROP === '1';
 
 export const recurrenceFeatures = Object.freeze({
     implemented: false,

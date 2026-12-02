@@ -85,12 +85,26 @@ export class AccountOverviewState {
   }
 
   // ---- Actions ----
-  @Action(LoadAccountOverview)
+  @Action(LoadAccountOverview, { cancelUncompleted: true })
   loadOverview(
     ctx: StateContext<AccountOverviewStateModel>,
     { accountId }: LoadAccountOverview,
   ) {
-    ctx.patchState({ loading: true, error: null });
+    const switchingAccount = ctx.getState().data?.account.id !== accountId;
+    ctx.patchState({
+      loading: true,
+      error: null,
+      ...(switchingAccount
+        ? {
+            data: null,
+            ui: {
+              lineChartData: { labels: [], datasets: [] },
+              doughnutData: { labels: [], datasets: [] },
+              pieChartData: { labels: [], datasets: [] },
+            },
+          }
+        : {}),
+    });
 
     const toMajor = (v?: number) => (v ?? 0) / 100;
     const fmtMonth = (iso?: string) =>

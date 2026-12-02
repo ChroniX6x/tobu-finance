@@ -65,6 +65,7 @@ export class AccountShell {
         }
       });
 
+    let previousPath = '';
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -73,6 +74,17 @@ export class AccountShell {
       )
       .subscribe(() => {
         const url = this.router.url;
+        const path = url.split('?')[0] ?? '';
+        const accountId = this.accountId();
+        const overviewPath = `/accounts/${accountId}`;
+        if (
+          accountId &&
+          path === overviewPath &&
+          previousPath.startsWith(overviewPath + '/')
+        ) {
+          this.store.dispatch(new LoadAccountOverview(accountId));
+        }
+        previousPath = path;
         if (url.includes('/transactions')) this.activeTab.set('transactions');
         else if (url.includes('/month')) this.activeTab.set('month');
         else if (url.includes('/planning')) this.activeTab.set('planning');

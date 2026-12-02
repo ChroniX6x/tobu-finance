@@ -7,7 +7,7 @@ import {
   untracked,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
 import { Store, select } from '@ngxs/store';
@@ -34,6 +34,7 @@ import { MonthViewState } from './month-view.state';
 import { LoadMonthView } from './month-view.actions';
 import { EinzahlungDrawer } from './components/einzahlung-drawer';
 import { MonthViewMemberUi } from '@/accounts/domain/month-view.ui-model';
+import { recurrenceDestination } from '../recurrences/recurrence-navigation';
 import {
   formatBankDate,
   formatMonthKey,
@@ -65,6 +66,7 @@ import {
     ChartModule,
     SlicePipe,
     EinzahlungDrawer,
+    RouterLink,
   ],
 })
 export class MonthView {
@@ -74,6 +76,7 @@ export class MonthView {
   protected readonly loading = select(MonthViewState.loading);
   protected readonly error = select(MonthViewState.error);
   protected readonly data = select(MonthViewState.data);
+  protected readonly recurrenceDestination = recurrenceDestination;
   protected readonly kpis = select(MonthViewState.kpis);
   protected readonly members = select(MonthViewState.members);
   protected readonly categories = select(MonthViewState.categories);

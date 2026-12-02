@@ -1,5 +1,6 @@
 import { toMonthAnchorISO } from '../utils/date.js';
 import { now as nowFromClock } from '../lib/clock.js';
+import type { RecurrenceAttention } from '@tobu/contracts/views';
 
 export type InsightKind = 'warning' | 'info' | 'critical' | 'task';
 export type InsightSeverity = 'info' | 'warn' | 'error';
@@ -16,12 +17,14 @@ export interface Insight {
     params?: Record<string, unknown>;
     entityRef?: { type: 'transaction' | 'category' | 'member' | 'account'; id: string };
     actions?: Array<{ labelCode: string; route?: string }>;
+    recurrenceAttention?: RecurrenceAttention;
 }
 
 type BuildParams = {
     accountId: string;
     currentMonthISO: string;
     pendingRecurringCount: number;
+    recurrenceAttention?: RecurrenceAttention[];
     extraContribCount: number;
     extraContribSumMinor: number;
     forecastMinor: number;
@@ -56,7 +59,7 @@ export function buildInsights(p: BuildParams): Insight[] {
         });
     }
 
-    if (p.pendingRecurringCount > 0) {
+    if (!p.recurrenceAttention && p.pendingRecurringCount > 0) {
         out.push({
             id: `ins:recurring-pending:${monthISO}`,
             createdAt: now,
@@ -66,7 +69,19 @@ export function buildInsights(p: BuildParams): Insight[] {
             scope: 'all',
             code: 'recurring-pending',
             params: { count: p.pendingRecurringCount, monthISO },
-            actions: [{ labelCode: 'review_recurring', route: `/accounts/${p.accountId}/recurring?month=${monthQuery}` }]
+            actions: [{ labelCode: 'review_recurring', route: `/accounts/${p.accountId}/transactions` }]
+        });
+    }
+
+    for (const attention of p.recurrenceAttention ?? []) {
+        out.push({
+            id: `ins:recurrence-open:${attention.recurrenceId}`,
+            createdAt: now,
+            kind: 'task',
+            severity: 'warn',
+            scope: 'all',
+            code: 'recurrence-open-past',
+            recurrenceAttention: attention
         });
     }
 

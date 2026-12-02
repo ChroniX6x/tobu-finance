@@ -20,6 +20,8 @@ import { validateQuery } from '../middleware/validate.js';
 import { monthRangeFromISO, toMonthAnchorISO } from '../utils/date.js';
 import { now } from '../lib/clock.js';
 import { incomeWeights, distribute, type Dist } from '../utils/contrib.js';
+import { recurrenceInteropEnabled } from '../config/recurrence-features.js';
+import { readRecurrenceBookings } from '../services/recurrence-insights.js';
 
 // ---- Validation ----
 const r = Router();
@@ -320,6 +322,7 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
 
     // Resolve display month label (YYYY-MM)
     const resolvedMonthLabel = monthParam ?? monthKeyOfUtcDate(monthStart);
+    const recurrenceBookings = recurrenceInteropEnabled ? await readRecurrenceBookings(req, id, { month: monthKeyOfUtcDate(monthStart) }) : undefined;
 
     res.json({
         account: {
@@ -338,7 +341,8 @@ r.get('/:id/month-view', validateQuery(QueryMonthView), async (req, res) => {
         contributionBreakdown,
         memberIncomes: memberIncomesResult,
         carryovers: carryoversResult,
-        categoryHistory
+        categoryHistory,
+        ...(recurrenceBookings ? { recurrenceBookings: recurrenceBookings.links } : {})
     });
 });
 

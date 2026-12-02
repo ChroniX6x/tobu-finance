@@ -10,6 +10,7 @@ import {
     decodeStoredEvent,
     clipActivityText,
     renderActivityActor,
+    ACTIVITY_TRIGGER_LABELS_DE,
     renderActivityText,
     type ActivityItem,
     type ActivityPage,
@@ -23,6 +24,12 @@ import Member from '../models/Member.js';
 import Event from '../models/Event.js';
 import { isRecurrenceActivityCode } from '@tobu/contracts/activity';
 import { ACTIVITY_READ_INDEX, activityStorageRanges } from './activity-storage.js';
+import { recurrenceInteropEnabled } from '../config/recurrence-features.js';
+import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
+import RecurrenceRevision from '../models/RecurrenceRevision.js';
+import Transaction from '../models/Transaction.js';
+import type { OccurrenceRow, ParentRow, RevisionRow } from './recurrence-detail.js';
+import { isValidOccurrenceLink, readRecurrenceDestinations } from './recurrence-insights.js';
 
 export class ActivityReadError extends Error {
     constructor(
@@ -175,6 +182,13 @@ export async function readAccountActivity(req: Request, accountIdInput: unknown,
                     memberIds,
                     session
                 );
+                const recurrenceTargets = recurrenceInteropEnabled
+                    ? await readRecurrenceTargets(
+                          decoded.map((value) => value.item),
+                          accountId,
+                          session
+                      )
+                    : null;
                 for (let i = 0; i < decoded.length; i++) {
                     const value = decoded[i]!;
                     const item = value.item;
@@ -182,7 +196,21 @@ export async function readAccountActivity(req: Request, accountIdInput: unknown,
                     after = { v: 1, accountId, date: item.occurredAt, id: item.id, filter };
                     if (item.actor.kind === 'user') item.actor = { kind: 'user', ...(byUser.get(value.refs.actorUserId ?? '') ?? { memberId: null, displayName: null }) };
                     if (value.refs.initiatedByUserId) item.trigger.initiatedBy = byUser.get(value.refs.initiatedByUserId) ?? { memberId: null, displayName: null };
-                    if (isRecurrenceActivityCode(item.code) || refsOf(item).some((ref) => !scope.allowed.has(ref.kind + ':' + ref.id))) {
+                    if (isRecurrenceActivityCode(item.code)) {
+                        const target = recurrenceTargets?.get(item.id);
+                        const financialRefsAllowed = refsOf(item)
+                            .filter((ref) => ref.kind !== 'recurrence' && ref.kind !== 'occurrence')
+                            .every((ref) => scope.allowed.has(ref.kind + ':' + ref.id));
+                        if (target && item.subject && financialRefsAllowed) {
+                            item.recurrenceTarget = target;
+                            item.subject.deleted = false;
+                            item.subject.label = subjectNames[item.subject.kind];
+                        } else {
+                            item.subject = null;
+                            item.params = null;
+                            item.detailsUnavailable = true;
+                        }
+                    } else if (refsOf(item).some((ref) => !scope.allowed.has(ref.kind + ':' + ref.id))) {
                         item.subject = null;
                         item.params = null;
                         item.detailsUnavailable = true;
@@ -267,4 +295,82 @@ async function referenceScope(items: ActivityItem[], accountId: string, memberId
     return { allowed, live };
 }
 
-export const previewActivity = (page: ActivityPage) => page.items.map((item) => ({ id: item.id, date: item.occurredAt, user: renderActivityActor(item.actor), text: renderActivityText(item) }));
+async function readRecurrenceTargets(items: ActivityItem[], id: string, session: ClientSession) {
+    const accountId = new Types.ObjectId(id);
+    const events = items.filter((item) => isRecurrenceActivityCode(item.code) && item.code !== 'recurrence.deleted');
+    const result = new Map<string, NonNullable<ActivityItem['recurrenceTarget']>>();
+    if (!events.length) return result;
+    const rootIds = new Set<string>();
+    const slotIds = new Set<string>();
+    const revisionIds = new Set<string>();
+    for (const item of events) {
+        const params = item.params;
+        if (!params || !('recurrenceId' in params)) continue;
+        rootIds.add(String(params.recurrenceId));
+        if (item.subject?.kind === 'occurrence') slotIds.add(item.subject.id);
+        if ('previousRecurrenceId' in params) rootIds.add(String(params.previousRecurrenceId));
+        if ('previousOccurrenceId' in params) slotIds.add(String(params.previousOccurrenceId));
+        for (const key of ['revisionId', 'previousRevisionId', 'restoredRevisionId']) {
+            const value = (params as Record<string, unknown>)[key];
+            if (typeof value === 'string') revisionIds.add(value);
+        }
+    }
+    const { live: liveRoots, titles } = await readRecurrenceDestinations(accountId, [...rootIds], session);
+    const slots = await RecurrenceOccurrence.find({ accountId, _id: { $in: [...slotIds] } })
+        .session(session)
+        .lean<OccurrenceRow[]>();
+    for (const slot of slots) revisionIds.add(String(slot.sourceRevisionId));
+    const parents = await Transaction.find({ accountId, parentTransactionId: null, _id: { $in: slots.flatMap((slot) => (slot.parentTransactionId ? [slot.parentTransactionId] : [])) } })
+        .session(session)
+        .lean<ParentRow[]>();
+    const revisions = await RecurrenceRevision.find({ accountId, _id: { $in: [...revisionIds] } })
+        .session(session)
+        .lean<RevisionRow[]>();
+    const byParent = new Map(parents.map((parent) => [String(parent._id), parent]));
+    const bySlot = new Map(slots.map((slot) => [String(slot._id), slot]));
+    const byRevision = new Map(revisions.map((revision) => [String(revision._id), revision]));
+    for (const item of events) {
+        if (!item.params || !item.subject || !('recurrenceId' in item.params)) continue;
+        const params = item.params as {
+            recurrenceId: string;
+            occurrenceKey?: OccurrenceRow['occurrenceKey'];
+            revisionId?: string;
+            previousRevisionId?: string;
+            restoredRevisionId?: string;
+            previousRecurrenceId?: string;
+            previousOccurrenceId?: string;
+            previousOccurrenceKey?: string;
+        };
+        const { recurrenceId, occurrenceKey, revisionId } = params;
+        if (!liveRoots.has(recurrenceId)) continue;
+        if ((!revisionId || occurrenceKey) && !titles.has(recurrenceId)) continue;
+        if (item.subject.kind === 'recurrence' && item.subject.id !== recurrenceId) continue;
+        if (item.subject.kind === 'occurrence') {
+            const slot = bySlot.get(item.subject.id);
+            if (
+                !slot ||
+                String(slot.recurrenceId) !== recurrenceId ||
+                slot.occurrenceKey !== occurrenceKey ||
+                String(byRevision.get(String(slot.sourceRevisionId))?.recurrenceId) !== recurrenceId ||
+                !isValidOccurrenceLink(slot, byParent.get(String(slot.parentTransactionId)))
+            )
+                continue;
+        }
+        if ([revisionId, params.previousRevisionId, params.restoredRevisionId].some((target) => target && String(byRevision.get(target)?.recurrenceId) !== recurrenceId)) continue;
+        if (params.previousOccurrenceId) {
+            const prior = bySlot.get(params.previousOccurrenceId);
+            if (!params.previousRecurrenceId || !liveRoots.has(params.previousRecurrenceId) || !prior || String(prior.recurrenceId) !== params.previousRecurrenceId || prior.occurrenceKey !== params.previousOccurrenceKey) continue;
+        }
+        result.set(item.id, { recurrenceId, ...(occurrenceKey ? { occurrenceKey } : {}), ...(!occurrenceKey && revisionId ? { revisionId } : {}) });
+    }
+    return result;
+}
+
+export const previewActivity = (page: ActivityPage) =>
+    page.items.map((item) => ({
+        id: item.id,
+        date: item.occurredAt,
+        user: renderActivityActor(item.actor),
+        text: renderActivityText(item),
+        ...(recurrenceInteropEnabled ? { trigger: ACTIVITY_TRIGGER_LABELS_DE[item.trigger.kind], ...(item.recurrenceTarget ? { recurrenceTarget: item.recurrenceTarget } : {}) } : {})
+    }));

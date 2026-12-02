@@ -13,6 +13,8 @@ import { AccountMemberUi } from '@/accounts/domain/account-overview.ui-model';
 import { formatMonthValue } from '@/shared/utils/calendar-picker';
 import { RouterLink } from '@angular/router';
 import { formatActivityInstant } from '../activity/activity-presentation';
+import { recurrenceDestination } from '../recurrences/recurrence-navigation';
+import type { RecurrenceAttention } from '@tobu/contracts/views';
 
 @Component({
   selector: 'tbf-account-overview',
@@ -55,6 +57,26 @@ export class AccountOverview {
   doughnutData = select(AccountOverviewState.doughnutData);
   pieChartData = select(AccountOverviewState.pieChartData);
   insights = select(AccountOverviewState.insights);
+  protected readonly recurrenceDestination = recurrenceDestination;
+  protected readonly recurrenceAttention = computed(() =>
+    this.insights().flatMap((insight) =>
+      insight.recurrenceAttention ? [insight.recurrenceAttention] : [],
+    ),
+  );
+
+  protected attentionMonths(attention: RecurrenceAttention) {
+    return [
+      ...new Set(attention.bookings.map((item) => item.occurrenceKey)),
+    ].sort();
+  }
+
+  protected attentionQuery(months: string[]) {
+    return {
+      historyStatus: 'pending',
+      historyFromMonth: months[0],
+      historyToMonth: months.at(-1),
+    };
+  }
   timeline = select(AccountOverviewState.timeline);
   loading = select(AccountOverviewState.loading);
 

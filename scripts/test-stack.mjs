@@ -86,6 +86,7 @@ try {
         env.TOBU_TEST_ENABLE_V22_LINKED_DELETE = '1';
         env.TOBU_TEST_ENABLE_V23_DELETE = '1';
         env.TOBU_TEST_ENABLE_V24_DISCARD = '1';
+        env.TOBU_TEST_ENABLE_V25_INTEROP = '1';
         for (const kind of ['ACCESS', 'REFRESH']) {
             const keys = generateKeyPairSync('rsa', { modulusLength: 2048, privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' } });
             env[`JWT_${kind}_PRIVATE_KEY_PEM`] = keys.privateKey;

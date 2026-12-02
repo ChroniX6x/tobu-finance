@@ -661,7 +661,15 @@
   @if (historyRows(); as rows) {
     <ul class="occurrence-list history-list">
       @for (item of rows.items; track item.id) {
-        <li class="history-row">
+        <li
+          class="history-row"
+          [attr.aria-current]="
+            historyFromMonth() === item.occurrenceKey &&
+            historyToMonth() === item.occurrenceKey
+              ? 'true'
+              : null
+          "
+        >
           <div class="history-row-values">
             <strong>
               Geplant für:

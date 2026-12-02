@@ -7,8 +7,8 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { select, Store } from '@ngxs/store';
-import { ActivatedRoute, Router } from '@angular/router';
-import { combineLatest, map } from 'rxjs';
+import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
+import { combineLatest, filter, map, startWith } from 'rxjs';
 import { SplitterModule } from 'primeng/splitter';
 import { ButtonModule } from 'primeng/button';
 import { TransactionPageState } from '../state/transaction-page.state';
@@ -83,34 +83,46 @@ export class TransactionsPage {
           this.store.dispatch(new ResetRecurrenceList());
         }
       });
-    this.route.queryParamMap
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((params) => {
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        startWith(null),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe(() => {
+        const params = this.route.snapshot.queryParamMap;
         const transactionId = params.get('transactionId');
-        if (transactionId && transactionId !== this.selectedTransactionQuery) {
-          this.selectedTransactionQuery = transactionId;
-          const accountId = this.accountId();
+        const accountId =
+          (accountRoute ?? this.route).snapshot.paramMap.get('accountId') ?? '';
+        const selection =
+          transactionId && accountId ? `${accountId}/${transactionId}` : null;
+        if (
+          transactionId &&
+          selection &&
+          selection !== this.selectedTransactionQuery
+        ) {
+          this.selectedTransactionQuery = selection;
           if (accountId) {
-            this.store
-              .dispatch(
-                new LoadTransactions({
-                  accountId,
-                  transactionId,
-                  parentTransactionId: 'null',
-                  monthFrom: null,
-                  monthTo: null,
-                  categoryIds: null,
-                  q: null,
-                  status: null,
-                  page: 1,
-                }),
-              )
-              .subscribe(() =>
-                this.store.dispatch(new SelectTransaction(transactionId)),
-              );
+            this.store.dispatch(
+              new LoadTransactions({
+                accountId,
+                transactionId,
+                parentTransactionId: 'null',
+                monthFrom: null,
+                monthTo: null,
+                categoryIds: null,
+                q: null,
+                status: null,
+                page: 1,
+              }),
+            );
           }
-        } else if (!transactionId) {
+        } else if (!transactionId && this.selectedTransactionQuery) {
           this.selectedTransactionQuery = null;
+          if (accountId)
+            this.store.dispatch(
+              new LoadTransactions({ accountId, transactionId: null, page: 1 }),
+            );
         }
         const inDetailRoute = this.selectedRecurrenceId() !== null;
         this.showTemplates.set(

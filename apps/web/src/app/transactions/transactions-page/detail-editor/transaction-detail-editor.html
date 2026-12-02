@@ -39,6 +39,23 @@
     }
 
     @if (selectedTx(); as transaction) {
+      @if (transaction.recurrenceOccurrenceLink; as target) {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'recurrences',
+            target.recurrenceId,
+            'history',
+          ]"
+          [queryParams]="{
+            historyFromMonth: target.occurrenceKey,
+            historyToMonth: target.occurrenceKey,
+          }"
+          >Vorlagentermin öffnen</a
+        >
+      }
       @if (transaction.transactionDeletePolicy === "linked") {
         <a
           [routerLink]="[

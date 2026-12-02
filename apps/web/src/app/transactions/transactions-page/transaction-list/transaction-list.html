@@ -177,26 +177,34 @@
               tooltipPosition="top"
               (onClick)="addSplit(tx, $event)"
             />
-            @if (tx.generatedBooking; as origin) {
-              @if (origin.recurrenceId) {
+            @if (
+              tx.recurrenceOccurrenceLink === undefined
+                ? tx.generatedBooking
+                : tx.recurrenceOccurrenceLink;
+              as target
+            ) {
+              @if (target.recurrenceId) {
                 <a
                   [routerLink]="[
                     '/accounts',
                     accountId(),
                     'transactions',
                     'recurrences',
-                    origin.recurrenceId,
+                    target.recurrenceId,
                     'history',
                   ]"
                   [queryParams]="{
-                    historyFromMonth: origin.occurrenceKey,
-                    historyToMonth: origin.occurrenceKey,
+                    historyFromMonth: target.occurrenceKey,
+                    historyToMonth: target.occurrenceKey,
                   }"
                   (click)="$event.stopPropagation()"
                   >Vorlagentermin</a
                 >
               }
-            } @else if (tx.transactionDeletePolicy !== "protected") {
+            }
+            @if (
+              !tx.generatedBooking && tx.transactionDeletePolicy !== "protected"
+            ) {
               <p-button
                 icon="pi pi-trash"
                 ariaLabel="Buchung löschen"

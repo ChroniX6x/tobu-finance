@@ -144,6 +144,53 @@
     </div>
   </div>
 
+  @if (
+    !loading() && recurrenceAttention().length && account();
+    as currentAccount
+  ) {
+    <section class="card mt-4" aria-labelledby="recurrence-attention-title">
+      <h2 id="recurrence-attention-title">
+        Offene Vorlagenbuchungen aus früheren Monaten
+      </h2>
+      @for (attention of recurrenceAttention(); track attention.recurrenceId) {
+        @let months = attentionMonths(attention);
+        <article class="mt-3 border-t border-surface pt-3">
+          <h3 class="font-semibold">{{ attention.title }}</h3>
+          <p>{{ attention.bookings.length }} offen · {{ months.join(", ") }}</p>
+          <ul class="mt-1 grid gap-1">
+            @for (booking of attention.bookings; track booking.transactionId) {
+              <li>
+                <a
+                  class="underline"
+                  [routerLink]="[
+                    '/accounts',
+                    currentAccount.id,
+                    'transactions',
+                  ]"
+                  [queryParams]="{ transactionId: booking.transactionId }"
+                  >{{ booking.title }} · {{ booking.occurrenceKey }}</a
+                >
+              </li>
+            }
+          </ul>
+          <a
+            class="underline"
+            [routerLink]="[
+              '/accounts',
+              currentAccount.id,
+              'transactions',
+              'recurrences',
+              attention.recurrenceId,
+              'history',
+            ]"
+            [queryParams]="attentionQuery(months)"
+            >Offene Termine ansehen</a
+          >
+        </article>
+      }
+    </section>
+  }
+
   <!-- Quick Stats -->
   <div class="grid md:grid-cols-4 gap-4 my-4">
     @if (quickStats()) {
@@ -282,9 +329,22 @@
             >{{ activityDate(event.date) }}</time
           >
           <span class="font-semibold text-color">{{ event.user || "—" }}</span>
+          @if (event.trigger) {
+            <span class="text-sm">{{ event.trigger }}</span>
+          }
           <span class="text-sm text-muted-color text-center">{{
             event.text
           }}</span>
+          @if (event.recurrenceTarget && account(); as currentAccount) {
+            @let target =
+              recurrenceDestination(currentAccount.id, event.recurrenceTarget);
+            <a
+              class="underline"
+              [routerLink]="target.commands"
+              [queryParams]="target.query"
+              >Vorlagenbezug öffnen</a
+            >
+          }
         </div>
       </ng-template>
     </p-timeline>

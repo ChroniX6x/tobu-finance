@@ -69,7 +69,7 @@ export type OccurrenceRow = {
     resolution: 'generated' | 'manualLinked' | 'skipped' | 'intentionallyReleased';
     parentTransactionId: Types.ObjectId | null;
 };
-type ParentRow = {
+export type ParentRow = {
     _id: Types.ObjectId;
     accountId: Types.ObjectId;
     title: string;
@@ -138,7 +138,7 @@ function sameAssignment(left: Assignment | null | undefined, right: OccurrenceRo
     return !!left && id(left.recurrenceId) === id(right.recurrenceId) && left.occurrenceKey === right.occurrenceKey && id(left.sourceRevisionId) === id(right.sourceRevisionId);
 }
 
-function parentFor(occurrence: OccurrenceRow, parent: ParentRow | undefined) {
+export function parentFor(occurrence: OccurrenceRow, parent: ParentRow | undefined) {
     const requiresParent = occurrence.resolution === 'generated' || occurrence.resolution === 'manualLinked';
     if (!requiresParent) {
         if (occurrence.parentTransactionId !== null) throw new InvalidRecurrenceDetailData();

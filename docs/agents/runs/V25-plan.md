@@ -1,0 +1,39 @@
+# V25 – Offene Vorlagenbuchungen im Konto finden
+
+**Ausgangslage.** `feature/recurrences_2` auf `db4b83a` mit sauberem Arbeitsbaum vor der Planung. V24 ist mit A/Q-PASS abgeschlossen. Buchungsliste und Ausführungshistorie kennen Vorlagenherkunft und Monatsfilter bereits. Der alte Kontohinweis verlinkt auf den fehlenden Pfad `/accounts/:id/recurring`. Vorlagenereignisse werden derzeit bei der Activity-Ausgabe generell ausgeblendet, was ihre Objektbezüge betrifft. [V24-Abnahme](V24.md)
+
+## Was der Nutzer sehen soll
+
+Zwei offene Buchungen aus vergangenen Monaten derselben Vorlage ergeben **einen Hinweis** auf der Kontoübersicht. Er nennt Anzahl und Monate und bietet Links zu beiden Buchungen sowie zur gefilterten Vorlagenhistorie. Eine offene Buchung des aktuellen Kontomonats zählt weiterhin als offen. Sie löst keinen Hinweis auf einen alten offenen Vorgang aus. In der Monatsansicht und der Buchungsliste führen Links zur tatsächlichen Buchung oder zum konkreten Vorlagentermin.
+
+## Umsetzung
+
+1. **Hinweise aus echten Buchungen berechnen.** Echte offene Hauptbuchungen und ihre gültigen Vorkommen für das autorisierte Konto abgleichen. Nach Vorlage und fachlichem Vorkommensmonat gruppieren. Teilbuchungen, virtuelle Vorschauen und Erledigtes zählen nicht mit. Offene Altbuchungen deaktivierter Vorlagen bleiben bis zur tatsächlichen Klärung sichtbar. Den defekten Legacy-Link durch die vorhandenen Buchungsrouten ersetzen. Nach Buchen, Aussetzen, Verknüpfen und Deaktivieren die Hinweise aus den gespeicherten Daten neu laden.
+2. **Direktlinks und Monatsansicht verbinden.** Die vorhandene Buchungsauswahl und Vorlagenhistorie wiederverwenden. Der Link öffnet die konkrete Ausführung und berücksichtigt Konto, Vorkommensmonat und Filter. Bei verspätet gebuchten Zahlungen bleibt der tatsächliche Finanzmonat vom geplanten Termin getrennt. Monatswechsel bleiben lesend. Salden, private Zahlungen, Budgets und Beitragsregeln verwenden weiter ihre bestehenden Berechnungen.
+3. **Activity richtig verlinken.** Kontoübersicht und Activity nutzen dieselbe bereits vorhandene Projektion. Lebende Vorlagen und Vorkommen über die neuen kontogebundenen Daten auflösen und geprüfte Referenzen verlinken. Bei gelöschten oder nicht freigebbaren Bezügen den Ereignistext neutral und linkfrei zeigen. Die 20er-Vorschau, Actor-Anzeige, Filter und Cursor bleiben konsistent.
+
+## Geplante Dateien
+
+| Dateien | Aufgabe |
+| --- | --- |
+| `apps/api/src/routes/account-overview.ts`, `apps/api/src/routes/month-view.ts`, `apps/api/src/services/insights.ts`, `apps/api/src/services/recurrence-insights.ts` (neu), `apps/api/src/config/recurrence-features.ts` | Echte offene Einträge und autorisierte Ziele ermitteln, im Overview bündeln und im Month-Readmodel bereitstellen. Testfreischaltung für den neuen Pfad. |
+| `apps/api/src/services/recurrence-detail.ts` | Die vorhandene Validierung von Ausführung und Hauptbuchung auch vor dem Ausgeben von Verweisen nutzen. |
+| `apps/api/src/routes/transactions.ts`, `apps/web/src/app/transactions/transactions-page/transactions-page.ts`, `apps/web/src/app/transactions/transactions-page/transaction-list/transaction-list.html`, `apps/web/src/app/transactions/transactions-page/detail-editor/transaction-detail-editor.html`, `apps/web/src/app/accounts/recurrences/recurrence-detail.component.ts` und `apps/web/src/app/accounts/recurrences/recurrence-detail.component.html` | Vorhandene Herkunft und Auswahl prüfen. Konto, geplanten Termin, Finanzmonat und exakte Historienauswahl durchreichen und die betroffene Zeile markieren. |
+| `apps/web/src/app/transactions/state/transaction-page.state.ts`, `apps/web/src/app/transactions/transactions-page/transactions-page.routes.ts` | Frühere Listenanfragen bei neuer Auswahl abbrechen. Kontowechsel mit frischen Filtern beginnen und eine Einzelbuchungsauswahl aus der URL ableiten. |
+| `packages/contracts/src/views.ts`, `packages/contracts/src/activity.ts`, `packages/contracts/src/transactions.ts`, `apps/api/docs/openapi.yaml` | Typisierte Hinweis-, Monats- und Activity-Bezüge ergänzen. Den Transaktionsvertrag nur für zusätzliche fachlich belegte Herkunftsfelder ändern. |
+| `apps/web/src/app/accounts/account-overview/account-overview.ts`, `apps/web/src/app/accounts/account-overview/account-overview.html`, `apps/web/src/app/accounts/domain/account-overview.ui-model.ts`, `apps/web/src/app/accounts/domain/account-overview-data.service.ts`, `apps/web/src/app/accounts/state/account-overview.state.ts` | Hinweise lesbar anzeigen, Einzelziele öffnen und den aktualisierten Konto-Readmodel-Stand übernehmen. |
+| `apps/web/src/app/accounts/account-shell/account-shell.ts`, `apps/web/src/app/accounts/recurrences/recurrence-navigation.ts` (neu) | Kontoübersicht bei Rückkehr aus einer Unteransicht nachladen. Direktlinks aus geprüftem Konto, Vorkommensmonat und Revision zentral bilden. |
+| `apps/web/src/app/accounts/month-view/month-view.ts`, `apps/web/src/app/accounts/month-view/month-view.html`, `apps/web/src/app/accounts/domain/month-view.ui-model.ts`, `apps/web/src/app/accounts/domain/month-view-data.service.ts` | Month-Readmodel auf bestehende Buchungs- und Vorlagendetails verlinken, ohne die Finanzdarstellung umzubauen. |
+| `apps/api/src/services/activity-read.ts`, `apps/web/src/app/accounts/activity/account-activity.ts`, `apps/web/src/app/accounts/activity/account-activity.html` | Nur kontogebundene Live-Referenzen als Ziel anbieten. Ereignisse zu gelöschten Vorlagen und verworfenen Versionen korrekt darstellen. |
+| `apps/api/tests/fixtures/activity-stack.mjs`, `scripts/test-stack.mjs`, `apps/api/tests/integration/recurrence-v25-interop.test.mjs`, `apps/web/tests/e2e/recurrence-v25-interop.real.spec.ts`, `docs/agents/runs/V25.md` | Isolierte Laufzeitnachweise und Übergabe. Betroffene vorhandene Activity-/Übersichts-Fixtures vor dem Lauf mit den neuen Verträgen abgleichen und notwendige Änderungen im Plan nachtragen. |
+
+## Abnahme
+
+- **A-V25** · UC-R09/R10, GUI-01/07/14/17 und E2E-09. Zwei alte offene Buchungen ergeben einen Hinweis mit zwei erreichbaren Einzelzielen. Der aktuelle Monat löst keinen Althinweis aus. Hinweise reagieren auf echte Änderungen. Kontoübersicht, Monatsansicht und Buchungsliste öffnen die richtigen Buchungen und Termine auf Desktop und Mobil.
+- **Q-V25** · R-EV-19/20 und betroffene IT-Szenarien. Isoliert Actor und Trigger, Activity-Vorschau mit 20 Einträgen, Filter und Cursor, Fremdkonto-Schutz und gelöschte oder verworfene Bezüge prüfen. Finanzwerte und Zähler vor und nach lesender Navigation vergleichen. Monatswechsel, reine Vorschauen und ein Ensure ohne Änderung erzeugen keine zusätzlichen Buchungen oder Events.
+- Betroffene Verträge und Regressionen gezielt bündeln, echte API-/MongoDB- und Browsernachweise sowie unabhängigen Schlussreview festhalten. Das Vollgate folgt in V28. Aktuell ist kein Planungsblocker bekannt.
+- Nach dem Browser-Prozesscheckpoint die Übersicht mit Speichern und die mobile Monatsansicht mit Rückkehr als zwei separat vorbereitete Fälle in `recurrence-v25-interop.real.spec.ts` prüfen. Für echte Transaktionslisten den vorhandenen Response-Validator vor der Übergabe an Chromium verwenden. Zeitlimits und Vertragsprüfungen bleiben gleich.
+
+**Quellen.** [Originalplan 01](../../../../tobu-finance-agent-docs/01_Buchungsvorlagen_Implementierungsplan.md) V25, §25.V25, R-EV-19/20, DEC-0050 und §61.8 · [Kalenderplan 02](../../../../tobu-finance-agent-docs/02_Date_Month_Implementierungsplan.md) Kontomonat und BankDate · [Eventplan 03](../../../../tobu-finance-agent-docs/03_Eventsystem_Implementierungsplan.md) E06/E07 · [Use Cases 04](../../../../tobu-finance-agent-docs/04_Buchungsvorlagen_UseCases.md) UC-R09/R10 und E2E-09 · [UI 05](../../../../tobu-finance-agent-docs/05_Buchungsvorlagen_UI_Spezifikation.md) GUI-01/07/14/17.
+
+**STOP nach der Planung.** Die Umsetzung beginnt mit einem eigenen GO für V25.
