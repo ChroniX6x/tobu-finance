@@ -7,7 +7,7 @@ import { LoadTransactions } from '../state/transaction-page.actions';
 import { LoadAccounts } from '@/shared/state/account.state';
 import { LoadCategories } from '@/shared/state/categories.state';
 import { RecurrenceListState } from '@/accounts/recurrences/recurrence-list.state';
-import { recurrenceEditCanDeactivate } from '@/accounts/recurrences/recurrence-edit.guard';
+import { recurrenceFormCanDeactivate } from '@/accounts/recurrences/recurrence-edit.guard';
 
 function pageRoute(path: string): Route {
   return {
@@ -82,7 +82,7 @@ export default [
   },
   {
     path: 'recurrences/:recurrenceId/edit',
-    canDeactivate: [recurrenceEditCanDeactivate],
+    canDeactivate: [recurrenceFormCanDeactivate],
     loadComponent: () =>
       import('@/accounts/recurrences/recurrence-edit.component').then(
         (m) => m.RecurrenceEditComponent,

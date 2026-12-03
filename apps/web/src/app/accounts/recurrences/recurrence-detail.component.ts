@@ -51,6 +51,7 @@ import { RecurrenceDeleteComponent } from './recurrence-delete.component';
 import { RecurrenceDiscardComponent } from './recurrence-discard.component';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
 import { RecurrenceOccurrenceActionsService } from './recurrence-occurrence-actions.service';
+import { recurrenceListParams } from './recurrence-navigation';
 import {
   revisionDiff,
   revisionFields,
@@ -184,6 +185,16 @@ export class RecurrenceDetailComponent {
   );
 
   constructor() {
+    afterNextRender(() => {
+      const element = this.host.nativeElement;
+      const compact =
+        element.ownerDocument.defaultView?.matchMedia(
+          '(max-width: 760px)',
+        ).matches;
+      element.querySelector<HTMLButtonElement>('.back-button')?.focus({
+        preventScroll: !compact,
+      });
+    });
     combineLatest([
       toObservable(this.accountId),
       toObservable(this.recurrenceId),
@@ -820,8 +831,10 @@ export class RecurrenceDetailComponent {
 
   protected closeDetails(): void {
     void this.router.navigate(['/accounts', this.accountId(), 'transactions'], {
-      queryParamsHandling: 'merge',
-      queryParams: { revisionId: null, revisionsCursor: null },
+      queryParams: {
+        ...recurrenceListParams(this.route.snapshot.queryParamMap),
+        view: 'templates',
+      },
     });
   }
 
@@ -832,14 +845,17 @@ export class RecurrenceDetailComponent {
   }
 
   protected edit(): void {
-    void this.router.navigate([
-      '/accounts',
-      this.accountId(),
-      'transactions',
-      'recurrences',
-      this.recurrenceId(),
-      'edit',
-    ]);
+    void this.router.navigate(
+      [
+        '/accounts',
+        this.accountId(),
+        'transactions',
+        'recurrences',
+        this.recurrenceId(),
+        'edit',
+      ],
+      { queryParams: recurrenceListParams(this.route.snapshot.queryParamMap) },
+    );
   }
 
   private navigateQuery(queryParams: Record<string, string | null>): void {

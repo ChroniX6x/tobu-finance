@@ -22,6 +22,7 @@
 }
 
 .master-panel {
+  container-type: inline-size;
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -63,8 +64,8 @@
 
 .preset-list {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
-  overflow-x: auto;
   padding: 0.25rem 0;
 }
 
@@ -183,6 +184,10 @@ button:disabled {
   background: var(--surface-card);
 }
 
+.recurrence-item.selected {
+  border-color: var(--primary-color);
+}
+
 .item-menu {
   position: absolute;
   top: 0.75rem;
@@ -262,7 +267,31 @@ button:disabled {
   justify-content: flex-end;
 }
 
-@media (max-width: 900px) {
+.item-main {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.item-select {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-color);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.item-select:hover {
+  text-decoration: underline;
+}
+
+.recurrence-list :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 3px;
+}
+
+@container (max-width: 44rem) {
   .filter-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -272,7 +301,8 @@ button:disabled {
   }
 
   .recurrence-item {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    padding-inline-end: 3.75rem;
   }
 
   .item-main {
@@ -280,7 +310,7 @@ button:disabled {
   }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 760px) {
   .recurrence-list.has-selection {
     display: block;
   }
@@ -296,7 +326,9 @@ button:disabled {
     overflow: visible;
     background: transparent;
   }
+}
 
+@media (max-width: 540px) {
   .list-header {
     align-items: flex-start;
   }

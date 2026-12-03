@@ -1,0 +1,40 @@
+.choice-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-fieldset legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  font-size: 0.9rem;
+  font-weight: 550;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choices label {
+  display: flex;
+  flex: 1 1 8rem;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.7rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  cursor: pointer;
+}
+
+.choices label:has(input:checked) {
+  border-color: var(--p-primary-color);
+}
+
+.choices label:focus-within {
+  outline: 2px solid var(--p-focus-ring-color);
+  outline-offset: 2px;
+}

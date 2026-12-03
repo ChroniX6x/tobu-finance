@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { MongoClient, ObjectId } from 'mongodb';
 import { expect, test } from './helpers/test-fixture';
 import {
@@ -12,7 +11,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test('V12 real browser: edit confirms pending preservation, saves a revision and reads it back', async ({
   page,
-}) => {
+}, testInfo) => {
   const user = await registerRealUser(page, 'V12 edit owner');
   const { account } = await createRealAccount(page, user, 'V12 edit account');
   const category = await postJson<{ _id: string }>(
@@ -95,15 +94,13 @@ test('V12 real browser: edit confirms pending preservation, saves a revision and
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.screenshot({
-      path: resolve(
-        process.cwd(),
-        '../../docs/agents/runs/V12-evidence/edit-page-desktop.png',
-      ),
+      path: testInfo.outputPath('v26-edit-desktop.png'),
       fullPage: true,
     });
     expect(
       await page
-        .locator('.form-grid')
+        .locator('.card.fields')
+        .first()
         .evaluate(
           (element) =>
             getComputedStyle(element).gridTemplateColumns.split(' ').length,
@@ -111,15 +108,13 @@ test('V12 real browser: edit confirms pending preservation, saves a revision and
     ).toBe(2);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.screenshot({
-      path: resolve(
-        process.cwd(),
-        '../../docs/agents/runs/V12-evidence/edit-page-mobile.png',
-      ),
+      path: testInfo.outputPath('v26-edit-existing-mobile.png'),
       fullPage: true,
     });
     expect(
       await page
-        .locator('.form-grid')
+        .locator('.card.fields')
+        .first()
         .evaluate(
           (element) =>
             getComputedStyle(element).gridTemplateColumns.split(' ').length,

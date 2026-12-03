@@ -4,6 +4,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterRenderEffect,
   computed,
   inject,
   input,
@@ -11,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Params, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { select, Store } from '@ngxs/store';
 import {
   catchError,
@@ -34,6 +36,10 @@ import {
 } from './recurrence-list.state';
 import { RecurrenceDetailComponent } from './recurrence-detail.component';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
+import {
+  RecurrenceListReturn,
+  recurrenceListParams,
+} from './recurrence-navigation';
 
 registerLocaleData(localeDe);
 
@@ -92,6 +98,9 @@ export class RecurrenceListComponent {
   private readonly masterData = inject(MasterDataApiService);
   private readonly lifecycle = inject(RecurrenceLifecycleService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly listReturn = inject(RecurrenceListReturn);
+  private readonly listAccount = signal('');
 
   protected readonly items = select(RecurrenceListState.items);
   protected readonly totalCount = select(RecurrenceListState.totalCount);
@@ -118,6 +127,9 @@ export class RecurrenceListComponent {
   protected readonly lifecycleError = signal('');
   protected readonly lifecycleBusyId = signal<string | null>(null);
   protected readonly canGoBack = computed(() => !!this.query().cursor);
+  protected readonly hasSearchFilters = computed(() =>
+    this.filterChips().some((chip) => chip.key !== 'preset'),
+  );
   protected readonly filterChips = computed(() => {
     const query = this.query();
     const chips: { key: FilterKey; label: string }[] = [];
@@ -164,6 +176,38 @@ export class RecurrenceListComponent {
   });
 
   constructor() {
+    afterRenderEffect(() => {
+      if (
+        this.selectedRecurrenceId() ||
+        this.listAccount() !== this.accountId() ||
+        this.loading()
+      )
+        return;
+      const element = this.host.nativeElement;
+      const bookmark = this.listReturn.take(
+        this.accountId(),
+        this.route.snapshot.queryParamMap,
+      );
+      if (!bookmark) return;
+      const row = Array.from(
+        element.querySelectorAll<HTMLButtonElement>('[data-recurrence-select]'),
+      ).find(
+        (button) =>
+          button.dataset['recurrenceSelect'] === bookmark.recurrenceId,
+      );
+      const target =
+        row ??
+        element.querySelector<HTMLElement>(
+          bookmark.recurrenceId
+            ? '#recurrence-list-title'
+            : '[data-create-template]',
+        );
+      target?.focus({ preventScroll: true });
+      element.ownerDocument.defaultView?.scrollTo(0, bookmark.scrollTop);
+      if (target && !row && bookmark.recurrenceId)
+        target.scrollIntoView({ block: 'nearest' });
+    });
+
     combineLatest([toObservable(this.accountId), this.route.queryParamMap])
       .pipe(
         map(([accountId, params]) => {
@@ -216,8 +260,10 @@ export class RecurrenceListComponent {
               ? 'desc'
               : 'asc'),
         );
-        if (accountId)
+        if (accountId) {
           this.store.dispatch(new LoadRecurrenceList(accountId, query));
+          this.listAccount.set(accountId);
+        }
       });
 
     toObservable(this.accountId)
@@ -337,6 +383,7 @@ export class RecurrenceListComponent {
   }
 
   protected showDetails(id: string, event: MouseEvent): void {
+    this.rememberList(id);
     (event.currentTarget as HTMLButtonElement)
       .closest('details')
       ?.removeAttribute('open');
@@ -469,26 +516,24 @@ export class RecurrenceListComponent {
   }
 
   protected createTemplate(): void {
-    const returnParams: Params = { returnTo: 'recurrence-list' };
-    for (const key of [
-      'q',
-      'preset',
-      'categoryId',
-      'type',
-      'source',
-      'paidByMemberId',
-      'intervalMonths',
-      'sort',
-      'direction',
-      'cursor',
-      'limit',
-    ]) {
-      const value = this.route.snapshot.queryParamMap.get(key);
-      if (value !== null) returnParams[key] = value;
-    }
+    this.rememberList(null);
     void this.router.navigate(
       ['/accounts', this.accountId(), 'recurrences', 'create'],
-      { queryParams: returnParams },
+      {
+        queryParams: {
+          ...recurrenceListParams(this.route.snapshot.queryParamMap),
+          returnTo: 'recurrence-list',
+        },
+      },
+    );
+  }
+
+  private rememberList(recurrenceId: string | null): void {
+    this.listReturn.remember(
+      this.accountId(),
+      this.route.snapshot.queryParamMap,
+      this.host.nativeElement.ownerDocument.defaultView?.scrollY ?? 0,
+      recurrenceId,
     );
   }
 

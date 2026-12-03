@@ -1,6 +1,5 @@
 .recurrence-edit {
-  width: min(100%, 80rem);
-  margin: 0 auto;
+  min-width: 0;
   padding: 1.5rem;
 }
 .page-header {
@@ -36,10 +35,11 @@
 }
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 .card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -56,6 +56,32 @@
 .card label {
   font-size: 0.9rem;
   font-weight: 550;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.fields h2,
+.field-wide {
+  grid-column: 1 / -1;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.category-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.field > :is(input, textarea, select),
+.category-line select {
+  min-width: 0;
+}
+.field-error {
+  color: var(--p-message-error-color, currentColor);
 }
 .card input:not([type="checkbox"]):not([type="radio"]),
 .card select,
@@ -91,7 +117,7 @@
   color: var(--p-text-color);
   background: var(--p-content-background);
 }
-fieldset {
+fieldset:not(.choice-fieldset) {
   display: flex;
   flex-wrap: wrap;
   gap: 1rem;
@@ -99,11 +125,11 @@ fieldset {
   border-radius: 0.5rem;
   padding: 1rem;
 }
-legend {
+fieldset:not(.choice-fieldset) legend {
   padding: 0 0.4rem;
   font-weight: 600;
 }
-fieldset label,
+fieldset:not(.choice-fieldset) label,
 .confirm-row {
   display: flex;
   align-items: center;
@@ -171,8 +197,8 @@ fieldset label,
   .page-header h1 {
     font-size: 1.4rem;
   }
-  .form-grid {
-    grid-template-columns: 1fr;
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
   }
   .wide {
     grid-column: auto;

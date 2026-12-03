@@ -1,0 +1,39 @@
+:host {
+  display: block;
+}
+
+.category-plus {
+  height: 100%;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--p-form-field-border-color);
+  border-radius: var(--p-form-field-border-radius);
+  background: var(--p-form-field-background);
+  color: var(--p-primary-color);
+  font-size: 1.25rem;
+}
+
+.category-plus:focus-visible {
+  outline: 2px solid var(--p-focus-ring-color);
+  outline-offset: 2px;
+}
+
+.dialog-form {
+  display: grid;
+  min-width: 0;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.field-error {
+  color: var(--p-message-error-color, currentColor);
+}

@@ -5,10 +5,15 @@
 >
   <header class="list-header">
     <div>
-      <h1 id="recurrence-list-title">Buchungsvorlagen</h1>
+      <h1 id="recurrence-list-title" tabindex="-1">Buchungsvorlagen</h1>
       <p>Wiederkehrende Einnahmen und Ausgaben für dieses Konto.</p>
     </div>
-    <button type="button" class="primary-button" (click)="createTemplate()">
+    <button
+      type="button"
+      class="primary-button"
+      data-create-template
+      (click)="createTemplate()"
+    >
       Neue Vorlage
     </button>
   </header>
@@ -190,7 +195,9 @@
       </ul>
     }
 
-    <p class="result-count" aria-live="polite">{{ totalCount() }} Treffer</p>
+    @if (!loading() && !loadError()) {
+      <p class="result-count" role="status">{{ totalCount() }} Treffer</p>
+    }
 
     @if (loading()) {
       <p class="state-message" role="status">Vorlagen werden geladen …</p>
@@ -203,9 +210,13 @@
       <section class="state-message empty-state">
         <h2>
           {{
-            totalCount() === 0 && preset() === "active"
-              ? "Noch keine aktiven Vorlagen"
-              : "Keine Treffer"
+            hasSearchFilters()
+              ? "Keine Treffer"
+              : preset() === "all" && totalCount() === 0
+                ? "Noch keine Vorlagen"
+                : preset() === "active"
+                  ? "Noch keine aktiven Vorlagen"
+                  : "Keine Treffer"
           }}
         </h2>
         <p>Du kannst die Filter zurücksetzen oder eine neue Vorlage anlegen.</p>
@@ -250,7 +261,21 @@
             </details>
             <div class="item-main">
               <div class="item-title">
-                <h2>{{ config.title }}</h2>
+                <h2>
+                  <button
+                    class="item-select"
+                    type="button"
+                    [attr.data-recurrence-select]="item.recurrence.id"
+                    [attr.aria-current]="
+                      selectedRecurrenceId() === item.recurrence.id
+                        ? 'true'
+                        : null
+                    "
+                    (click)="showDetails(item.recurrence.id, $event)"
+                  >
+                    {{ config.title }}
+                  </button>
+                </h2>
                 <span
                   class="status"
                   [class.inactive]="!item.recurrence.isActive"

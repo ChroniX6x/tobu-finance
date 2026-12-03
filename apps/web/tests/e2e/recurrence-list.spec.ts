@@ -188,7 +188,7 @@ async function mockRecurrenceList(page: Page) {
       if (path.endsWith(`/${recurrenceId}/history`))
         return route.fulfill({
           json: pageResponse(
-            historyItems,
+            url.searchParams.get('status') === 'pending' ? [] : historyItems,
             url.searchParams.get('cursor'),
             'history',
           ),
@@ -224,6 +224,162 @@ async function mockRecurrenceList(page: Page) {
   );
 
   return historyItems;
+}
+
+test('V26 an expired token recovers the edit form after refreshing the session', async ({
+  page,
+}) => {
+  await mockRecurrenceList(page);
+  let expired = false;
+  await page.route(
+    `**/api/accounts/${ACCOUNT_ID}/recurrences/${recurrenceId}`,
+    (route) => {
+      if (expired) return route.fallback();
+      expired = true;
+      return route.fulfill({ status: 401, json: { message: 'Expired token' } });
+    },
+  );
+  await page.goto(`${templatesPath}/recurrences/${recurrenceId}/edit`);
+  await expect(page.getByLabel('Titel *')).toHaveValue('Miete');
+  expect(expired).toBe(true);
+});
+
+for (const width of [1440, 800, 390]) {
+  test(`V26 keyboard navigation and edit layout at ${width}px`, async ({
+    page,
+  }, testInfo) => {
+    await mockRecurrenceList(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${templatesPath}?${templateFilters}`);
+    const row = page.getByRole('button', { name: 'Miete', exact: true });
+    await row.press('Enter');
+    const detail = page.getByRole('complementary', { name: 'Vorlagendetails' });
+    await expect(
+      detail.getByRole('button', { name: 'Zurück zur Liste' }),
+    ).toBeFocused();
+    await detail.getByRole('button', { name: 'Vorlage bearbeiten' }).click();
+    await expect(page.getByLabel('Titel *')).toHaveValue('Miete');
+    if (width === 1440) {
+      await expect(page.getByRole('radio', { name: 'Ausgabe' })).toBeChecked();
+      const kind = page.getByRole('group', { name: 'Art *' });
+      const expense = await kind
+        .getByText('Ausgabe', { exact: true })
+        .boundingBox();
+      const income = await kind
+        .getByText('Einnahme', { exact: true })
+        .boundingBox();
+      expect(expense?.y).toBe(income?.y);
+      expect(income?.x).toBeGreaterThan(expense!.x);
+      await page
+        .getByRole('radio', { name: 'Privat bezahlt oder empfangen' })
+        .check();
+      await expect(page.getByLabel('Zahlendes Mitglied *')).toBeVisible();
+      await page.getByRole('radio', { name: 'Gemeinschaftskonto' }).check();
+      await expect(page.getByLabel('Zahlendes Mitglied *')).toHaveCount(0);
+      const interval = page.getByLabel('Wiederholungsintervall *');
+      await interval.selectOption('custom');
+      const custom = page.getByLabel('Alle X Monate *');
+      await custom.fill('601');
+      await expect(custom).toHaveAttribute('aria-invalid', 'true');
+      await expect(custom).toHaveAccessibleDescription(
+        'Gib eine ganze Zahl zwischen 1 und 600 ein.',
+      );
+      await expect(
+        page.getByRole('button', { name: 'Änderungen speichern' }),
+      ).toBeDisabled();
+      await interval.selectOption('1');
+      await expect(custom).toHaveCount(0);
+      await page.screenshot({
+        path: testInfo.outputPath('v26-form-desktop-final.png'),
+      });
+    }
+    const group = page.locator('.card.fields').first();
+    expect(
+      await group.evaluate(
+        (node) => getComputedStyle(node).gridTemplateColumns.split(' ').length,
+      ),
+    ).toBe(width <= 720 ? 1 : 2);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await detail.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await expect(row).toBeFocused();
+    if (width === 390) {
+      // Capture after navigation because resetting page scale can retain a pan offset.
+      const zoom = await page.context().newCDPSession(page);
+      await zoom.send('Emulation.setPageScaleFactor', { pageScaleFactor: 2 });
+      await expect
+        .poll(() => page.evaluate(() => window.visualViewport?.scale))
+        .toBe(2);
+      await page.screenshot({ path: testInfo.outputPath('v26-list-zoom.png') });
+    }
+  });
+}
+
+for (const { status, text } of [
+  { status: 403, text: 'Du hast keine Berechtigung' },
+  { status: 404, text: 'ist nicht mehr verfügbar' },
+]) {
+  test(`V26 edit read error ${status} shows a safe message and retry`, async ({
+    page,
+  }) => {
+    await mockRecurrenceList(page);
+    await page.route(
+      `**/api/accounts/${ACCOUNT_ID}/recurrences/${recurrenceId}`,
+      (route) =>
+        route.fulfill({ status, json: { message: 'Internal fixture text' } }),
+    );
+    await page.goto(`${templatesPath}/recurrences/${recurrenceId}/edit`);
+    await expect(page.getByRole('alert')).toContainText(text);
+    await expect(page.getByRole('alert')).not.toContainText(
+      'Internal fixture text',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Erneut versuchen' }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Titel *')).toHaveCount(0);
+  });
+}
+
+for (const { status, text } of [
+  { status: 409, text: 'zwischenzeitlich geändert' },
+  { status: 422, text: 'Die Angaben konnten nicht übernommen werden' },
+  { status: 0, text: 'Verbindung unterbrochen' },
+]) {
+  test(`V26 edit save error ${status} keeps the draft`, async ({ page }) => {
+    await mockRecurrenceList(page);
+    await page.route(
+      `**/api/accounts/${ACCOUNT_ID}/recurrences/${recurrenceId}`,
+      (route) => {
+        if (route.request().method() !== 'PATCH') return route.fallback();
+        if (status === 0) return route.abort('internetdisconnected');
+        return route.fulfill({
+          status,
+          json: { code: status === 409 ? 'VERSION_STALE' : 'VALIDATION_ERROR' },
+        });
+      },
+    );
+    await page.goto(
+      `${templatesPath}/recurrences/${recurrenceId}/edit?${templateFilters}`,
+    );
+    const title = page.getByLabel('Titel *');
+    await title.fill('Miete Entwurf');
+    const currentChoice = page.getByRole('radio', {
+      name: /Diesen Monat aussetzen/,
+    });
+    if (await currentChoice.isVisible()) await currentChoice.check();
+    const save = page.getByRole('button', { name: 'Änderungen speichern' });
+    await save.click();
+    await expect(page.getByRole('alert')).toContainText(text);
+    await expect(title).toHaveValue('Miete Entwurf');
+    if (status === 409) {
+      await expect(save).toBeDisabled();
+      await expect(
+        page.getByRole('button', { name: 'Aktuellen Stand neu laden' }),
+      ).toBeVisible();
+    } else await expect(save).toBeEnabled();
+  });
 }
 
 test('V11 mock browser: list filters and canceling creation keep the list state', async ({

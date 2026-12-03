@@ -52,7 +52,8 @@ test('V08 real browser: category quick-create preserves draft and creates curren
     await expect
       .poll(() =>
         page
-          .locator('.form-grid')
+          .locator('.card.fields')
+          .first()
           .evaluate(
             (element) =>
               getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/)
@@ -181,6 +182,10 @@ test('V08 real browser: reused create route resets and writes only for the selec
     await firstPostStarted;
 
     const target = `/accounts/${second.account._id}/recurrences/create`;
+    page.once('dialog', async (dialog) => {
+      expect(dialog.message()).toContain('Ungespeicherte Änderungen');
+      await dialog.accept();
+    });
     await page.evaluate((url) => {
       window.history.pushState({}, '', url);
       window.dispatchEvent(new PopStateEvent('popstate'));
@@ -415,7 +420,11 @@ test('V08 real browser: save refreshes the authoritative account month before as
   const currentAccountMonth = actualMonth;
   await page.getByLabel('Bezeichnung *').fill('Boundary invoice');
   await page.getByLabel('Startmonat *').fill(currentAccountMonth);
-  await page.locator('#rec-interval').fill('2');
+  const interval = page.getByLabel('Wiederholungsintervall *');
+  await interval.selectOption('2');
+  await expect(page.getByLabel('Alle X Monate *')).toHaveCount(0);
+  await interval.selectOption('custom');
+  await expect(page.getByLabel('Alle X Monate *')).toHaveValue('2');
   await page.getByRole('combobox', { name: 'Kategorie *' }).click();
   await page.getByRole('option', { name: 'Month refresh category' }).click();
   await page.locator('#rec-amount').fill('15.00');

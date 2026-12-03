@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -31,6 +33,10 @@ import {
   type RecurrenceConfig,
 } from '@tobu/contracts/recurrence-mvp';
 import { RecurrenceEditDataService } from './recurrence-edit-data.service';
+import { RecurrenceCategoryButtonComponent } from './recurrence-category-button.component';
+import { RecurrenceIntervalComponent } from './recurrence-interval.component';
+import { recurrenceListParams } from './recurrence-navigation';
+import { recurrenceRequestError } from './recurrence-request-error';
 
 type Model = {
   title: string;
@@ -81,9 +87,18 @@ function errorBody(error: unknown): ApiError | null {
 @Component({
   selector: 'tbf-recurrence-edit',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, FormsModule, RouterLink],
+  imports: [
+    DecimalPipe,
+    FormsModule,
+    RouterLink,
+    RecurrenceCategoryButtonComponent,
+    RecurrenceIntervalComponent,
+  ],
   templateUrl: './recurrence-edit.component.html',
-  styleUrl: './recurrence-edit.component.scss',
+  styleUrls: [
+    './recurrence-edit.component.scss',
+    './recurrence-form-choices.scss',
+  ],
 })
 export class RecurrenceEditComponent {
   private readonly route = inject(ActivatedRoute);
@@ -130,6 +145,18 @@ export class RecurrenceEditComponent {
     () => this.master()?.categories ?? [],
   );
   protected readonly members = computed(() => this.master()?.members ?? []);
+  protected readonly missingCategory = computed(
+    () =>
+      !this.categories().some(
+        ({ categoryId }) => categoryId === this.model().categoryId,
+      ),
+  );
+  protected readonly missingPayer = computed(
+    () =>
+      !this.members().some(
+        ({ memberId }) => memberId === this.model().paidByMemberId,
+      ),
+  );
   protected readonly currentMonth = computed(
     () => this.master()?.account.calendar.currentMonth ?? '',
   );
@@ -168,9 +195,7 @@ export class RecurrenceEditComponent {
       Number.isFinite(value.amount) &&
       value.amount >= 0 &&
       value.amount <= Number.MAX_SAFE_INTEGER / 100 &&
-      !!this.categories().some(
-        (category) => category.categoryId === value.categoryId,
-      ) &&
+      !this.missingCategory() &&
       /^\d{4}-(0[1-9]|1[0-2])$/.test(value.startMonth) &&
       Number.isInteger(value.intervalMonths) &&
       value.intervalMonths >= 1 &&
@@ -180,16 +205,14 @@ export class RecurrenceEditComponent {
           value.dayOfMonth >= 1 &&
           value.dayOfMonth <= 31)) &&
       value.notes.length <= 1000 &&
-      (value.source === 'shared' ||
-        this.members().some(
-          (member) => member.memberId === value.paidByMemberId,
-        ))
+      (value.source === 'shared' || !this.missingPayer())
     );
   });
   protected readonly canSave = computed(
     () =>
       !this.loading() &&
       !this.saving() &&
+      !this.stale() &&
       this.valid() &&
       this.isDirty() &&
       (!this.pending().length || this.confirmPending()) &&
@@ -203,7 +226,8 @@ export class RecurrenceEditComponent {
     if (
       !start.isValid ||
       !Number.isInteger(value.intervalMonths) ||
-      value.intervalMonths < 1
+      value.intervalMonths < 1 ||
+      value.intervalMonths > 600
     )
       return [];
     return Array.from({ length: 4 }, (_, index) => {
@@ -218,6 +242,12 @@ export class RecurrenceEditComponent {
   });
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender(() =>
+      host.nativeElement
+        .querySelector<HTMLElement>('#edit-title')
+        ?.focus({ preventScroll: true }),
+    );
     this.router.events
       .pipe(
         filter((event) => event instanceof NavigationEnd),
@@ -277,6 +307,11 @@ export class RecurrenceEditComponent {
   protected setCategory(value: string) {
     this.model.update((m) => ({ ...m, categoryId: value }));
   }
+
+  protected categoryCreated(value: { id: string; master: Master }) {
+    this.master.set(value.master);
+    this.setCategory(value.id);
+  }
   protected setSource(value: string) {
     if (value === 'shared' || value === 'private')
       this.model.update((m) => ({
@@ -292,8 +327,8 @@ export class RecurrenceEditComponent {
     this.model.update((m) => ({ ...m, startMonth: value }));
     this.currentChoice.set('');
   }
-  protected setInterval(value: number | null) {
-    this.model.update((m) => ({ ...m, intervalMonths: value ?? 0 }));
+  protected setInterval(value: number) {
+    this.model.update((m) => ({ ...m, intervalMonths: value }));
     this.currentChoice.set('');
   }
   protected setDay(value: number | null) {
@@ -372,11 +407,17 @@ export class RecurrenceEditComponent {
         if (cursor) seen.add(cursor);
       } while (cursor);
       this.pending.set(items);
-    } catch {
-      if (generation === this.loadGeneration)
+    } catch (error) {
+      if (generation === this.loadGeneration) {
+        this.detail.set(null);
+        this.original.set(null);
         this.error.set(
-          'Vorlage oder betroffene offene Buchungen konnten nicht geladen werden.',
+          recurrenceRequestError(
+            error,
+            'Vorlage oder betroffene offene Buchungen konnten nicht geladen werden.',
+          ),
         );
+      }
     } finally {
       if (generation === this.loadGeneration) this.loading.set(false);
     }
@@ -420,13 +461,7 @@ export class RecurrenceEditComponent {
       );
       if (generation !== this.loadGeneration) return;
       this.saved.set(true);
-      await this.router.navigate([
-        '/accounts',
-        accountId,
-        'transactions',
-        'recurrences',
-        recurrenceId,
-      ]);
+      await this.returnToDetails();
     } catch (error) {
       if (generation !== this.loadGeneration) return;
       const body = errorBody(error);
@@ -447,7 +482,10 @@ export class RecurrenceEditComponent {
         );
       } else
         this.error.set(
-          body?.message ?? 'Änderung konnte nicht gespeichert werden.',
+          recurrenceRequestError(
+            error,
+            'Änderung konnte nicht gespeichert werden.',
+          ),
         );
     } finally {
       if (generation === this.loadGeneration) this.saving.set(false);
@@ -502,6 +540,19 @@ export class RecurrenceEditComponent {
   }
 
   protected async cancel() {
-    await this.router.navigate(['..'], { relativeTo: this.route });
+    await this.returnToDetails();
+  }
+
+  private returnToDetails() {
+    return this.router.navigate(
+      [
+        '/accounts',
+        this.accountId(),
+        'transactions',
+        'recurrences',
+        this.recurrenceId(),
+      ],
+      { queryParams: recurrenceListParams(this.route.snapshot.queryParamMap) },
+    );
   }
 }

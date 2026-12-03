@@ -4,6 +4,7 @@ import { provideStates } from '@ngxs/store';
 import { Accounts } from './accounts';
 import { AccountShell } from './account-shell/account-shell';
 import { AccountOverview } from './account-overview/account-overview';
+import { recurrenceFormCanDeactivate } from './recurrences/recurrence-edit.guard';
 import { AccountsSummaryState } from './state/accounts-summary.state';
 import { AccountOverviewState } from './state/account-overview.state';
 import { MonthViewState } from './month-view/month-view.state';
@@ -64,6 +65,7 @@ export default [
       },
       {
         path: 'recurrences/create',
+        canDeactivate: [recurrenceFormCanDeactivate],
         data: { breadcrumb: 'Buchungsvorlage anlegen' },
         loadComponent: () =>
           import('./recurrences/recurrence-create.component').then(

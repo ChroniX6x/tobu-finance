@@ -1,6 +1,5 @@
 .recurrence-create {
-  max-width: 76rem;
-  margin: 0 auto;
+  min-width: 0;
   padding: 1.5rem;
 }
 .page-header {
@@ -28,10 +27,14 @@
 }
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
+.form-fields {
+  display: contents;
+}
 .card {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.65rem;
@@ -45,10 +48,27 @@
   font-size: 1.1rem;
   font-weight: 600;
 }
-.card label,
-.dialog-form label {
+.card label {
   font-size: 0.9rem;
   font-weight: 550;
+}
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+.fields h2,
+.field-wide {
+  grid-column: 1 / -1;
+}
+.field {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.field > :is(input, textarea, p-select, p-inputnumber) {
+  width: 100%;
+  min-width: 0;
 }
 .card input[type="month"],
 .card textarea {
@@ -60,10 +80,16 @@
   background: var(--p-form-field-background);
 }
 .category-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 0.5rem;
   margin-top: 0.25rem;
+}
+
+.category-line p-select {
+  width: 100%;
+  min-width: 0;
 }
 .preview-card {
   grid-column: 1/-1;
@@ -111,17 +137,6 @@
 .success {
   max-width: 38rem;
 }
-.dialog-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-.toggle-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.5rem 0;
-}
 .field-error {
   color: var(--p-red-500);
 }
@@ -135,8 +150,8 @@
   .page-header h1 {
     font-size: 1.4rem;
   }
-  .form-grid {
-    grid-template-columns: 1fr;
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
   }
   .preview-card {
     grid-column: auto;

@@ -5,7 +5,7 @@
         Buchungsvorlage · Version
         {{ detail()?.recurrence?.currentRevision?.ordinal }}
       </p>
-      <h1 id="edit-title">Vorlage bearbeiten</h1>
+      <h1 id="edit-title" tabindex="-1">Vorlage bearbeiten</h1>
       <p>
         Die Änderungen gelten für neue Vorkommen. Bereits vorhandene offene und
         gebuchte Buchungen bleiben unverändert.
@@ -32,126 +32,184 @@
       </aside>
     }
     <form class="form-grid" (ngSubmit)="save()">
-      <section class="card">
-        <h2>Stammdaten</h2>
-        <label for="edit-title-input">Titel *</label>
-        <input
-          id="edit-title-input"
-          name="title"
-          maxlength="80"
-          required
-          [ngModel]="model().title"
-          (ngModelChange)="setTitle($event)"
-        />
-        <label for="edit-type">Art *</label>
-        <select
-          id="edit-type"
-          name="type"
-          [ngModel]="model().type"
-          (ngModelChange)="setType($event)"
-        >
-          <option value="expense">Ausgabe</option>
-          <option value="income">Einnahme</option>
-        </select>
-        <label for="edit-amount">Erwarteter Betrag (€) *</label>
-        <input
-          id="edit-amount"
-          name="amount"
-          type="number"
-          min="0"
-          step="0.01"
-          required
-          [ngModel]="model().amount"
-          (ngModelChange)="setAmount($event === '' ? null : +$event)"
-        />
-        <label for="edit-category">Kategorie *</label>
-        <select
-          id="edit-category"
-          name="category"
-          required
-          [ngModel]="model().categoryId"
-          (ngModelChange)="setCategory($event)"
-        >
-          <option value="">Kategorie wählen</option>
-          @for (category of categories(); track category.categoryId) {
-            <option [value]="category.categoryId">
-              {{ category.name ?? "Ohne Namen" }}
-            </option>
-          }
-        </select>
-      </section>
-
-      <section class="card">
-        <h2>Rhythmus und Zahlungsweg</h2>
-        <label for="edit-source">Zahlungsweg *</label>
-        <select
-          id="edit-source"
-          name="source"
-          [ngModel]="model().source"
-          (ngModelChange)="setSource($event)"
-        >
-          <option value="shared">Gemeinschaft</option>
-          <option value="private">Privat</option>
-        </select>
-        @if (model().source === "private") {
-          <label for="edit-payer">Zahlendes Mitglied *</label>
-          <select
-            id="edit-payer"
-            name="payer"
-            [ngModel]="model().paidByMemberId"
-            (ngModelChange)="setPayer($event)"
-          >
-            <option value="">Mitglied wählen</option>
-            @for (member of members(); track member.memberId) {
-              <option [value]="member.memberId">
-                {{ member.name ?? "Unbenanntes Mitglied" }}
-              </option>
+      <section class="card fields">
+        <h2>Buchungsdaten</h2>
+        <div class="field">
+          <label for="edit-title-input">Titel *</label>
+          <input
+            id="edit-title-input"
+            name="title"
+            maxlength="80"
+            required
+            [ngModel]="model().title"
+            (ngModelChange)="setTitle($event)"
+          />
+        </div>
+        <div class="field">
+          <label for="edit-category">Kategorie *</label>
+          <div class="category-line">
+            <select
+              id="edit-category"
+              name="category"
+              required
+              [ngModel]="model().categoryId"
+              (ngModelChange)="setCategory($event)"
+              [attr.aria-invalid]="missingCategory() ? 'true' : null"
+              [attr.aria-describedby]="
+                missingCategory() ? 'edit-category-error' : null
+              "
+            >
+              <option value="">Kategorie wählen</option>
+              @for (category of categories(); track category.categoryId) {
+                <option [value]="category.categoryId">
+                  {{ category.name ?? "Ohne Namen" }}
+                </option>
+              }
+            </select>
+            @for (scope of [accountId()]; track scope) {
+              <tbf-recurrence-category-button
+                [accountId]="scope"
+                [members]="members()"
+                (created)="categoryCreated($event)"
+              />
             }
-          </select>
-        }
-        <label for="edit-start">Startmonat *</label>
-        <input
-          id="edit-start"
-          name="startMonth"
-          type="month"
-          required
-          [ngModel]="model().startMonth"
-          (ngModelChange)="setStartMonth($event)"
-        />
-        <label for="edit-interval">Intervall in Monaten *</label>
-        <input
-          id="edit-interval"
-          name="interval"
-          type="number"
-          min="1"
-          max="600"
-          required
-          [ngModel]="model().intervalMonths"
-          (ngModelChange)="setInterval($event === '' ? null : +$event)"
-        />
-        <label for="edit-day">Zahlungstag (optional)</label>
-        <input
-          id="edit-day"
-          name="day"
-          type="number"
-          min="1"
-          max="31"
-          [ngModel]="model().dayOfMonth"
-          (ngModelChange)="setDay($event === '' ? null : +$event)"
-        />
+          </div>
+          @if (missingCategory()) {
+            <small id="edit-category-error" class="field-error"
+              >Die gespeicherte Kategorie ist nicht verfügbar. Wähle eine
+              Kategorie.</small
+            >
+          }
+        </div>
+        <fieldset class="choice-fieldset">
+          <legend>Art *</legend>
+          <div class="choices">
+            <label
+              ><input
+                type="radio"
+                name="edit-type"
+                value="expense"
+                [checked]="model().type === 'expense'"
+                (change)="setType('expense')"
+              />Ausgabe</label
+            ><label
+              ><input
+                type="radio"
+                name="edit-type"
+                value="income"
+                [checked]="model().type === 'income'"
+                (change)="setType('income')"
+              />Einnahme</label
+            >
+          </div>
+        </fieldset>
+        <div class="field">
+          <label for="edit-amount">Erwarteter Betrag (€) *</label>
+          <input
+            id="edit-amount"
+            name="amount"
+            type="number"
+            min="0"
+            step="0.01"
+            required
+            [ngModel]="model().amount"
+            (ngModelChange)="setAmount($event === '' ? null : +$event)"
+          />
+        </div>
+        <div class="field field-wide">
+          <label for="edit-notes">Interne Vorlagennotiz</label>
+          <textarea
+            id="edit-notes"
+            name="notes"
+            rows="3"
+            maxlength="1000"
+            [ngModel]="model().notes"
+            (ngModelChange)="setNotes($event)"
+          ></textarea>
+        </div>
       </section>
-
-      <section class="card wide">
-        <h2>Notiz</h2>
-        <label for="edit-notes">Interne Vorlagennotiz</label>
-        <textarea
-          id="edit-notes"
-          name="notes"
-          rows="3"
-          maxlength="1000"
-          [ngModel]="model().notes"
-          (ngModelChange)="setNotes($event)"
-        ></textarea>
+      <section class="card fields">
+        <h2>Zahlungsinformationen</h2>
+        <fieldset class="choice-fieldset field-wide">
+          <legend>Zahlungsquelle *</legend>
+          <div class="choices">
+            <label
+              ><input
+                type="radio"
+                name="edit-source"
+                value="shared"
+                [checked]="model().source === 'shared'"
+                (change)="setSource('shared')"
+              />Gemeinschaftskonto</label
+            ><label
+              ><input
+                type="radio"
+                name="edit-source"
+                value="private"
+                [checked]="model().source === 'private'"
+                (change)="setSource('private')"
+              />Privat bezahlt oder empfangen</label
+            >
+          </div>
+        </fieldset>
+        @if (model().source === "private") {
+          <div class="field">
+            <label for="edit-payer">Zahlendes Mitglied *</label>
+            <select
+              id="edit-payer"
+              name="payer"
+              [ngModel]="model().paidByMemberId"
+              (ngModelChange)="setPayer($event)"
+              [attr.aria-invalid]="missingPayer() ? 'true' : null"
+              [attr.aria-describedby]="
+                missingPayer() ? 'edit-payer-error' : null
+              "
+            >
+              <option value="">Mitglied wählen</option>
+              @for (member of members(); track member.memberId) {
+                <option [value]="member.memberId">
+                  {{ member.name ?? "Unbenanntes Mitglied" }}
+                </option>
+              }
+            </select>
+            @if (missingPayer()) {
+              <small id="edit-payer-error" class="field-error"
+                >Wähle ein verfügbares zahlendes Mitglied.</small
+              >
+            }
+          </div>
+        }
+      </section>
+      <section class="card fields">
+        <h2>Wiederholung</h2>
+        <div class="field">
+          <label for="edit-start">Startmonat *</label>
+          <input
+            id="edit-start"
+            name="startMonth"
+            type="month"
+            required
+            [ngModel]="model().startMonth"
+            (ngModelChange)="setStartMonth($event)"
+          />
+        </div>
+        <tbf-recurrence-interval
+          controlId="edit-interval"
+          [interval]="model().intervalMonths"
+          (intervalChange)="setInterval($event)"
+        />
+        <div class="field">
+          <label for="edit-day">Zahlungstag (optional)</label>
+          <input
+            id="edit-day"
+            name="day"
+            type="number"
+            min="1"
+            max="31"
+            [ngModel]="model().dayOfMonth"
+            (ngModelChange)="setDay($event === '' ? null : +$event)"
+          />
+        </div>
       </section>
 
       <section class="card wide" aria-labelledby="preview-title">
@@ -255,7 +313,10 @@
       </footer>
     </form>
   } @else {
-    <p role="alert">Die Vorlage wurde nicht gefunden.</p>
+    <p role="alert">{{ error() || "Die Vorlage wurde nicht gefunden." }}</p>
+    <button type="button" class="secondary" (click)="reload()">
+      Erneut versuchen
+    </button>
     <button type="button" class="secondary" (click)="cancel()">Zurück</button>
   }
 </main>
