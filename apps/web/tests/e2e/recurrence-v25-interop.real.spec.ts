@@ -114,7 +114,16 @@ async function preparePendingBookings(page: Page) {
 
   // Capture real list bodies before navigation can discard them in Chrome.
   await page.route(/\/api\/transactions\?/, forwardValidatedApiResponse);
-  return { user, route, current, firstMonth, secondMonth, firstId, secondId };
+  return {
+    user,
+    accountId: account._id,
+    route,
+    current,
+    firstMonth,
+    secondMonth,
+    firstId,
+    secondId,
+  };
 }
 
 function pendingAttention(page: Page) {
@@ -126,7 +135,7 @@ function pendingAttention(page: Page) {
 test('V25 overview groups old bookings and opens saved history', async ({
   page,
 }, testInfo) => {
-  const { route, current, firstMonth, secondMonth, firstId } =
+  const { user, accountId, route, current, firstMonth, secondMonth, firstId } =
     await preparePendingBookings(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(route);
@@ -157,12 +166,19 @@ test('V25 overview groups old bookings and opens saved history', async ({
   );
   await page
     .getByLabel('Titel *', { exact: true })
-    .fill('V25 bearbeitete Miete');
+    .fill('V25 bearbeitete Miete (neu)');
   await page.getByRole('button', { name: /Speichern$/ }).click();
   await saved;
   await expect(
     page.getByRole('row').filter({ hasText: 'V25 bearbeitete Miete' }),
   ).toBeVisible();
+  const search = new URLSearchParams({ accountId, q: '(neu)' });
+  const result = await getJson<{ items: { _id: string }[] }>(
+    page,
+    user,
+    `/api/transactions?${search}`,
+  );
+  expect(result.items.map(({ _id }) => _id)).toEqual([String(firstId)]);
   await page
     .getByRole('link', { name: 'Vorlagentermin öffnen', exact: true })
     .click();

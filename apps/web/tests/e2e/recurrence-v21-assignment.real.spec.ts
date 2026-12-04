@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
-import { expect, test } from './helpers/test-fixture';
+import {
+  expect,
+  forwardValidatedApiResponse,
+  test,
+} from './helpers/test-fixture';
 import {
   createRealAccount,
   getJson,
@@ -142,6 +146,10 @@ test('V21 cancels without writes and requires a fresh confirmation after a confl
   page,
 }) => {
   const { view, id, readState, patch } = await setup(page);
+  await page.route(
+    (url) => url.pathname === '/api/transactions',
+    forwardValidatedApiResponse,
+  );
   await page.goto(`${view}?transactionId=${id}`);
   const open = page.getByRole('link', { name: 'Zuordnung lösen' });
   await expect(open).toBeVisible();

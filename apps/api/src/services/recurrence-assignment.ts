@@ -13,7 +13,7 @@ import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Transaction from '../models/Transaction.js';
 import { activityBatch, activityCommand } from './activity-writer.js';
-import { commitRecurrenceActivity, reconcileRecurrenceActivity, type RecurrenceActivityIntent } from './recurrence-activity.js';
+import { changedRecurrenceActivityTarget, commitRecurrenceActivity, reconcileRecurrenceActivity, type RecurrenceActivityIntent } from './recurrence-activity.js';
 import { readCandidateTarget, readOccurrenceResult } from './recurrence-detail.js';
 import { createGeneratedRecurrenceParent } from './recurrence-generated-parent.js';
 import { assertRecurrenceMutationAuthority, recurrenceMutationScope, RecurrenceLifecycleError as AssignmentError } from './recurrence-lifecycle.js';
@@ -237,6 +237,12 @@ export async function correctAssignment(context: AuthorizedContext, source: Slot
         });
         return outcome.outcome === 'applied' && response ? response : readCommitted();
     } catch (error) {
+        const status = await changedRecurrenceActivityTarget(error, accountId, [{ recurrenceId: source.recurrenceId, expectedVersion: request.expectedVersion }, ...(destination ? [destination] : [])]);
+        if (status) {
+            const committed = await replay();
+            if (committed) return committed;
+            throw status === 404 ? new AssignmentError(404, 'NOT_FOUND') : stale();
+        }
         if ((error instanceof AssignmentError && [404, 409].includes(error.status)) || (error instanceof Error && 'code' in error && error.code === 11000)) {
             const committed = await replay();
             if (committed) return committed;

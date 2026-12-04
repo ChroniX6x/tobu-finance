@@ -10,7 +10,8 @@ import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Transaction from '../models/Transaction.js';
 import { activityBatch, activityCommand } from './activity-writer.js';
-import { commitRecurrenceActivity, reconcileRecurrenceActivity, type RecurrenceActivityIntent } from './recurrence-activity.js';
+import { changedRecurrenceActivityTarget, commitRecurrenceActivity, reconcileRecurrenceActivity, type RecurrenceActivityIntent } from './recurrence-activity.js';
+import { RecurrenceActivityScopeError } from './recurrence-activity-scope.js';
 import { readCandidateTarget, readLinkedOccurrence } from './recurrence-detail.js';
 import { assertRecurrenceMutationAuthority, recurrenceMutationScope, RecurrenceLifecycleError as LinkError } from './recurrence-lifecycle.js';
 
@@ -162,6 +163,13 @@ export async function linkRecurrence(context: AuthorizedContext, recurrenceId: s
         });
         return outcome.outcome === 'applied' && response ? response : readCommitted();
     } catch (error) {
+        const status = await changedRecurrenceActivityTarget(error, accountId, [{ recurrenceId: rootId, expectedVersion: request.expectedVersion }]);
+        const missingCandidate = error instanceof RecurrenceActivityScopeError && error.message === 'ACTIVITY_E07_PARENT_UNAVAILABLE' && !(await Transaction.exists({ accountId, _id: request.transactionId }).read('primary'));
+        if (status || missingCandidate) {
+            const committed = await replay();
+            if (committed) return committed;
+            throw status === 404 || missingCandidate ? new LinkError(404, 'NOT_FOUND') : stale();
+        }
         if ((error instanceof LinkError && [404, 409].includes(error.status)) || (error instanceof Error && 'code' in error && error.code === 11000)) {
             const committed = await replay();
             if (committed) return committed;

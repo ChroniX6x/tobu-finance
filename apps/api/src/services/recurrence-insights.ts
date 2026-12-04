@@ -43,7 +43,7 @@ export function isValidOccurrenceLink(slot: OccurrenceRow, parent: ParentRow | u
 }
 
 /** Match real financial parents and both sides of the occurrence assignment in one authorized snapshot. */
-export function readRecurrenceBookings(req: Request, id: string, selection: { month?: MonthKey; parentIds?: Types.ObjectId[] } = {}) {
+export function readRecurrenceBookings(req: Request, id: string, selection: { month?: MonthKey; parentIds?: Types.ObjectId[]; historicalRootIds?: string[] } = {}) {
     return Transaction.db.transaction(
         async (session) => {
             if (!(await resolveAccountContext(req, id, session))) return null;
@@ -59,15 +59,14 @@ export function readRecurrenceBookings(req: Request, id: string, selection: { mo
                 .sort({ month: 1, _id: 1 })
                 .session(session)
                 .lean<ParentRow[]>();
-            if (!transactions.length) return { links: [], titles: new Map<string, string>() };
-            const slots = await RecurrenceOccurrence.find({ accountId, parentTransactionId: { $in: transactions.map((row) => row._id) } })
-                .session(session)
-                .lean<OccurrenceRow[]>();
-            const { titles } = await readRecurrenceDestinations(
-                accountId,
-                slots.map((row) => row.recurrenceId),
-                session
-            );
+            const historicalRootIds = selection.historicalRootIds ?? [];
+            if (!transactions.length && !historicalRootIds.length) return { links: [], titles: new Map<string, string>(), live: new Set<string>() };
+            const slots = transactions.length
+                ? await RecurrenceOccurrence.find({ accountId, parentTransactionId: { $in: transactions.map((row) => row._id) } })
+                      .session(session)
+                      .lean<OccurrenceRow[]>()
+                : [];
+            const { titles, live } = await readRecurrenceDestinations(accountId, [...new Set([...slots.map((row) => String(row.recurrenceId)), ...historicalRootIds])], session);
             const revisions = await RecurrenceRevision.find({ accountId, _id: { $in: slots.map((row) => row.sourceRevisionId) } })
                 .session(session)
                 .lean<RevisionRow[]>();
@@ -90,7 +89,7 @@ export function readRecurrenceBookings(req: Request, id: string, selection: { mo
                 });
                 if (parsed.success) links.push(parsed.data);
             }
-            return { links, titles };
+            return { links, titles, live };
         },
         { readConcern: { level: 'snapshot' }, readPreference: 'primary' }
     );

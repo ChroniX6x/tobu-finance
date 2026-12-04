@@ -12,10 +12,14 @@ test('V25 groups unresolved bookings and resolves account-scoped month and Activ
         enableV08: true,
         enableD07: true,
         enableV09AutoEnsure: true,
+        enableV10List: true,
         enableV11Detail: true,
         enableV19Candidates: true,
         enableV20Link: true,
+        enableV21Assignment: true,
+        enableV22LinkedDelete: true,
         enableV23Delete: true,
+        enableV24Discard: true,
         enableV25Interop: true
     });
     const owner = await s.register('v25-owner');
@@ -128,7 +132,12 @@ test('V25 groups unresolved bookings and resolves account-scoped month and Activ
         [String(september)]
     );
     assert.deepEqual((await month('2026-08')).recurrenceBookings, []);
-    assert.equal((await transactionRow(august)).recurrenceOccurrenceLink, null);
+    const unresolved = await transactionRow(august);
+    assert.equal(unresolved.recurrenceOccurrenceLink, null);
+    assert.equal(unresolved.recurrenceAssignment, undefined);
+    assert.equal(unresolved.generatedBooking?.recurrenceId, undefined);
+    assert.equal(unresolved.generatedBooking?.sourceRevisionId, undefined);
+    assert.equal(unresolved.provenance, undefined);
     await txs.updateOne({ _id: august, accountId }, { $set: { 'provenance.generatedFrom.occurrenceKey': '2026-08' } });
 
     await s.expectCall(owner, 'PATCH', `/api/transactions/${august}`, { status: 'booked', bookDate: '2026-10-10T00:00:00.000Z' });
@@ -228,4 +237,151 @@ test('V25 groups unresolved bookings and resolves account-scoped month and Activ
     assert.equal(timeline.length, 20);
     assert.ok(timeline.every((entry) => entry.text && entry.user && entry.trigger));
     assert.equal(await events.countDocuments({ accountId, code: 'recurrence.deleted' }), 1);
+
+    await t.test('V27 detached generated booking retains the historical source', async () => {
+        await slots.updateOne({ accountId, recurrenceId, occurrenceKey: '2026-08' }, { $set: { resolution: 'intentionallyReleased', parentTransactionId: null } });
+        await txs.updateOne({ _id: august, accountId }, { $set: { 'provenance.currentAssignment': null } });
+        const row = await transactionRow(august);
+        assert.equal(row.recurrenceOccurrenceLink, null);
+        assert.equal(row.recurrenceAssignment, undefined);
+        assert.equal(row.generatedBooking.recurrenceId, String(recurrenceId));
+        assert.equal(row.generatedBooking.sourceRevisionId, template.recurrence.currentRevision.id);
+        await s.expectCall(owner, 'GET', `${root}/revisions?revisionId=${row.generatedBooking.sourceRevisionId}`);
+    });
+
+    await t.test('V27 HTTP Edit and Ensure keep one pending booking and event under concurrency', async () => {
+        const raceId = new ObjectId();
+        const revisionId = new ObjectId();
+        const createdAt = new Date('2026-10-15T12:00:00.000Z');
+        await s.db.collection('recurrence_roots').insertOne({
+            _id: raceId,
+            accountId,
+            currentRevisionId: revisionId,
+            isActive: true,
+            mutationVersion: 1,
+            nextRevisionOrdinal: 2,
+            createdAt,
+            updatedAt: createdAt
+        });
+        await s.db.collection('recurrence_revisions').insertOne({
+            _id: revisionId,
+            accountId,
+            recurrenceId: raceId,
+            ordinal: 1,
+            actorUserId: new ObjectId(owner.userId),
+            createdAt,
+            discardedAt: null,
+            config: { ...config, title: 'V27 ensure/edit', categoryId: new ObjectId(category._id), startMonth: '2026-10' }
+        });
+        const [edit, ensure] = await Promise.all([
+            s.call(owner.token, 'PATCH', `${base}/recurrences/${raceId}`, {
+                config: { title: 'V27 changed title' },
+                expectedVersion: 1,
+                commandId: randomUUID(),
+                confirmPendingConflicts: true,
+                currentChoice: 'create'
+            }),
+            s.call(owner.token, 'POST', `${base}/recurrences/ensure-current`, {})
+        ]);
+        assert.equal(ensure.status, 200, ensure.text);
+        const diagnostic = s.apiOutput.match(/ACTIVITY_E07_[A-Z_]+|E11000/g)?.at(-1) ?? '';
+        assert.ok([200, 409].includes(edit.status), `${edit.text} ${diagnostic}`);
+        const persisted = await slots.find({ accountId, recurrenceId: raceId, occurrenceKey: '2026-10' }).toArray();
+        assert.equal(persisted.length, 1);
+        assert.equal(persisted[0].resolution, 'generated');
+        assert.equal(await txs.countDocuments({ accountId, 'provenance.currentAssignment.recurrenceId': raceId }), 1);
+        const generatedParent = await txs.findOne({ accountId, _id: persisted[0].parentTransactionId });
+        assert.equal(generatedParent.status, 'pending');
+        assert.equal(generatedParent.amountMinor, config.expectedAmountMinor);
+        assert.equal(await events.countDocuments({ accountId, code: 'occurrence.generated', 'params.recurrenceId': String(raceId) }), 1);
+        const edited = edit.status === 200;
+        const persistedRoot = await s.db.collection('recurrence_roots').findOne({ accountId, _id: raceId });
+        const revisions = await s.db.collection('recurrence_revisions').find({ accountId, recurrenceId: raceId }).sort({ ordinal: 1 }).toArray();
+        assert.equal(revisions.length, edited ? 2 : 1);
+        const head = revisions.at(-1);
+        assert.equal(String(persistedRoot.currentRevisionId), String(head._id));
+        assert.equal(String(persisted[0].sourceRevisionId), String(head._id));
+        assert.equal(String(head.actorUserId), owner.userId);
+        assert.equal(await events.countDocuments({ accountId, code: 'recurrence.config.updated', 'subject.id': String(raceId) }), Number(edited));
+    });
+
+    await t.test('V27 account role boundaries cover normal HTTP routes without side effects', async () => {
+        const administrator = await s.register('v27-administrator');
+        await s.db.collection('users').updateOne({ _id: new ObjectId(administrator.userId) }, { $set: { roles: ['admin', 'user'] } });
+        const { accessToken } = await s.expectCall(undefined, 'POST', '/api/auth/login', { email: administrator.email, password: administrator.password });
+        const occurrence = `${root}/occurrences/2026-10`;
+        const noOpTarget = `/api/transactions/${august}`;
+        const routes = [
+            ['GET', `${base}/recurrences`],
+            ['POST', `${base}/recurrences`, { config, commandId: randomUUID() }],
+            ['POST', `${base}/recurrences/ensure-current`, {}],
+            ['GET', root],
+            ['PATCH', root, {}],
+            ['DELETE', root],
+            ['GET', `${root}/history`],
+            ['GET', `${root}/revisions`],
+            ['GET', `${root}/delete-preview`],
+            ['GET', `${root}/revisions/latest/discard-preview`],
+            ['POST', `${root}/revisions/latest/discard`, {}],
+            ...['activate', 'deactivate'].map((action) => ['POST', `${root}/${action}`, {}]),
+            ...['link', 'reassign', 'unlink', 'skip', 'unskip'].map((action) => ['POST', `${occurrence}/${action}`, {}]),
+            ...['link-candidates', 'link-preview', 'assignment-preview'].map((action) => ['GET', `${occurrence}/${action}`]),
+            ['GET', `${base}/activity`],
+            ['GET', `${base}/overview`],
+            ['GET', `${base}/month-view?month=2026-10`],
+            ['GET', `/api/transactions?accountId=${account._id}`],
+            ['POST', '/api/transactions', { accountId: account._id, title: 'V27 normal booking', amountMinor: 100, type: 'expense', status: 'pending', isFromSharedAccount: true, month: '2026-10', categoryId: category._id }],
+            ['GET', `${base}/master-data`],
+            ['GET', `${base}/recurrence-availability`],
+            ['GET', `${noOpTarget}/linked-delete-preview?accountId=${account._id}`],
+            ['PATCH', noOpTarget, {}],
+            ['DELETE', noOpTarget]
+        ];
+        const beforeRoles = await s.snapshot();
+        for (const [method, path, body] of routes) {
+            for (const actor of [undefined, outsider.token, accessToken]) {
+                const result = await s.call(actor, method, path, body);
+                assert.equal(result.status, actor ? 404 : 401, `${method} ${path}`);
+            }
+        }
+        assert.equal((await s.expectCall(owner, 'PATCH', noOpTarget, {}))._id, String(august));
+        assert.deepEqual(await s.snapshot(), beforeRoles);
+    });
+
+    await t.test('V27 protects a category with a current template and releases the historical category', async () => {
+        const futureCategory = await s.expectCall(owner, 'POST', '/api/categories', { accountId: account._id, name: 'V27 current template category' }, 201);
+        const future = await s.expectCall(
+            owner,
+            'POST',
+            `${base}/recurrences`,
+            {
+                config: { ...config, title: 'V27 future template', categoryId: futureCategory._id, startMonth: '2028-01' },
+                commandId: randomUUID()
+            },
+            201
+        );
+        const categoryUrl = `/api/categories/${futureCategory._id}`;
+        const master = await s.expectCall(owner, 'GET', `${base}/master-data`);
+        const option = master.categories.find((entry) => entry.categoryId === futureCategory._id);
+        assert.equal(option.recurrenceCount, 1);
+        assert.equal(option.transactionCount, 0);
+        assert.equal(option.canDelete, false);
+        const beforeDelete = await s.snapshot();
+        const rejected = await s.call(owner.token, 'DELETE', categoryUrl);
+        assert.equal(rejected.status, 409);
+        assert.equal(rejected.json.error, 'CATEGORY_REFERENCED');
+        assert.deepEqual(await s.snapshot(), beforeDelete);
+        const existing = `${base}/recurrences/${future.recurrence.id}`;
+        await s.expectCall(owner, 'PATCH', existing, {
+            config: { categoryId: category._id },
+            expectedVersion: future.recurrence.mutationVersion,
+            commandId: randomUUID(),
+            confirmPendingConflicts: false
+        });
+        const updatedMaster = await s.expectCall(owner, 'GET', `${base}/master-data`);
+        assert.equal(updatedMaster.categories.find((entry) => entry.categoryId === futureCategory._id).canDelete, true);
+        await s.expectCall(owner, 'DELETE', categoryUrl, undefined, 204);
+        const versions = await s.expectCall(owner, 'GET', `${existing}/revisions`);
+        assert.equal(versions.items.length, 2);
+    });
 });

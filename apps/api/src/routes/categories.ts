@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { Types } from 'mongoose';
 import Category from '../models/Category.js';
 import Transaction from '../models/Transaction.js';
 import CategoryBudget from '../models/CategoryBudget.js';
@@ -10,6 +11,7 @@ import { accountScope, isObjectId } from '../auth/account-access.js';
 import { requireAccountContext } from '../auth/account-context.js';
 import { activityRoute, creationReply, changedPatch, validateReferences, reject } from '../services/activity-route.js';
 import { creationId } from '../services/creation-proof.js';
+import { currentRecurrenceCategoryUsage } from '../services/recurrence-category-usage.js';
 const r = Router();
 
 /** GET /api/categories?accountId=... – without accountId only the categories of the caller's accounts */
@@ -83,6 +85,7 @@ r.delete('/:id', async (req, res) => {
         if (await Transaction.exists({ categoryId: prev._id }).session(session)) reject(409, 'CATEGORY_REFERENCED');
         if (await CategoryBudget.exists({ categoryId: prev._id }).session(session)) reject(409, 'CATEGORY_REFERENCED');
         if (await Recurrence.exists({ categoryId: prev._id }).session(session)) reject(409, 'CATEGORY_REFERENCED');
+        if ((await currentRecurrenceCategoryUsage(new Types.ObjectId(context.account.accountId), prev._id, session)).length) reject(409, 'CATEGORY_REFERENCED');
         await emit(
             context,
             `category:delete:${prev._id}:${prev.get('mutationVersion')}`,

@@ -1,0 +1,47 @@
+# V27 – Kontogrenzen, gleichzeitige Änderungen und Abfrageleistung
+
+Planungsbasis ist `feature/recurrences_2` auf `dee3f64`. [V26](V26.md) ist abgenommen. V27 prüft die Buchungsvorlagen zusammen mit den betroffenen Buchungs-, Konto- und Activity-Pfaden. Ziel ist eine belastbare Aussage darüber, welche Daten jede Rolle sehen oder ändern darf, was bei gleichzeitigen Aktionen gespeichert wird und wie die Abfragen bei längerer Historie arbeiten.
+
+## Umsetzung nach GO
+
+1. **Kontogrenzen für jeden betroffenen Pfad prüfen.** Aus den registrierten Routen und ihren gemeinsamen Guards eine Matrix für Lesen, Ändern und Direktnavigation erstellen. Sie nennt die erwartete Entscheidung je Rolle und Konto, einschließlich Eigentümer, Mitglied, globalem Admin ohne Kontorolle und nicht angemeldeten Zugriffen. In isolierten lokalen Tests belegen, dass die Zuordnung zum Konto auch für einzelne Buchungen, Referenzen, Activity-Filter und Direktlinks gilt. Prüfen, dass der Server den Akteur aus der authentifizierten Sitzung ableitet und Schreibfelder nach dem bestehenden Vertrag zulässt. S1/S2 sowie AUTH‑001/002 auf Abhängigkeiten prüfen und ihren Status getrennt dokumentieren.
+2. **Konkurrierende Aktionen und Wiederholung prüfen.** Vorhandene IT‑39-Teilbelege den Konfliktpaaren zuordnen. Fehlende Fälle mit unabhängigen Clients auf einem lokalen MongoDB-ReplicaSet schließen. Gleicher Termin oder dieselbe Vorlage bilden den gemeinsamen Ausgangspunkt für Ensure, Bearbeiten, Aussetzen, Buchen, Link/Reassign, Löschen und Versionsrücknahme. Über die vorhandenen Testmechanismen Fehler vor und nach dem Commit abdecken. Nach jedem Fall Buchungen und Splits, Vorkommen, Revisionen, Finanzwerte und Activity aus dem gespeicherten Zustand vergleichen. Erfolgreiches Löschen bewahrt die bisherige Activity und schreibt genau ein Löschereignis. Eine blockierte Aktion hinterlässt keine Teiländerungen. Die Versionsrücknahme wird gesondert geprüft.
+3. **Abfragen mit realistischer Historie bewerten.** Isolierte Daten für mehrere Konten und mehr als ein Jahr verwenden. Liste, Historie, Hinweise der Kontoübersicht und Activity mit ihren Filtern und Cursorpfaden prüfen. Relevante Indexpläne, Anzahl geprüfter und gelieferter Dokumente sowie gemessene Zeiten und Datenumfang festhalten. Aufbewahrung, sichere Diagnoseausgaben und Rückfallfähigkeit an den tatsächlich berührten Pfaden prüfen. Änderungen erst aus einem konkreten Befund ableiten und zusammengehörige Ursachen gebündelt beheben.
+
+## Prüforte und voraussichtliche Dateien
+
+| Dateien | Aufgabe |
+| --- | --- |
+| `apps/api/src/routes/recurrence-{mvp,list,detail,ensure}.ts`, `recurrences.ts`, `transactions.ts`, `account-activity.ts`, `account-overview.ts` und `month-view.ts` im selben Ordner | Rollen, Kontozuordnung, Referenzen, Schreibverträge und die tatsächlichen Verbraucher erfassen. Nur bestätigte Lücken korrigieren. |
+| `apps/api/src/services/recurrence-{ensure,update,occurrence-actions,link,assignment,delete,discard}.ts`, `activity-writer.ts` und `recurrence-activity-scope.ts` im selben Ordner | Parallele Schreibvorgänge, Wiederholung, Akteur und atomare Activity prüfen. |
+| `apps/api/src/services/recurrence-{list,detail,insights}.ts` und `activity-read.ts` im selben Ordner | Filter, Indexpläne, Cursor und autorisierte Projektionen prüfen. |
+| `apps/api/tests/fixtures/activity-stack.mjs`, `apps/api/tests/integration/recurrence-ensure.test.mjs`, `recurrence-update.test.mjs`, `recurrence-v21-assignment.test.mjs`, `recurrence-v23-delete.test.mjs`, `recurrence-v24-discard.test.mjs`, `recurrence-v25-interop.test.mjs` und `activity-read.test.mjs` im selben Ordner | Belege den Pflichtfällen zuordnen. Weitere vorhandene Tests einbeziehen, soweit das Konfliktpaar oder eine Änderung sie betrifft. |
+| `apps/web/src/app/accounts/recurrences/recurrence-navigation.ts`, `apps/web/tests/e2e/recurrence-v25-interop.real.spec.ts`, `activity-accessibility.real.spec.ts` im selben Testordner und `docs/agents/runs/V27.md` | Betroffene Direktlinks und Kontowechsel im Browser prüfen. Testergebnisse und unabhängigen Gesamtbefund dokumentieren. |
+
+Die Dateiänderungen ergeben sich aus der Bestandsaufnahme. Neue Fixtures, Indexänderungen oder Migrationen haben derzeit keinen bestätigten Bedarf. Falls einer entsteht, vor der Änderung die betroffenen Verträge, Tests und den Rückfallweg im Plan ergänzen.
+
+Die Listenanalyse hat eine konkrete Mehrfacharbeit bestätigt. Jeder Vorlageneintrag durchsucht derzeit erneut alle geladenen Buchungen. `apps/api/src/services/recurrence-list.ts` soll Buchungen einmal nach Vorlage gruppieren und den gemeinsamen Hauptbuchungsindex für die Konsistenzprüfung wiederverwenden. Der direkte Verbraucher in `recurrence-detail.ts` behält seine bestehenden Aufrufe. `apps/api/tests/integration/recurrence-v10-list.test.mjs` erhält den Lastnachweis mit zwei Konten, 18 Buchungsmonaten, gezieltem Indexplan und Weiterblättern. Bestehende Belege zu fehlerhaften Zuordnungen bleiben Teil der Prüfung.
+
+Der unabhängige Review hat weitere konkrete Prüfstellen identifiziert. `routes/transactions.ts` prüft die Kontorolle innerhalb der PATCH-Transaktion auch beim unveränderten Ergebnis und verwendet für Zuordnungsaktionen die geprüfte Vorlagenverknüpfung. `routes/categories.ts` und `routes/master-data.ts` teilen über `services/recurrence-category-usage.ts` dieselbe Zählung aktuell referenzierender Vorlagen. Der Vertrag des gewöhnlichen Buchungs-PATCH und historische Revisionsdaten bleiben erhalten. Die gezielten Nachweise werden in den bestehenden V25- und V10-Integrationen ergänzt.
+
+Die V25-Integration prüft außerdem bekannte HTTP-Routen mit synthetischen Konten für Gast, fremdes Mitglied und globalen Admin ohne Kontorolle. Durch den Abgleich gespeicherter Daten vor und nach den Aufrufen belegt sie, dass die abgewiesenen Anfragen keine fachlichen Nebenwirkungen haben.
+
+Die verbleibenden Paarungen aus IT‑39 werden in `recurrence-v24-discard.test.mjs` mit der vorhandenen ReplicaSet-Fixture geprüft. Sie deckt Reassign gegen Versionsrücknahme, Bearbeiten und Löschen sowie Bearbeiten gegen Link und Löschen ab. Der V25-Fall zu Ensure gegen reguläres HTTP-Edit erfasst den endgültigen Slot und Hauptbuchung, Revisionsstand und Activity je Ausgang.
+
+Die Buchungssuche verwendet den eingegebenen Text als wörtlichen Suchbegriff. `routes/transactions.ts` behandelt daher Satzzeichen als Text, und der ohnehin betroffene V25-Realbrowserfall prüft dies mit einem gespeicherten Titel.
+
+Der Schlussreview hat bei parallelem Löschen eine Lücke vor dem eigentlichen Schreibvorgang bestätigt. `services/recurrence-activity.ts` prüft in den erwarteten Fällen den kontogebundenen Revisionsstand erneut. `recurrence-update.ts`, `recurrence-assignment.ts` und `recurrence-link.ts` können eine fehlende Vorlage oder eine veraltete Version dadurch mit dem vorhandenen fachlichen Status melden. Bei Link berücksichtigt die Nachprüfung auch die parallel gelöschte manuelle Buchung. `recurrence-v20-link.test.mjs` verlangt dafür einen fachlichen Status. Andere Activity-Fehler behalten ihre Fehlerbehandlung.
+
+Für die gezielte Browser-Nachprüfung lesen `recurrence-v21-assignment.real.spec.ts` und `recurrence-v22-transaction-delete.real.spec.ts` die betroffenen GET-Antworten mit dem vorhandenen Vertragsprüfer vor der Weitergabe an Chromium. Die übrigen Browsernachweise aus dem ersten Lauf bleiben erhalten.
+
+Die V20-Fixture prüft zuerst per HTTP, dass eine aktuell referenzierte Kategorie mit `CATEGORY_REFERENCED` geschützt ist. Anschließend erzeugt sie in ihrem isolierten ReplicaSet einen historischen Datensatz mit fehlender Kategorie und prüft Link und Replay über die normalen HTTP-Pfade.
+
+## Abnahme
+
+- **A-V27.** IT‑39/40 vollständig sowie GUI‑15/17 und R‑EV‑16–23 belegen. Kontogrenzen und Akteur bleiben korrekt. Gleichzeitige Aktionen oder Wiederholungen erzeugen weder doppelte Hauptbuchungen und Ereignisse noch verwaiste Splits oder Teilzustände. Lesevorgänge erzeugen keine Buchungen oder Ereignisse. Index- und Aufbewahrungsbelege nennen Datenbestand und beobachtete Werte.
+- **Q-V27.** Gezielte echte API-/ReplicaSet- und Realbrowserprüfungen mit synthetischen Konten. Vorher festlegen, welche früheren Nachweise weiterhin gelten und welche Pflichtfälle in V27 laufen müssen. Integration und Browser über `scripts/test-stack.mjs` auf ausgewählte Dateien begrenzen. Betroffene ReplicaSet- und Recovery-Prüfungen gezielt ausführen. Unabhängigen Gesamtbefund festhalten und kritische Datenschutz- oder Konsistenzbefunde vor Abnahme schließen.
+- Quelle, geprüften HEAD, Dirty-Status und Testauswahl im Run-Bericht festhalten. Das Vollgate folgt einmal in V28 gemäß §61.8. Für die Planung sind alle benötigten Quellen erreichbar.
+
+**Quellen.** [Originalplan 01](../../../../tobu-finance-agent-docs/01_Buchungsvorlagen_Implementierungsplan.md) V27, §25.V27, IT‑39/40, R‑EV‑16–23 und §61.8 · [Kalenderplan 02](../../../../tobu-finance-agent-docs/02_Date_Month_Implementierungsplan.md) Kontomonat und Buchungsdatum · [Eventplan 03](../../../../tobu-finance-agent-docs/03_Eventsystem_Implementierungsplan.md) E06–E08 · [Use Cases 04](../../../../tobu-finance-agent-docs/04_Buchungsvorlagen_UseCases.md) und [UI 05](../../../../tobu-finance-agent-docs/05_Buchungsvorlagen_UI_Spezifikation.md) GUI‑15/17 · [Rollenmodell](../../migration/roles-and-access.md) · [Migrationsbefunde S1/S2](../../database/migration-findings.md).
+
+**STOP nach der Planung.** Die Umsetzung beginnt mit einem eigenen GO für V27.

@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
+import { performance } from 'node:perf_hooks';
 import { test } from 'node:test';
 import { RecurrenceListSchema } from '@tobu/contracts/recurrence-mvp';
+import { addMonthsToMonthKey, monthKeyToAnchor } from '@tobu/contracts/calendar';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 
 test('V10 real HTTP/ReplicaSet list is account-scoped, read-only, filterable, and cursor-stable', { timeout: 300000 }, async (t) => {
-    const s = await activityStack(t, { instant: '2026-11-21T12:00:00.000Z', enableV10List: true });
+    const s = await activityStack(t, { instant: '2026-11-21T12:00:00.000Z', enableV10List: true, enableV11Detail: true, enableV25Interop: true });
     const owner = await s.register('v10-owner');
     const outsider = await s.register('v10-outsider');
     const member = await s.expectCall(owner, 'POST', '/api/members', { name: 'V10 owner', userId: owner.userId }, 201);
@@ -196,4 +198,83 @@ test('V10 real HTTP/ReplicaSet list is account-scoped, read-only, filterable, an
         ['Foreign template']
     );
     assert.deepEqual(await s.snapshot(), beforeReads, 'list, filters, and pagination do not write transactions, occurrences, or Activity events');
+
+    await t.test('V27 list and history cover two accounts and eighteen booking months', async () => {
+        const accountId = new ObjectId(accountA._id);
+        const occurrences = s.db.collection('recurrence_occurrences');
+        const transactions = s.db.collection('transactions');
+        const seed = await transactions.findOne({ accountId, title: 'Pending rent' });
+        const accounts = [
+            [accountA, categoryA],
+            [accountB, categoryB]
+        ];
+        const roots = s.db.collection('recurrence_roots');
+        const slotRows = [];
+        const transactionRows = [];
+        let historyRoot;
+        for (const [fixtureAccount, fixtureCategory] of accounts) {
+            const fixtureId = new ObjectId(fixtureAccount._id);
+            for (let index = 0; index < 12; index++) {
+                const title = `V27 history ${fixtureAccount.name} ${String(index).padStart(2, '0')}`;
+                const recurrenceId = await seedRoot({ account: fixtureAccount, categoryId: fixtureCategory._id, title });
+                if (!historyRoot) historyRoot = recurrenceId;
+                const { currentRevisionId: sourceRevisionId } = await roots.findOne({ _id: recurrenceId });
+                for (let offset = 0; offset < 18; offset++) {
+                    const occurrenceKey = addMonthsToMonthKey('2025-01', offset);
+                    const parentTransactionId = new ObjectId();
+                    const assignment = { recurrenceId, sourceRevisionId, occurrenceKey };
+                    slotRows.push({ accountId: fixtureId, ...assignment, resolution: 'generated', parentTransactionId });
+                    transactionRows.push({
+                        ...seed,
+                        _id: parentTransactionId,
+                        accountId: fixtureId,
+                        categoryId: new ObjectId(fixtureCategory._id),
+                        recurrenceId,
+                        title,
+                        month: monthKeyToAnchor(occurrenceKey),
+                        provenance: { origin: 'generated', generatedFrom: assignment, currentAssignment: assignment }
+                    });
+                }
+            }
+        }
+        await transactions.insertMany(transactionRows);
+        await occurrences.insertMany(slotRows);
+        const before = await s.snapshot();
+        const start = performance.now();
+        const page = await s.expectCall(owner, 'GET', `${path}?q=V27%20history&limit=5&sort=title`);
+        const elapsedMs = Math.round(performance.now() - start);
+        assert.equal(page.totalCount, 12);
+        assert.equal(page.items.length, 5);
+        assert.ok(page.items.every((item) => item.pendingCount === 18 && item.openTaskCount === 18 && item.recurrence.accountId === accountA._id));
+        const next = await s.expectCall(owner, 'GET', `${path}?q=V27%20history&limit=5&sort=title&cursor=${encodeURIComponent(page.nextCursor)}`);
+        assert.equal(new Set([...page.items, ...next.items].map((item) => item.recurrence.id)).size, 10);
+        const history = await s.expectCall(owner, 'GET', `${path}/${historyRoot}/history?limit=5`);
+        assert.equal(history.totalCount, 18);
+        const overviewStart = performance.now();
+        const overview = await s.expectCall(owner, 'GET', `/api/accounts/${accountA._id}/overview`);
+        const overviewElapsedMs = Math.round(performance.now() - overviewStart);
+        assert.ok(overview.insights.some(({ recurrenceAttention }) => recurrenceAttention?.recurrenceId === String(historyRoot) && recurrenceAttention.bookings.length === 18));
+        const explain = await occurrences.find({ accountId, recurrenceId: historyRoot }).sort({ occurrenceKey: -1 }).limit(5).explain('executionStats');
+        assert.equal(explain.executionStats.nReturned, 5);
+        assert.equal(explain.executionStats.totalDocsExamined, 5);
+        assert.match(JSON.stringify(explain.queryPlanner.winningPlan), /IXSCAN/);
+        const insightQuery = { accountId, parentTransactionId: null, status: 'pending', 'provenance.currentAssignment.recurrenceId': { $type: 'objectId' } };
+        const insightPlan = await transactions.find(insightQuery).sort({ month: 1, _id: 1 }).explain('executionStats');
+        assert.match(JSON.stringify(insightPlan.queryPlanner.winningPlan), /IXSCAN/);
+        console.log(
+            'V27 list/history measurements',
+            JSON.stringify({
+                accounts: accounts.length,
+                historyMonths: 18,
+                seededOccurrences: slotRows.length,
+                elapsedMs,
+                overviewElapsedMs,
+                historyDocumentsExamined: explain.executionStats.totalDocsExamined,
+                historyRowsReturned: explain.executionStats.nReturned,
+                insightDocumentsExamined: insightPlan.executionStats.totalDocsExamined,
+                insightRowsReturned: insightPlan.executionStats.nReturned
+            })
+        );
+        assert.deepEqual(await s.snapshot(), before);
+    });
 });

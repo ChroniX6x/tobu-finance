@@ -15,6 +15,7 @@ test('V24 restores the previous revision atomically and protects finance and con
         enableV11Detail: true,
         enableV19Candidates: true,
         enableV20Link: true,
+        enableV21Assignment: true,
         enableV23Delete: true,
         enableV24Discard: true,
         apiAppName
@@ -273,4 +274,82 @@ test('V24 restores the previous revision atomically and protects finance and con
     const [restore] = await Promise.all([discard(ensureRow, command(ensureState)), s.expectCall(member, 'POST', `${base}/ensure-current`, {})]);
     assert.ok([200, 409].includes(restore.status), restore.text);
     assert.equal(await slots.countDocuments({ recurrenceId: rawId(ensureRow), occurrenceKey: month }), Number(restore.status === 409));
+
+    const changeTitle = (row) =>
+        s.call(member.token, 'PATCH', path(row), {
+            config: { title: `${row.recurrence.currentRevision.config.title} edited` },
+            expectedVersion: row.recurrence.mutationVersion,
+            commandId: randomUUID(),
+            confirmPendingConflicts: true
+        });
+    const prepareDelete = async (row) => {
+        const state = await s.expectCall(owner, 'GET', `${path(row)}/delete-preview`);
+        return () => s.call(owner.token, 'DELETE', path(row), { expectedVersion: state.expectedVersion, confirmedTitle: state.title, confirm: true, proof: state.proof });
+    };
+    const prepareReassign = async (from, target) => {
+        const assignment = await s.expectCall(member, 'GET', `${linkPath(from)}/assignment-preview?targetRecurrenceId=${target.recurrence.id}&targetOccurrenceKey=${month}`);
+        return () =>
+            s.call(member.token, 'POST', `${linkPath(from)}/reassign`, {
+                commandId: randomUUID(),
+                expectedVersion: assignment.source.expectedVersion,
+                proof: assignment.proof,
+                currentChoice: 'release',
+                target: { recurrenceId: assignment.target.recurrenceId, occurrenceKey: assignment.target.occurrenceKey, expectedVersion: assignment.target.expectedVersion },
+                confirmPendingRemoval: true
+            });
+    };
+    const revisionEvents = (row) => events.countDocuments({ accountId, code: 'recurrence.config.updated', 'subject.id': row.recurrence.id });
+    const deletionEvents = (row) => events.countDocuments({ accountId, code: 'recurrence.deleted', 'subject.id': row.recurrence.id });
+    const assertOneWinner = (a, b) => {
+        for (const result of [a, b]) assert.ok([200, 204, 404, 409].includes(result.status), result.text);
+        assert.equal(Number(a.status < 300) + Number(b.status < 300), 1, a.text + b.text);
+    };
+    for (const contender of ['discard', 'edit', 'delete'])
+        await t.test(`V27 Reassign versus ${contender} on the same target`, async () => {
+            const from = (await v2(`V27 ${contender} reassign source`)).latest;
+            const target = (await v2(`V27 ${contender} reassign target`)).latest;
+            const manual = await transaction(`V27 ${contender} manual payment`, { status: 'booked', bookDate: '2026-10-10T00:00:00.000Z' });
+            await s.expectCall(owner, 'POST', `${linkPath(from)}/link`, await prepareLink(from, manual));
+            const move = await prepareReassign(from, target);
+            const initialRevisions = await revisionEvents(target);
+            const toDiscard = contender === 'discard' ? await preview(target) : null;
+            const remove = contender === 'delete' ? await prepareDelete(target) : null;
+            const [other, moved] = await Promise.all([toDiscard ? discard(target, command(toDiscard)) : remove ? remove() : changeTitle(target), move()]);
+            assertOneWinner(other, moved);
+            const stored = await txs.findOne({ accountId, _id: new ObjectId(manual._id) });
+            assert.equal(stored.amountMinor, manual.amountMinor);
+            assert.equal(stored.bookDate.toISOString(), manual.bookDate);
+            const expectedRoot = moved.status === 200 ? target : from;
+            const assignedSlot = await slots.findOne({ accountId, parentTransactionId: stored._id });
+            assert.equal(String(assignedSlot.recurrenceId), expectedRoot.recurrence.id);
+            assert.equal(String(stored.provenance.currentAssignment.recurrenceId), expectedRoot.recurrence.id);
+            assert.equal(await events.countDocuments(receipt(target)), Number(contender === 'discard' && other.status === 200));
+            assert.equal(await deletionEvents(target), Number(contender === 'delete' && other.status === 204));
+            assert.equal(await revisionEvents(target), initialRevisions + Number(contender === 'edit' && other.status === 200));
+            assert.equal(await events.countDocuments({ accountId, code: 'occurrence.reassigned', 'params.transactionId': manual._id }), Number(moved.status === 200));
+        });
+
+    await t.test('V27 Edit versus Link on the same template', async () => {
+        const target = (await v2('V27 edit and link')).latest;
+        const manual = await transaction('V27 edit/link manual');
+        const link = await prepareLink(target, manual);
+        const initialRevisions = await revisionEvents(target);
+        const [edited, linked] = await Promise.all([changeTitle(target), s.call(owner.token, 'POST', `${linkPath(target)}/link`, link)]);
+        assertOneWinner(edited, linked);
+        const stored = await txs.findOne({ accountId, _id: new ObjectId(manual._id) });
+        assert.equal(stored.amountMinor, manual.amountMinor);
+        assert.equal(await slots.countDocuments({ accountId, parentTransactionId: stored._id }), Number(linked.status === 200));
+        assert.equal(await events.countDocuments({ accountId, code: 'occurrence.linked', 'params.transactionId': manual._id }), Number(linked.status === 200));
+        assert.equal(await revisionEvents(target), initialRevisions + Number(edited.status === 200));
+    });
+    await t.test('V27 Edit versus Delete on the same template', async () => {
+        const target = (await v2('V27 edit and delete')).latest;
+        const remove = await prepareDelete(target);
+        const initialRevisions = await revisionEvents(target);
+        const [edited, deleted] = await Promise.all([changeTitle(target), remove()]);
+        assertOneWinner(edited, deleted);
+        assert.equal(await roots.countDocuments({ accountId, _id: rawId(target) }), Number(edited.status === 200));
+        assert.equal(await deletionEvents(target), Number(deleted.status === 204));
+        assert.equal(await revisionEvents(target), initialRevisions + Number(edited.status === 200));
+    });
 });

@@ -148,9 +148,14 @@ function isValidParent(occurrence: OccurrenceRow, parent: TransactionRow | undef
     return occurrence.resolution === 'manualLinked';
 }
 
-export function recurrenceActivityCounts(rootId: Types.ObjectId | string, occurrences: readonly OccurrenceRow[], transactions: readonly TransactionRow[], currentMonth: string) {
+export function recurrenceActivityCounts(
+    rootId: Types.ObjectId | string,
+    occurrences: readonly OccurrenceRow[],
+    transactions: readonly TransactionRow[],
+    currentMonth: string,
+    transactionById: ReadonlyMap<string, TransactionRow> = new Map(transactions.map((transaction) => [id(transaction._id), transaction]))
+) {
     const occurrenceBySlot = new Map(occurrences.map((occurrence) => [slotKey(occurrence.recurrenceId, occurrence.occurrenceKey), occurrence]));
-    const transactionById = new Map(transactions.map((transaction) => [id(transaction._id), transaction]));
     const conflictSlots = new Set<string>();
     const openSlots = new Set<string>();
     let pendingCount = 0;
@@ -233,6 +238,17 @@ export async function listRecurrences(context: AuthorizedContext, query: Query) 
         accountId,
         $or: [{ _id: { $in: parentIds } }, { 'provenance.currentAssignment.recurrenceId': { $in: rootIds } }]
     }).lean<TransactionRow[]>();
+    const transactionById = new Map<string, TransactionRow>();
+    const assignmentsByRoot = new Map<string, TransactionRow[]>();
+    for (const transaction of transactions) {
+        transactionById.set(id(transaction._id), transaction);
+        const assignment = transaction.provenance?.currentAssignment;
+        if (!assignment) continue;
+        const key = id(assignment.recurrenceId);
+        const assigned = assignmentsByRoot.get(key) ?? [];
+        assigned.push(transaction);
+        assignmentsByRoot.set(key, assigned);
+    }
     const occurrencesByRoot = new Map<string, OccurrenceRow[]>();
     for (const occurrence of occurrences) {
         const key = id(occurrence.recurrenceId);
@@ -261,8 +277,9 @@ export async function listRecurrences(context: AuthorizedContext, query: Query) 
             categoryId: id(revision.config.categoryId),
             paidByMemberId: revision.config.paidByMemberId ? id(revision.config.paidByMemberId) : null
         });
-        const rootOccurrences = occurrencesByRoot.get(id(root._id)) ?? [];
-        const counts = recurrenceActivityCounts(root._id, rootOccurrences, transactions, currentMonth);
+        const rootKey = id(root._id);
+        const rootOccurrences = occurrencesByRoot.get(rootKey) ?? [];
+        const counts = recurrenceActivityCounts(root._id, rootOccurrences, assignmentsByRoot.get(rootKey) ?? [], currentMonth, transactionById);
         const candidate: Candidate = {
             recurrence: rootResponse(root, revision),
             title: config.title,

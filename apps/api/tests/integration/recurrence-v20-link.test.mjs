@@ -148,6 +148,8 @@ test('V20 links exactly one manual parent and protects finance data, confirmatio
     const third = url(await create('V20 delete race'), '2026-09');
     const deletePreview = await preview(third, deleteCandidate);
     const [againstDelete, deletion] = await Promise.all([post(owner, third, command(deletePreview)), s.call(owner.token, 'DELETE', `/api/transactions/${deleteCandidate._id}`)]);
+    assert.ok([200, 404, 409].includes(againstDelete.status), againstDelete.text);
+    assert.ok([204, 409, 422].includes(deletion.status), deletion.text);
     assert.equal(Number(againstDelete.status === 200) + Number(deletion.status === 204), 1);
     assert.equal(await s.db.collection('recurrence_occurrences').countDocuments({ parentTransactionId: new ObjectId(deleteCandidate._id) }), againstDelete.status === 200 ? 1 : 0);
 
@@ -176,7 +178,7 @@ test('V20 links exactly one manual parent and protects finance data, confirmatio
     const ensureResult = ensureRun.outcomes.find((result) => result.recurrenceId === sparse.recurrence.id);
     assert.ok(againstEnsure.status === 200 ? ['existing', 'blocked'].includes(ensureResult.result) : ensureResult.result === 'created');
 
-    // A deleted live category cannot break the response of an already accepted link.
+    // Historical data may still contain a category reference missing from the account.
     const historical = await s.expectCall(
         owner,
         'POST',
@@ -191,7 +193,11 @@ test('V20 links exactly one manual parent and protects finance data, confirmatio
     const past = url(historical, '2026-09');
     const source = await make({ title: 'Historical manual payment' });
     const historicalPreview = await preview(past, source);
-    await s.expectCall(owner, 'DELETE', `/api/categories/${secondCategory._id}`, undefined, 204);
+    const categoryPath = `/api/categories/${secondCategory._id}`;
+    const denied = await s.expectCall(owner, 'DELETE', categoryPath, undefined, 409);
+    assert.equal(denied.error, 'CATEGORY_REFERENCED');
+    const legacyCategory = await s.db.collection('categories').deleteOne({ accountId, _id: new ObjectId(secondCategory._id) });
+    assert.equal(legacyCategory.deletedCount, 1);
     const historicalCommand = command(historicalPreview);
     const historicalLink = await post(owner, past, historicalCommand);
     assert.equal(historicalLink.status, 200, historicalLink.text);

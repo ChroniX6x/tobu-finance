@@ -6,6 +6,7 @@ import Transaction from '../models/Transaction.js';
 import { validateBody, validateQuery } from '../middleware/validate.js';
 import { CreateTx, PatchTx, QueryTx, monthFromYYYYMM } from '../validation/transactions.js';
 import { requireAccountContext, resolveAccountContext } from '../auth/account-context.js';
+import { User } from '../auth/models.js';
 import { activityRoute, creationReply, changedPatch, requireMutationProof, validateReferences, DomainRejection } from '../services/activity-route.js';
 import { creationId, fingerprint } from '../services/creation-proof.js';
 import { activityCommand, type ActivityIntent } from '../services/activity-writer.js';
@@ -23,6 +24,12 @@ import { now } from '../lib/clock.js';
 import { readRecurrenceBookings } from '../services/recurrence-insights.js';
 
 const r = Router();
+
+function withoutTransactionProvenance<T extends { provenance?: unknown }>(transaction: T) {
+    const projected = { ...transaction };
+    delete projected.provenance;
+    return projected;
+}
 
 /** The transaction must exist and belong to an account of the caller; otherwise 404 (indistinguishable). */
 async function loadAuthorizedTransaction(req: Request, res: Response, id: unknown) {
@@ -78,7 +85,7 @@ async function sumChildren(parentId: Types.ObjectId, session: ClientSession, exc
 // ─── GET /api/transactions ────────────────────────────────────────────────────
 
 r.get('/', validateQuery(QueryTx), async (req, res) => {
-    const { accountId, transactionId, month, monthFrom, monthTo, status, q: search, parentTransactionId: ptxId, categoryIds, page, pageSize, sort } = (req as any).q;
+    const { accountId, transactionId, month, monthFrom, monthTo, status, q: search, parentTransactionId: ptxId, categoryIds, page, pageSize, sort } = (req as Request & { q: ReturnType<typeof QueryTx.parse> }).q;
     if (!(await requireAccountAccess(req, res, accountId))) return;
 
     // Determine mode: parent-list mode (default) vs. child-list mode (explicit ObjectId)
@@ -127,7 +134,8 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
 
     // Search filter
     if (search) {
-        const searchOr = [{ title: { $regex: search, $options: 'i' } }, { notes: { $regex: search, $options: 'i' } }];
+        const literal = search.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+        const searchOr = [{ title: { $regex: literal, $options: 'i' } }, { notes: { $regex: literal, $options: 'i' } }];
 
         // If we already have category OR clauses, we need to combine with $and
         if (orClauses.length > 0) {
@@ -165,7 +173,9 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
         const revisionsById = new Map(revisions.map((revision) => [String(revision._id), revision]));
         // Batch-fetch all children for the returned page of parents in one query
         const parentIds = parents.map((p) => p._id);
-        const recurrenceBookings = recurrenceInteropEnabled ? await readRecurrenceBookings(req, accountId, { parentIds }) : undefined;
+        const historicalRootIds = parents.flatMap((parent) => (parent.provenance?.generatedFrom ? [String(parent.provenance.generatedFrom.recurrenceId)] : []));
+        const recurrenceBookings = recurrenceInteropEnabled ? await readRecurrenceBookings(req, accountId, { parentIds, historicalRootIds }) : undefined;
+        if (recurrenceBookings === null) return res.sendStatus(404);
         const bookingLinks = new Map(recurrenceBookings?.links.map(({ transactionId, recurrenceId, occurrenceKey }) => [transactionId, { recurrenceId, occurrenceKey }]));
         const allChildren = await Transaction.find({ accountId: new Types.ObjectId(accountId), parentTransactionId: { $in: parentIds } })
             .sort({ amountMinor: -1, _id: 1 })
@@ -183,6 +193,9 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             const origin = parent.provenance?.generatedFrom;
             const revision = origin && revisionsById.get(String(origin.sourceRevisionId));
             const assignment = parent.provenance?.currentAssignment;
+            const bookingLink = bookingLinks.get(String(parent._id)) ?? null;
+            const assignmentTarget = recurrenceInteropEnabled ? bookingLink : assignment && { recurrenceId: String(assignment.recurrenceId), occurrenceKey: assignment.occurrenceKey };
+            const verifiedOrigin = origin && (!recurrenceInteropEnabled || (recurrenceBookings?.live.has(String(origin.recurrenceId)) && (bookingLink !== null || !assignment)));
             const adoptionRoot =
                 parent.status === 'pending' &&
                 origin &&
@@ -194,35 +207,32 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
                     : undefined;
             const template = adoptionRoot && revisionsById.get(String(adoptionRoot.currentRevisionId));
             return {
-                ...parent,
-                ...(recurrenceInteropEnabled ? { recurrenceOccurrenceLink: bookingLinks.get(String(parent._id)) ?? null } : {}),
+                ...withoutTransactionProvenance(parent),
+                ...(recurrenceInteropEnabled ? { recurrenceOccurrenceLink: bookingLink } : {}),
                 ...(recurrenceLinkedDeleteEnabled && !parent.parentTransactionId && (assignment || (origin && parent.status === 'pending'))
-                    ? { transactionDeletePolicy: assignment && parent.provenance?.origin === 'manual' ? 'linked' : 'protected' }
+                    ? { transactionDeletePolicy: assignmentTarget && parent.provenance?.origin === 'manual' ? 'linked' : 'protected' }
                     : {}),
-                ...(recurrenceAssignmentEnabled && assignment && !parent.parentTransactionId && (!origin || parent.status === 'booked')
-                    ? { recurrenceAssignment: { recurrenceId: String(assignment.recurrenceId), occurrenceKey: assignment.occurrenceKey } }
-                    : {}),
+                ...(recurrenceAssignmentEnabled && assignmentTarget && !parent.parentTransactionId && (!origin || parent.status === 'booked') ? { recurrenceAssignment: assignmentTarget } : {}),
                 ...(recurrenceLinkEnabled && !parent.parentTransactionId && !origin && !assignment && !parent.recurrenceId && !('isRecurring' in parent && parent.isRecurring === true) ? { recurrenceLinkAllowed: true as const } : {}),
                 ...(origin && revision && String(revision.recurrenceId) === String(origin.recurrenceId)
                     ? {
                           generatedBooking: {
                               title: revision.config.title,
-                              recurrenceId: String(origin.recurrenceId),
-                              ...(recurrenceDetailReadEnabled ? { sourceRevisionId: String(revision._id) } : {}),
+                              ...(verifiedOrigin ? { recurrenceId: String(origin.recurrenceId), ...(recurrenceDetailReadEnabled ? { sourceRevisionId: String(revision._id) } : {}) } : {}),
                               occurrenceKey: origin.occurrenceKey,
                               requiresPositiveAmount: revision.config.expectedAmountMinor === 0,
-                              ...(adoptionRoot && template && !template.discardedAt && String(template.recurrenceId) === String(adoptionRoot._id)
+                              ...(verifiedOrigin && adoptionRoot && template && !template.discardedAt && String(template.recurrenceId) === String(adoptionRoot._id)
                                   ? { amountAdoption: { expectedVersion: adoptionRoot.mutationVersion, transactionVersion: parent.mutationVersion ?? 0, expectedAmountMinor: template.config.expectedAmountMinor } }
                                   : {})
                           }
                       }
                     : {}),
-                children: childMap.get(String(parent._id)) ?? []
+                children: (childMap.get(String(parent._id)) ?? []).map(withoutTransactionProvenance)
             };
         });
     } else {
         // Child-list mode or empty page: no embedding needed
-        items = parents;
+        items = parents.map(withoutTransactionProvenance);
     }
 
     res.json({ items, total, page, pageSize });
@@ -331,6 +341,8 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
     if (adoption && !recurrenceAmountAdoptionEnabled) return res.status(404).json({ error: 'RECURRENCE_NOT_AVAILABLE' });
     const adoptionIdentity = adoption ? `v18:book:${context.account.accountId}:${String(target._id)}:${context.actor.userId}:${adoption.commandId}:${fingerprint(b)}` : undefined;
     return activityRoute(req, res, async (session, emit) => {
+        if (!(await User.exists({ _id: context.actor.userId, isActive: true }).session(session))) return { status: 401 };
+        if (!(await resolveAccountContext(req, target.accountId, session))) return { status: 404 };
         const prev = await Transaction.findOne({ _id: id, accountId: target.accountId }).session(session);
         if (!prev) return { status: 404 };
         if (adoptionIdentity) {
@@ -342,7 +354,6 @@ r.patch('/:id', validateBody(PatchTx), async (req, res) => {
                 'subject.id': String(prev._id)
             }).session(session);
             if (receipt) {
-                if (!(await resolveAccountContext(req, target.accountId, session))) return { status: 404 };
                 requireMutationProof(req, adoptionIdentity);
                 return { status: 200, body: prev };
             }

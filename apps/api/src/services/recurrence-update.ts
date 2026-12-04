@@ -15,7 +15,7 @@ import RecurrenceRevision from '../models/RecurrenceRevision.js';
 import RecurrenceRoot from '../models/RecurrenceRoot.js';
 import Transaction from '../models/Transaction.js';
 import { activityBatch, activityCommand } from './activity-writer.js';
-import { commitRecurrenceActivity, type RecurrenceActivityIntent } from './recurrence-activity.js';
+import { changedRecurrenceActivityTarget, commitRecurrenceActivity, isRecurrenceActivityReferenceError, type RecurrenceActivityIntent } from './recurrence-activity.js';
 import { createRecurrenceActivityScope } from './recurrence-activity-scope.js';
 import { accountCalendar } from './account-time-zone-policy.js';
 import { now } from '../lib/clock.js';
@@ -297,7 +297,23 @@ export async function updateRecurrence(context: AuthorizedContext, recurrenceIdT
             await RecurrenceOccurrence.create([{ _id: occurrenceId, accountId, recurrenceId, occurrenceKey: month, sourceRevisionId: revisionId, resolution: 'generated', parentTransactionId: transactionId }], { session });
         }
         return true;
+    }).catch(async (error: unknown) => {
+        const status = await changedRecurrenceActivityTarget(error, accountId, [{ recurrenceId, expectedVersion: request.expectedVersion }]);
+        const duplicate = error instanceof Error && 'code' in error && error.code === 11000;
+        const claimedSlot =
+            occurrenceId &&
+            (duplicate || isRecurrenceActivityReferenceError(error)) &&
+            (await withSnapshot(context, accountId, (session) =>
+                RecurrenceOccurrence.exists({ accountId, recurrenceId, occurrenceKey: snapshot.currentMonth, _id: { $ne: occurrenceId } })
+                    .session(session)
+                    .exec()
+            ));
+        if (!status && !claimedSlot) throw error;
+        const recovered = await readResult(context, accountId, recurrenceId, identity, request);
+        if (recovered) return { recovered };
+        throw new RecurrenceUpdateError(status ?? 409, status === 404 ? 'NOT_FOUND' : 'VERSION_STALE');
     });
+    if ('recovered' in committed) return committed.recovered;
     const detail = await getRecurrenceDetail(context, id(recurrenceId));
     if (!detail) throw new RecurrenceUpdateError(503, 'COMMIT_UNKNOWN');
     return RecurrenceMutationResultSchema.parse({ recurrence: detail.recurrence, occurrence: detail.recent.find((item) => item.occurrenceKey === snapshot.currentMonth) ?? null, changed: committed.outcome === 'applied' });

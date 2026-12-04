@@ -12,6 +12,7 @@ import Recurrence from '../models/Recurrence.js';
 import MemberIncome from '../models/MemberIncome.js';
 import CarryOver from '../models/CarryOver.js';
 import ContributionRule from '../models/ContributionRule.js';
+import { currentRecurrenceCategoryUsage } from '../services/recurrence-category-usage.js';
 
 const r = Router();
 
@@ -29,7 +30,7 @@ r.get('/:accountId/master-data', async (req, res) => {
     const accountMemberIds = ((acc as any).members ?? []).map((m: any) => new Types.ObjectId(m.memberId));
 
     // Parallel data fetches
-    const [memberDocs, categoryDocs, txPaidByMemberIds, contributionRules, miMemberIds, coMemberIds, txCategoryGroups, uncategorizedCount, budgetCategoryIds, recurrenceCategoryGroups] = await Promise.all([
+    const [memberDocs, categoryDocs, txPaidByMemberIds, contributionRules, miMemberIds, coMemberIds, txCategoryGroups, uncategorizedCount, budgetCategoryIds, legacyCategoryGroups, currentCategoryGroups] = await Promise.all([
         Member.find({ _id: { $in: accountMemberIds } }).lean(),
         Category.find({ accountId: accId }).lean(),
         Transaction.distinct('paidByMemberId', { accountId: accId }),
@@ -39,7 +40,8 @@ r.get('/:accountId/master-data', async (req, res) => {
         Transaction.aggregate([{ $match: { accountId: accId, categoryId: { $ne: null } } }, { $group: { _id: '$categoryId', count: { $sum: 1 } } }]),
         Transaction.countDocuments({ accountId: accId, categoryId: null }),
         CategoryBudget.distinct('categoryId', { accountId: accId }),
-        Recurrence.aggregate([{ $match: { accountId: accId, categoryId: { $ne: null } } }, { $group: { _id: '$categoryId', count: { $sum: 1 } } }])
+        Recurrence.aggregate<{ _id: Types.ObjectId; count: number }>([{ $match: { accountId: accId, categoryId: { $ne: null } } }, { $group: { _id: '$categoryId', count: { $sum: 1 } } }]),
+        currentRecurrenceCategoryUsage(accId)
     ]);
 
     // ── Member reference sets ──────────────────────────────────────────────────
@@ -109,7 +111,10 @@ r.get('/:accountId/master-data', async (req, res) => {
     for (const g of txCategoryGroups as any[]) txCountMap.set(String(g._id), g.count);
 
     const recCountMap = new Map<string, number>();
-    for (const g of recurrenceCategoryGroups as any[]) recCountMap.set(String(g._id), g.count);
+    for (const { _id, count } of [...legacyCategoryGroups, ...currentCategoryGroups]) {
+        const id = String(_id);
+        recCountMap.set(id, (recCountMap.get(id) ?? 0) + count);
+    }
 
     const budgetSet = new Set(budgetCategoryIds.map((id: any) => String(id)));
 
