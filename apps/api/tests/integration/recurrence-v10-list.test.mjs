@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { performance } from 'node:perf_hooks';
 import { test } from 'node:test';
-import { RecurrenceListSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceListSchema } from '@tobu/contracts/recurrences';
 import { addMonthsToMonthKey, monthKeyToAnchor } from '@tobu/contracts/calendar';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 

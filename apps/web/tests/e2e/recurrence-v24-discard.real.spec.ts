@@ -3,10 +3,10 @@ import { MongoClient, ObjectId } from 'mongodb';
 import { addMonthsToMonthKey } from '@tobu/contracts/calendar';
 import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
-import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrences';
 import {
   expect,
-  forwardValidatedApiResponse,
+  assertCapturedApiResponse,
   test,
 } from './helpers/test-fixture';
 import {
@@ -168,16 +168,15 @@ test('V24 confirms the latest revision, verifies a lost reply and shows the prev
   await expect(confirm).toBeDisabled();
   await skip.check();
   await patch(pendingId, { title: 'V24 nochmals bearbeitete Buchung' });
-  await page.route(
-    (url) => url.pathname === previewPath,
-    forwardValidatedApiResponse,
-    { times: 1 },
+  const conflictPreview = page.waitForResponse(
+    (response) => new URL(response.url()).pathname === previewPath,
   );
   await confirm.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText(
     'Stand hat sich geändert',
   );
   await expect(dialog).toContainText('V24 nochmals bearbeitete Buchung');
+  await assertCapturedApiResponse(await conflictPreview);
   await expect(input).not.toBeChecked();
   await expect(skip).not.toBeChecked();
   await expect(confirm).toBeDisabled();

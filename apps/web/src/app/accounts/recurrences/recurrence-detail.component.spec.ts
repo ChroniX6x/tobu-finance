@@ -4,7 +4,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { RecurrenceHistorySchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceHistorySchema } from '@tobu/contracts/recurrences';
 import { of } from 'rxjs';
 import { API_BASE_URL } from '@/core/api-base-url.token';
 import { RecurrenceDetailComponent } from './recurrence-detail.component';

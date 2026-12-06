@@ -1,4 +1,4 @@
-import type { RecurrenceConfig } from '@tobu/contracts/recurrence-mvp';
+import type { RecurrenceConfig } from '@tobu/contracts/recurrences';
 import { revisionDiff } from './recurrence-revision-diff';
 
 const original: RecurrenceConfig = {

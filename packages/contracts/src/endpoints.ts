@@ -5,7 +5,6 @@ import * as accounts from './accounts.js';
 import * as members from './members.js';
 import * as categories from './categories.js';
 import * as transactions from './transactions.js';
-import * as recurrences from './recurrences.js';
 import * as incomes from './member-incomes.js';
 import * as budgets from './category-budgets.js';
 import * as rules from './contribution-rules.js';
@@ -19,31 +18,7 @@ import { AccountMasterDataResponseSchema } from './master-data.js';
 import { ActivityPageSchema, ActivityQuerySchema } from './activity.js';
 import { QueryAccountsSummary } from './accounts-summary.js';
 import { QueryMonthView, QueryPlanning, QueryMemberIncomes, QueryCategoryBudgets, QueryContributionRules } from './read-queries.js';
-import {
-    RecurrenceAvailabilitySchema,
-    RecurrenceAssignmentPreviewQuerySchema,
-    RecurrenceAssignmentPreviewSchema,
-    RecurrenceCandidatesQuerySchema,
-    RecurrenceCandidatesSchema,
-    RecurrenceDetailSchema,
-    RecurrenceDiscardSchema,
-    RecurrenceDiscardPreviewSchema,
-    RecurrenceDeleteSchema,
-    RecurrenceDeletePreviewQuerySchema,
-    RecurrenceDeletePreviewResultSchema,
-    RecurrenceHistoryQuerySchema,
-    RecurrenceHistorySchema,
-    RecurrenceListQuerySchema,
-    RecurrenceListSchema,
-    RecurrenceLinkPreviewQuerySchema,
-    RecurrenceLinkPreviewSchema,
-    RecurrenceLinkSchema,
-    RecurrenceMutationResultSchema,
-    RecurrenceReassignSchema,
-    RecurrenceUnlinkSchema,
-    RecurrenceRevisionsQuerySchema,
-    RecurrenceRevisionsSchema
-} from './recurrence-mvp.js';
+import { RecurrenceAvailabilitySchema, recurrenceOperations, recurrenceSchemas } from './recurrences.js';
 export interface Endpoint {
     method: string;
     path: string;
@@ -70,20 +45,7 @@ const crud = (path: string, response: z.ZodType, create: z.ZodType, patch: z.Zod
 ];
 export const endpoints: Endpoint[] = [
     endpoint('get', '/api/accounts/:accountId/recurrence-availability', RecurrenceAvailabilitySchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences', RecurrenceListSchema, undefined, RecurrenceListQuerySchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId', RecurrenceDetailSchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/delete-preview', RecurrenceDeletePreviewResultSchema, undefined, RecurrenceDeletePreviewQuerySchema),
-    endpoint('delete', '/api/accounts/:accountId/recurrences/:recurrenceId', undefined, RecurrenceDeleteSchema, undefined, 204),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/history', RecurrenceHistorySchema, undefined, RecurrenceHistoryQuerySchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/revisions', RecurrenceRevisionsSchema, undefined, RecurrenceRevisionsQuerySchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard-preview', RecurrenceDiscardPreviewSchema),
-    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard', RecurrenceMutationResultSchema, RecurrenceDiscardSchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates', RecurrenceCandidatesSchema, undefined, RecurrenceCandidatesQuerySchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview', RecurrenceLinkPreviewSchema, undefined, RecurrenceLinkPreviewQuerySchema),
-    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link', RecurrenceMutationResultSchema, RecurrenceLinkSchema),
-    endpoint('get', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/assignment-preview', RecurrenceAssignmentPreviewSchema, undefined, RecurrenceAssignmentPreviewQuerySchema),
-    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/reassign', RecurrenceMutationResultSchema, RecurrenceReassignSchema),
-    endpoint('post', '/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/unlink', RecurrenceMutationResultSchema, RecurrenceUnlinkSchema),
+    ...recurrenceOperations.map(({ method, path, request, query, response, status }) => endpoint(method, path, response && recurrenceSchemas[response], request && recurrenceSchemas[request], query && recurrenceSchemas[query], status)),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),
@@ -105,7 +67,6 @@ export const endpoints: Endpoint[] = [
     endpoint('patch', '/api/transactions/:id', transactions.TransactionSchema, transactions.PatchTx),
     endpoint('get', '/api/transactions/:id/linked-delete-preview', transactions.LinkedDeletePreviewSchema, undefined, transactions.QueryLinkedDeletePreviewSchema),
     endpoint('delete', '/api/transactions/:id', undefined, undefined, transactions.QueryTransactionDeleteSchema, 204),
-    ...crud('/api/recurrences', resources.RecurrenceResponse, recurrences.CreateRecurrence, recurrences.UpdateRecurrence, recurrences.QueryRecurrences),
     ...crud('/api/member-incomes', resources.MemberIncomeResponse, incomes.CreateMemberIncome, incomes.UpdateMemberIncome, QueryMemberIncomes),
     ...crud('/api/category-budgets', resources.CategoryBudgetResponse, budgets.CreateCategoryBudget, budgets.UpdateCategoryBudget, QueryCategoryBudgets),
     ...crud('/api/contribution-rules', resources.ContributionRuleResponse, rules.CreateContributionRule, rules.UpdateContributionRule, QueryContributionRules),

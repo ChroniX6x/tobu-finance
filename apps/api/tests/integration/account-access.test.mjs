@@ -116,7 +116,7 @@ test('account membership: two real users on a real replica set, 404 for everythi
     assert.ok(adminLogin.json.user.roles.includes('admin'));
     admin.token = adminLogin.json.accessToken;
 
-    // Everything below is created through the public API with the owning user's token.
+    // Active resources are created with the owner token; the old recurrence row models existing data.
     async function seed(who, label) {
         const member = (await call(who.token, 'POST', '/api/members', { name: `${label} owner`, email: who.email, userId: who.userId })).json;
         const partner = (await call(who.token, 'POST', '/api/members', { name: `${label} partner`, email: `${label}-partner@example.test` })).json;
@@ -134,15 +134,23 @@ test('account membership: two real users on a real replica set, 404 for everythi
         const budget = await call(who.token, 'POST', '/api/category-budgets', { accountId: acc, categoryId: category._id, amountMinor: 1000, fromMonth: '2026-11', toMonth: '2026-12' });
         const income = await call(who.token, 'POST', '/api/member-incomes', { accountId: acc, memberId: member._id, amountMinor: 20000, fromMonth: '2026-11', toMonth: '2026-12' });
         const rule = await call(who.token, 'POST', '/api/contribution-rules', { accountId: acc, type: 'additional', recurring: false, amountMinor: 500, distribution: { mode: 'perMember', memberId: member._id }, fromMonth: '2026-11' });
-        const rec = await call(who.token, 'POST', '/api/recurrences', { accountId: acc, type: 'expense', amountMinor: 100, title: `${label} rent`, categoryId: category._id, createdByMemberId: member._id });
-        for (const [name, response] of Object.entries({ balance, carry, budget, income, rule, rec })) assert.ok([200, 201].includes(response.status), `${label} ${name}: ${response.text}`);
+        const rec = await db.collection('recurrences').insertOne({
+            accountId: new ObjectId(acc),
+            title: `${label} historical recurrence`,
+            type: 'expense',
+            amountMinor: 100,
+            categoryId: new ObjectId(category._id),
+            schedule: { freq: 'monthly', dayOfMonth: 1 },
+            activeFrom: new Date(NOV)
+        });
+        for (const [name, response] of Object.entries({ balance, carry, budget, income, rule })) assert.ok([200, 201].includes(response.status), `${label} ${name}: ${response.text}`);
         return {
             acc,
             member: member._id,
             partner: partner._id,
             spare: spare._id,
             category: category._id,
-            rec: rec.json._id,
+            rec: String(rec.insertedId),
             tx: parent.json._id,
             child: child.json._id,
             balance: balance.json._id,
@@ -222,13 +230,9 @@ test('account membership: two real users on a real replica set, 404 for everythi
         ['PATCH /api/categories/:id', 'PATCH', `/api/categories/${x.category}`, { name: 'changed' }],
         ['DELETE /api/categories/:id', 'DELETE', `/api/categories/${x.category}`],
         ['PATCH /api/categories/:id (accountId of the caller)', 'PATCH', `/api/categories/${x.category}`, { accountId: A.acc, name: 'changed' }],
-        ['PATCH /api/recurrences/:id (accountId of the caller)', 'PATCH', `/api/recurrences/${x.rec}`, { accountId: A.acc, title: 'changed' }],
-        ['GET /api/recurrences', 'GET', `/api/recurrences?accountId=${x.acc}`],
-        ['POST /api/recurrences', 'POST', '/api/recurrences', { accountId: x.acc, type: 'expense', amountMinor: 1, title: 'nn' }],
-        ['PATCH /api/recurrences/:id', 'PATCH', `/api/recurrences/${x.rec}`, { title: 'changed' }],
-        ['DELETE /api/recurrences/:id', 'DELETE', `/api/recurrences/${x.rec}`]
+        ['GET legacy account projection', 'GET', `/api/accounts/${x.acc}/expanded?include=recurrences`]
     ];
-    assert.equal(matrix(B).length, 43);
+    assert.equal(matrix(B).length, 39);
 
     const expectNoWrites = async (label, work, check) => {
         const before = await snapshot();
@@ -334,7 +338,7 @@ test('account membership: two real users on a real replica set, 404 for everythi
         );
         await ok('PATCH', `/api/contribution-rules/${rule.json._id}`, { amountMinor: 3 }, 200);
         await ok('DELETE', `/api/contribution-rules/${rule.json._id}`, undefined, 204);
-        // categories and recurrences: same rules, own account only
+        // Categories and the historical account projection require account access.
         const listedCategories = await ok('GET', `/api/categories?accountId=${A.acc}`, undefined, 200);
         assert.ok(listedCategories.json.length >= 1 && listedCategories.json.every((c) => String(c.accountId) === A.acc));
         const cat = await ok('POST', '/api/categories', { accountId: A.acc, name: 'own cat', customSplit: [{ memberId: A.member, split: 100 }] }, 201);
@@ -342,17 +346,17 @@ test('account membership: two real users on a real replica set, 404 for everythi
         const sameAccount = await ok('PATCH', `/api/categories/${cat.json._id}`, { accountId: A.acc, name: 'same account is accepted and ignored' }, 200);
         assert.equal(String(sameAccount.json.accountId), A.acc);
         await ok('DELETE', `/api/categories/${cat.json._id}`, undefined, 204);
-        const listedRecurrences = await ok('GET', `/api/recurrences?accountId=${A.acc}`, undefined, 200);
-        assert.ok(listedRecurrences.json.length >= 1 && listedRecurrences.json.every((c) => String(c.accountId) === A.acc));
-        const recurrence = await ok('POST', '/api/recurrences', { accountId: A.acc, type: 'expense', amountMinor: 5, title: 'own rec', categoryId: A.category, createdByMemberId: A.partner }, 201);
-        await ok('PATCH', `/api/recurrences/${recurrence.json._id}`, { title: 'renamed', categoryId: A.category, accountId: A.acc }, 200);
-        await ok('DELETE', `/api/recurrences/${recurrence.json._id}`, undefined, 204);
+        const historical = await ok('GET', `/api/accounts/${A.acc}/expanded?include=recurrences`, undefined, 200);
+        assert.deepEqual(
+            historical.json.recurrences.map((recurrence) => recurrence._id),
+            [A.rec]
+        );
         await ok('DELETE', `/api/account-balances/${A.balance}`, undefined, 204);
         await ok('DELETE', `/api/carryovers/${A.carry}`, undefined, 204);
     });
 
     await t.test('list routes without accountId only show the caller’s accounts', async () => {
-        for (const path of ['account-balances', 'carryovers', 'category-budgets', 'member-incomes', 'contribution-rules', 'categories', 'recurrences']) {
+        for (const path of ['account-balances', 'carryovers', 'category-budgets', 'member-incomes', 'contribution-rules', 'categories']) {
             const r = await call(bob.token, 'GET', `/api/${path}`);
             assert.equal(r.status, 200);
             assert.ok(r.json.length >= 1 && r.json.every((d) => String(d.accountId) === B.acc), `${path}: ${r.text}`);
@@ -363,7 +367,7 @@ test('account membership: two real users on a real replica set, 404 for everythi
             [B.acc]
         );
         const nobody = await register('nobody');
-        for (const path of ['accounts', 'members', 'account-balances', 'carryovers', 'category-budgets', 'member-incomes', 'contribution-rules', 'categories', 'recurrences', 'accounts/summary']) {
+        for (const path of ['accounts', 'members', 'account-balances', 'carryovers', 'category-budgets', 'member-incomes', 'contribution-rules', 'categories', 'accounts/summary']) {
             const r = await call(nobody.token, 'GET', `/api/${path}`);
             assert.deepEqual([r.status, r.json], [200, []], path);
         }
@@ -386,21 +390,13 @@ test('account membership: two real users on a real replica set, 404 for everythi
         await rejected('foreign recurrenceId', 'POST', '/api/transactions', { ...tx, recurrenceId: B.rec }, 400, 'VALIDATION_ERROR');
         await rejected('unknown recurrenceId', 'POST', '/api/transactions', { ...tx, recurrenceId: String(new ObjectId()) }, 400, 'VALIDATION_ERROR');
         await rejected('patch with foreign recurrence', 'PATCH', `/api/transactions/${A.tx}`, { recurrenceId: B.rec }, 400, 'VALIDATION_ERROR');
-        // categories and recurrences: nothing can be moved between accounts or point at foreign objects
+        // Categories cannot move between accounts or point at foreign objects.
         await rejected('category: delete a category that is still referenced', 'DELETE', `/api/categories/${A.category}`, undefined, 409, 'CATEGORY_REFERENCED');
         await rejected('category: take over a foreign category by accountId', 'PATCH', `/api/categories/${B.category}`, { accountId: A.acc }, 404);
         await rejected('category: move an own category to a foreign account', 'PATCH', `/api/categories/${A.category}`, { accountId: B.acc }, 422, 'ACCOUNT_IMMUTABLE');
         await rejected('category: create in a foreign account', 'POST', '/api/categories', { accountId: B.acc, name: 'xx' }, 404);
         await rejected('category: customSplit with a foreign member (create)', 'POST', '/api/categories', { accountId: A.acc, name: 'xx', customSplit: [{ memberId: B.member, split: 100 }] }, 422, 'REFERENCE_NOT_IN_ACCOUNT');
         await rejected('category: customSplit with a foreign member (patch)', 'PATCH', `/api/categories/${A.category}`, { customSplit: [{ memberId: B.partner, split: 100 }] }, 422, 'REFERENCE_NOT_IN_ACCOUNT');
-        await rejected('recurrence: take over a foreign recurrence by accountId', 'PATCH', `/api/recurrences/${B.rec}`, { accountId: A.acc }, 404);
-        await rejected('recurrence: move an own recurrence to a foreign account', 'PATCH', `/api/recurrences/${A.rec}`, { accountId: B.acc }, 422, 'ACCOUNT_IMMUTABLE');
-        await rejected('recurrence: create in a foreign account', 'POST', '/api/recurrences', { accountId: B.acc, type: 'expense', amountMinor: 1 }, 404);
-        await rejected('recurrence: foreign category (create)', 'POST', '/api/recurrences', { accountId: A.acc, type: 'expense', amountMinor: 1, categoryId: B.category }, 422, 'REFERENCE_NOT_IN_ACCOUNT');
-        await rejected('recurrence: foreign member (create)', 'POST', '/api/recurrences', { accountId: A.acc, type: 'expense', amountMinor: 1, createdByMemberId: B.member }, 422, 'REFERENCE_NOT_IN_ACCOUNT');
-        await rejected('recurrence: foreign category (patch)', 'PATCH', `/api/recurrences/${A.rec}`, { categoryId: B.category }, 422, 'REFERENCE_NOT_IN_ACCOUNT');
-        await rejected('recurrence: foreign member (patch)', 'PATCH', `/api/recurrences/${A.rec}`, { createdByMemberId: B.partner }, 422, 'REFERENCE_NOT_IN_ACCOUNT');
-        await rejected('recurrence: validation error', 'POST', '/api/recurrences', { accountId: A.acc, type: 'nope' }, 400);
         await rejected('foreign parent in own account', 'POST', '/api/transactions', { ...tx, parentTransactionId: B.tx }, 422, 'PARENT_NOT_FOUND');
         await rejected('own parent in foreign account', 'POST', '/api/transactions', { ...tx, accountId: B.acc, parentTransactionId: A.tx }, 404);
         await rejected('patch with foreign category', 'PATCH', `/api/transactions/${A.tx}`, { categoryId: B.category }, 422, 'REFERENCE_NOT_IN_ACCOUNT');

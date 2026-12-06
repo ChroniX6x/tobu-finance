@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { test } from 'node:test';
-import { RecurrenceEnsureResultSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceEnsureResultSchema } from '@tobu/contracts/recurrences';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 
 test('V09 real HTTP/ReplicaSet: server-only opt-in ensures current per account, once, with system activity', { timeout: 300000 }, async (t) => {

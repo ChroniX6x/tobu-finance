@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { RecurrenceListQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceListQuerySchema } from '@tobu/contracts/recurrences';
 import { requireAccountContext } from '../auth/account-context.js';
 import { recurrenceFeatures } from '../config/recurrence-features.js';
 import { InvalidRecurrenceListCursor, listRecurrences } from '../services/recurrence-list.js';

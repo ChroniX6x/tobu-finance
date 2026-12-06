@@ -5,8 +5,8 @@ import { API_BASE_URL } from '@/core/api-base-url.token';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
 import {
   RecurrenceMutationResultSchema,
-  type CreateRecurrenceMvpDto,
-} from '@tobu/contracts/recurrence-mvp';
+  type CreateRecurrenceDto,
+} from '@tobu/contracts/recurrences';
 
 @Injectable({ providedIn: 'root' })
 export class RecurrenceCreateDataService {
@@ -19,7 +19,7 @@ export class RecurrenceCreateDataService {
       .pipe(map((value) => AccountMasterDataResponseSchema.parse(value)));
   }
 
-  create(accountId: string, body: CreateRecurrenceMvpDto) {
+  create(accountId: string, body: CreateRecurrenceDto) {
     return this.http
       .post<unknown>(
         `${this.baseUrl}/api/accounts/${accountId}/recurrences`,

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { once } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { ObjectId } from 'mongodb';
-import { RecurrenceEnsureResultSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceEnsureResultSchema } from '@tobu/contracts/recurrences';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 
 test('D07 real HTTP/ReplicaSet: current ensure is account scoped, idempotent and emits exactly one atomic generated event', { timeout: 300000 }, async (t) => {

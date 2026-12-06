@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import mongoose, { Types, type ClientSession } from 'mongoose';
-import { RecurrenceEnsureSchema, RecurrenceEnsureResultSchema, RecurrenceParentSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceEnsureSchema, RecurrenceEnsureResultSchema, RecurrenceParentSchema } from '@tobu/contracts/recurrences';
 import { User } from '../auth/models.js';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import { isTrustedAccountContext } from '../auth/account-context.js';

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ObjectId } from 'mongodb';
 import { activityStack } from '../fixtures/activity-stack.mjs';
-import { recurrenceMvpOperations, RecurrenceAvailabilitySchema } from '@tobu/contracts/recurrence-mvp';
+import { recurrenceOperations, RecurrenceAvailabilitySchema } from '@tobu/contracts/recurrences';
 test('P03 real JWT/account availability and disabled planned operations cause no domain/event/revision writes', { timeout: 180000 }, async (t) => {
     const s = await activityStack(t);
     const owner = await s.register('p03-owner');
@@ -23,7 +23,7 @@ test('P03 real JWT/account availability and disabled planned operations cause no
     for (const user of [owner, member]) {
         const response = await s.expectCall(user, 'GET', availability);
         assert.deepEqual(RecurrenceAvailabilitySchema.parse(response), { implemented: false, enabled: false, accountEntryEnabled: false, autoEnsureEnabled: false, listEnabled: false });
-        for (const op of recurrenceMvpOperations) {
+        for (const op of recurrenceOperations) {
             const path = op.path.replace(':accountId', a._id).replaceAll(':recurrenceId', missing).replaceAll(':revisionId', missing).replaceAll(':occurrenceKey', '2026-11');
             const rejected = await s.call(user.token, op.method.toUpperCase(), path, op.method === 'get' ? undefined : { actor: 'system', month: '1900-01', commandId: 'forged' });
             assert.equal(rejected.status, 404, op.method + path);

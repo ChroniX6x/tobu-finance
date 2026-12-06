@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { ObjectId } from 'mongodb';
-import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrences';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 import { test } from 'node:test';
 

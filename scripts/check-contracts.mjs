@@ -15,6 +15,8 @@ const mounts = {
     planning: 'accounts',
     'recurrence-availability': 'accounts',
     'recurrence-list': 'accounts/:accountId/recurrences',
+    recurrences: 'accounts/:accountId/recurrences',
+    'recurrence-ensure': 'accounts/:accountId/recurrences',
     'recurrence-detail': 'accounts/:accountId/recurrences'
 };
 const actual = [];

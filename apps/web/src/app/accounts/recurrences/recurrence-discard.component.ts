@@ -15,7 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type {
   RecurrenceDiscardPreviewSchema,
   RecurrenceDiscardSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { RecurrenceDetailService } from './recurrence-detail.service';
 
 type Request = ReturnType<typeof RecurrenceDiscardSchema.parse>;

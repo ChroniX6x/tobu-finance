@@ -5,7 +5,12 @@
  * depend on the browser zone; only the user's local "today" may differ. Mock routes record the
  * requests and fulfil with contract-valid responses (the fixture validates them).
  */
-import { expect, test, type Page } from './helpers/test-fixture';
+import {
+  fulfillMockJson,
+  expect,
+  test,
+  type Page,
+} from './helpers/test-fixture';
 import {
   accountCalendarFixture,
   MOCK_ACCOUNT_INSTANT,
@@ -97,7 +102,7 @@ for (const timezoneId of ZONES) {
       let patchCount = 0;
       await mockTransactionsPageRoutes(page, useMocks);
       await page.route('**/api/transactions?**', (route) =>
-        route.fulfill({
+        fulfillMockJson(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
@@ -133,7 +138,7 @@ for (const timezoneId of ZONES) {
       let patchBody: Record<string, unknown> | null = null;
       await mockTransactionsPageRoutes(page, useMocks);
       await page.route('**/api/transactions?**', (route) =>
-        route.fulfill({
+        fulfillMockJson(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({

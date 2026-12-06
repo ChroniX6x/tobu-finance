@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { RecurrenceCandidatesQuerySchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceCandidatesQuerySchema } from '@tobu/contracts/recurrences';
 import { ObjectId } from 'mongodb';
 import { buildCandidatePipeline } from '../../dist/src/services/recurrence-candidates.js';
 import { activityStack } from '../fixtures/activity-stack.mjs';

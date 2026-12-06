@@ -18,7 +18,7 @@ import {
   RecurrenceAssignmentPreviewSchema,
   RecurrenceReassignSchema,
   RecurrenceUnlinkSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { monthKeyFromAnchor } from '@tobu/contracts/calendar';
 import { bankDateOfStoredValue } from '@/shared/utils/calendar-picker';
 import {

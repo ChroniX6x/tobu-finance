@@ -33,7 +33,7 @@ export const occurrence = { id: ids.occurrence, accountId: ids.account, ...assig
 export const preview = { occurrenceKey: '2026-11', dayOfMonth: 30, expectedAmountMinor: 0, state: 'planned' };
 const mutation = { expectedVersion: 1, commandId };
 const preflight = { recurrenceId: ids.recurrence, expectedVersion: 1, generatedPendingCount: 1, editedPendingIds: [], skipCount: 2, bookedCount: 0, manualLinkedCount: 0, protectedReferenceCount: 0 };
-export const mvpExamples = {
+export const recurrenceExamples = {
     RecurrenceConfig: config,
     RecurrenceRoot: root,
     RecurrenceRevision: revision,

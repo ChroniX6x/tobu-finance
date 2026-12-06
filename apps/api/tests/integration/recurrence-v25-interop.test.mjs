@@ -273,6 +273,7 @@ test('V25 groups unresolved bookings and resolves account-scoped month and Activ
             discardedAt: null,
             config: { ...config, title: 'V27 ensure/edit', categoryId: new ObjectId(category._id), startMonth: '2026-10' }
         });
+        const apiOutputStart = s.apiOutput.length;
         const [edit, ensure] = await Promise.all([
             s.call(owner.token, 'PATCH', `${base}/recurrences/${raceId}`, {
                 config: { title: 'V27 changed title' },
@@ -284,8 +285,8 @@ test('V25 groups unresolved bookings and resolves account-scoped month and Activ
             s.call(owner.token, 'POST', `${base}/recurrences/ensure-current`, {})
         ]);
         assert.equal(ensure.status, 200, ensure.text);
-        const diagnostic = s.apiOutput.match(/ACTIVITY_E07_[A-Z_]+|E11000/g)?.at(-1) ?? '';
-        assert.ok([200, 409].includes(edit.status), `${edit.text} ${diagnostic}`);
+        const diagnostic = s.apiOutput.slice(apiOutputStart).slice(-6000);
+        assert.ok([200, 409].includes(edit.status), `Edit HTTP ${edit.status}: ${edit.text}\n${diagnostic}`);
         const persisted = await slots.find({ accountId, recurrenceId: raceId, occurrenceKey: '2026-10' }).toArray();
         assert.equal(persisted.length, 1);
         assert.equal(persisted[0].resolution, 'generated');

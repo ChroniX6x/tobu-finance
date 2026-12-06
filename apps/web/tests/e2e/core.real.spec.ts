@@ -1,5 +1,6 @@
+import { TransactionSchema } from '@tobu/contracts/transactions';
 import { creationPost } from './helpers/creation-request';
-import { test, expect } from './helpers/test-fixture';
+import { capturedApiJson, test, expect } from './helpers/test-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -63,7 +64,7 @@ test('real account, views and transaction create/edit/delete through the UI', as
   await page.getByRole('button', { name: /Anlegen/ }).click();
   const created = await createdResponse;
   expect(created.status()).toBe(201);
-  const transaction = await created.json();
+  const transaction = TransactionSchema.parse(await capturedApiJson(created));
   expect(transaction.amountMinor).toBe(1234);
   await page.reload();
   await page.getByText('Real UI expense', { exact: true }).click();

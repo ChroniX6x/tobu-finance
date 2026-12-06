@@ -56,11 +56,11 @@ test('P04 real owner save and lost reply recovery', async ({
     (url) => url.pathname === path,
     async (route) => {
       const request = route.request();
-      if (request.method() !== 'POST') return route.continue();
+      if (request.method() !== 'POST') return route.fallback();
       bodies.push(request.postDataJSON());
       const proof = request.headers()['x-tobu-mutation'];
       if (proof) proofs.push(proof);
-      if (!proof || dropped) return route.continue();
+      if (!proof || dropped) return route.fallback();
       const response = await route.fetch();
       if (response.status() !== 200) return route.fulfill({ response });
       dropped = true;

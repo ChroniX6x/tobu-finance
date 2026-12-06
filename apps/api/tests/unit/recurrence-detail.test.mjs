@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { RecurrenceConfigSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceConfigSchema } from '@tobu/contracts/recurrences';
 import { buildUpcoming } from '../../dist/src/services/recurrence-detail.js';
 
 const config = RecurrenceConfigSchema.parse({

@@ -3,11 +3,7 @@ import type { Page, Route } from '@playwright/test';
 import { addMonthsToMonthKey } from '@tobu/contracts/calendar';
 import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
-import {
-  expect,
-  forwardValidatedApiResponse,
-  test,
-} from './helpers/test-fixture';
+import { expect, test } from './helpers/test-fixture';
 import {
   createRealAccount,
   getJson,
@@ -18,18 +14,6 @@ import {
 test.use({
   storageState: { cookies: [], origins: [] },
   timezoneId: 'Europe/Berlin',
-});
-
-test.beforeEach(async ({ page }) => {
-  await page.route(
-    (url) =>
-      url.pathname === '/api/transactions' ||
-      /^\/api\/transactions\/[^/]+\/linked-delete-preview$/.test(url.pathname),
-    (route) =>
-      route.request().method() === 'GET'
-        ? forwardValidatedApiResponse(route)
-        : route.fallback(),
-  );
 });
 
 async function setup(page: Page, historical = false) {
@@ -163,7 +147,7 @@ test('V22 keeps a cancelled or uncommitted delete intact and then releases the c
   await expect(confirm).toBeDisabled();
   await page.route(pattern, async (route) => {
     if (isCommittingDelete(route)) await route.abort();
-    else await route.continue();
+    else await route.fallback();
   });
   await page.getByRole('radio', { name: 'Termin aussetzen' }).check();
   await confirm.press('Enter');
@@ -195,13 +179,13 @@ test('V22 refreshes a conflicted list deletion and verifies the commit after a l
   let commits = 0;
   await page.route(pattern, async (route) => {
     if (!isCommittingDelete(route)) {
-      await route.continue();
+      await route.fallback();
       return;
     }
     commits++;
     if (commits === 1) {
       await patchAmount(9750);
-      await route.continue();
+      await route.fallback();
       return;
     }
     const committed = await route.fetch();

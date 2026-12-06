@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import mongoose, { Types, type ClientSession } from 'mongoose';
 import { DateTime } from 'luxon';
-import { isRecurrenceDue, RecurrenceConfigSchema, RecurrenceMutationResultSchema, RecurrenceRootSchema, RecurrenceUpdateSchema } from '@tobu/contracts/recurrence-mvp';
+import { isRecurrenceDue, RecurrenceConfigSchema, RecurrenceMutationResultSchema, RecurrenceRootSchema, RecurrenceUpdateSchema } from '@tobu/contracts/recurrences';
 import { monthKeyToAnchorIso } from '@tobu/contracts/calendar';
 import { User } from '../auth/models.js';
 import type { AuthorizedContext } from '../auth/account-context.js';

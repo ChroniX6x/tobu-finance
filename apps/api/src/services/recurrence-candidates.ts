@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { DateTime } from 'luxon';
 import { Types, type PipelineStage } from 'mongoose';
 import { bankDateToCarrier, monthKeyToAnchor, type MonthKey } from '@tobu/contracts/calendar';
-import { RecurrenceCandidatesQuerySchema, RecurrenceCandidatesSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceCandidatesQuerySchema, RecurrenceCandidatesSchema } from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Category from '../models/Category.js';
 import Member from '../models/Member.js';

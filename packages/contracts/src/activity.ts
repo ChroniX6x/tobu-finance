@@ -108,7 +108,7 @@ export const activityCatalog = {
     'carryOver.removed': { subject: 'carryOver', params: z.strictObject({ memberId: ObjId, month: MonthKeySchema.nullable() }) },
     'accountBalance.set': { subject: 'accountBalance', params: z.strictObject({ month: MonthKeySchema.nullable(), closingBalanceMinor: CentsAny }) },
     'accountBalance.removed': { subject: 'accountBalance', params: z.strictObject({ month: MonthKeySchema.nullable() }) },
-    // TEMPORARY (owner decision 2026-11-04): only while the old /api/recurrences route exists. Remove with the route or map to recurrence.* (see ADR).
+    // Historical events remain readable after the legacy recurrence API is retired.
     'legacyRecurrence.created': { subject: 'legacyRecurrence', params: z.strictObject({ title: Title.optional() }) },
     'legacyRecurrence.updated': { subject: 'legacyRecurrence', params: z.strictObject({ title: Title.optional() }) },
     'legacyRecurrence.deleted': { subject: 'legacyRecurrence', params: z.strictObject({ title: Title.optional() }) },

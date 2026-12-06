@@ -10,14 +10,14 @@ const wrongDate: TransactionModel['bookDate'] = new Date();
 // @ts-expect-error accountId cannot be patched
 const wrongPatch: PatchTransactionDto = { accountId: '100000000000000000000001' };
 void [output, wrongAmount, wrongDate, wrongPatch];
-import type { CreateRecurrenceMvpDto, RecurrenceMvp } from '@tobu/contracts/recurrence-mvp';
-declare const recurrenceCreate: CreateRecurrenceMvpDto;
+import type { CreateRecurrenceDto, Recurrence } from '@tobu/contracts/recurrences';
+declare const recurrenceCreate: CreateRecurrenceDto;
 // @ts-expect-error actor is never a client recurrence configuration field
-const recurrenceActor: CreateRecurrenceMvpDto = { ...recurrenceCreate, actor: 'system' };
+const recurrenceActor: CreateRecurrenceDto = { ...recurrenceCreate, actor: 'system' };
 // @ts-expect-error recurrence response timestamps are JSON strings
-const recurrenceDate: RecurrenceMvp['createdAt'] = new Date();
+const recurrenceDate: Recurrence['createdAt'] = new Date();
 // @ts-expect-error amountMinor remains numeric
-const recurrenceAmount: CreateRecurrenceMvpDto['config']['expectedAmountMinor'] = '100';
+const recurrenceAmount: CreateRecurrenceDto['config']['expectedAmountMinor'] = '100';
 void [recurrenceActor, recurrenceDate, recurrenceAmount];
 import type { AccountCalendar, ChangeAccountTimeZone } from '@tobu/contracts/account-time-zone';
 import type { ApiAccount } from '@tobu/contracts/resources';

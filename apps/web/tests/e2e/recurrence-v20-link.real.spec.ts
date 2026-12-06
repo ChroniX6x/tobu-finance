@@ -193,7 +193,7 @@ test('V20 starts from the manual booking and replays the same command after a lo
       await route.abort();
       return;
     }
-    await route.continue();
+    await route.fallback();
   });
   await preview
     .getByRole('button', { name: 'Buchung verbindlich zuordnen' })

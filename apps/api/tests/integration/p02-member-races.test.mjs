@@ -66,12 +66,10 @@ test('P02 global member oracle/auth/ambiguous self identity and actual ACL-to-wr
         await s.db.collection('members').deleteOne({ _id: duplicate });
     });
     const category = await s.expectCall(owner, 'POST', '/api/categories', { accountId: account._id, name: 'Race category' }, 201);
-    const recurrence = await s.expectCall(owner, 'POST', '/api/recurrences', { accountId: account._id, type: 'expense', amountMinor: 101 }, 201);
     const budget = await s.expectCall(owner, 'POST', '/api/category-budgets', { accountId: account._id, categoryId: category._id, amountMinor: 101, fromMonth: '2026-11' }, 201);
     for (const revoke of ['membership', 'active-user'])
         for (const [route, id, patch] of [
             ['categories', category._id, { name: 'stale category' }],
-            ['recurrences', recurrence._id, { title: 'stale recurrence' }],
             ['category-budgets', budget._id, { amountMinor: 999 }]
         ])
             await t.test(`${route}: ${revoke} committed after successful ACL read but before writer; zero stale writes`, async () => {

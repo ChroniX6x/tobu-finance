@@ -5,7 +5,7 @@ import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
 import {
   RecurrenceCreateSchema,
   RecurrenceMutationResultSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { expect, test, type Page } from './helpers/test-fixture';
 import {
   createRealAccount,
@@ -165,7 +165,7 @@ test('V26 a lost create response can be retried without a second template or eve
   });
   await page.route(`**${api}/recurrences`, async (intercepted) => {
     const request = intercepted.request();
-    if (request.method() !== 'POST') return intercepted.continue();
+    if (request.method() !== 'POST') return intercepted.fallback();
     const response = await intercepted.fetch();
     if (response.ok()) {
       commandIds.push(

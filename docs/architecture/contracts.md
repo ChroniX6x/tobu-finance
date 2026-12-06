@@ -74,13 +74,13 @@ Fehlerantworten bleiben kompatibel: `{error: ...}`, teilweise `{code, message}` 
 Im Testmodus (`NODE_ENV=test`) prüft die API die tatsächliche JSON-Serialisierung. Optional gilt das auch mit `TOBU_VALIDATE_RESPONSES=1`. Playwright prüft erfolgreiche API-Antworten und deren Request-Bodies, einschließlich der Mock-Antworten. Für Real-API-Integration werden Antworten außerdem clientseitig geprüft. Unerwartete Proxyrequests sind separat als [TEST-001](../migration/open-issues.md) erfasst.
 
 `npm run test:contracts` enthält positive/negative Laufzeittests, eine absichtlich inkompatible Schemaänderung und TypeScript-Negativfälle (`@ts-expect-error`). Eine falsche Geldtypisierung, ein `Date` im JSON-Typ oder ein unzulässiger Patch muss damit auffallen. Autorisierung und DB-abhängige Splitregeln bleiben Aufgabe der API; gemeinsame Schemas verleihen keine Rechte.
-# P03: geplante Buchungsvorlagenverträge
+# Buchungsvorlagenverträge
 
-`@tobu/contracts/recurrence-mvp` enthält die getrennten MVP-Schemas und das geplante Fachactioninventar. [ADR und Verfügbarkeitsgrenze](recurrence-contract.md) beschreiben den Anschluss. OpenAPI-Components und `x-tobu-planned-recurrences` sind Contract-only; tatsächliche Paths enthalten ausschließlich implementierte Handler. Der zentrale Activitykatalog und die kanonischen Calendarimporte bleiben unverändert.
+`@tobu/contracts/recurrences` enthält die gemeinsamen Schemas und die Account-Operationen für Buchungsvorlagen. Aus diesen Verträgen werden OpenAPI und das Endpointinventar erzeugt. Die serverseitige Verfügbarkeit hängt vom gesonderten Rollout ab. [Vertragsdetails](recurrence-contract.md)
 
 ## P04: serverseitiger Kontokalender
 
-P04 ersetzt die früheren UTC-CURRENT-Vorgaben des H03-Abschnitts durch den effektiven Kontokalender. Monatsanker und BankDates bleiben kanonisch UTC; auch der ausgelassene Legacy-Recurrence-Startmonat wird innerhalb der vorhandenen Transaktion aus dem Kontokalender bestimmt. Abnahme und Grenzen stehen im [aktuellen Run](../agents/runs/P04.md).
+P04 ersetzt die früheren UTC-CURRENT-Vorgaben des H03-Abschnitts durch den effektiven Kontokalender. Monatsanker und BankDates bleiben kanonisch UTC. Buchungsvorlagen verwenden einen expliziten Startmonat und vergleichen ihn mit dem aktuellen Monat des Kontokalenders. [P04-Abnahme](../agents/runs/P04.md)
 
 `@tobu/contracts/account-time-zone` ist die gemeinsame Zod-Quelle. Account-, Stammdaten- und Planningantworten enthalten verpflichtend `calendar: { zone: { effectiveZone, pendingZone, effectiveAtUTC, accountVersion }, currentMonth }`. Die Version ist die tatsächlich gespeicherte Accountrevision; sie unterscheidet sich von einer späteren Recurrenceversion. Ausdrücklich angefragte Monate bleiben erhalten, unabhängig vom aktuellen Kontomonat. Der letzte verlässliche Saldomonat bleibt ein eigener Snapshotbegriff.
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
-import { RecurrenceRevisionsSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceRevisionsSchema } from '@tobu/contracts/recurrences';
 import { expect, test, type Page } from './helpers/test-fixture';
 import {
   createRealAccount,
@@ -103,7 +103,7 @@ test('V18 adopts the amount and verifies the same booking after a lost reply', a
         request.method() !== 'PATCH' ||
         !request.headers()['x-tobu-mutation']
       )
-        return route.continue();
+        return route.fallback();
       const response = await route.fetch();
       if (!response.ok()) return route.fulfill({ response });
       dropped = true;

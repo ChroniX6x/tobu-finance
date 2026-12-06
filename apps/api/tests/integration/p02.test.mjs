@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import { ObjectId } from 'mongodb';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 
@@ -15,7 +16,14 @@ test('P02 real HTTP: provenance, distribution, caller role and rejected requests
     const other = await s.register('p02-other');
     const a = await account(s, owner);
     const b = await account(s, other);
-    const rec = await s.expectCall(owner, 'POST', '/api/recurrences', { accountId: a.id, type: 'expense', amountMinor: 100 }, 201);
+    const { insertedId } = await s.db.collection('recurrences').insertOne({
+        accountId: new ObjectId(a.id),
+        type: 'expense',
+        amountMinor: 100,
+        schedule: { freq: 'monthly', dayOfMonth: 1 },
+        activeFrom: new Date('2026-11-01T00:00:00.000Z')
+    });
+    const recurrenceId = String(insertedId);
     const body = { accountId: a.id, type: 'expense', title: 'P02', amountMinor: 101, month: '2026-11', isFromSharedAccount: true };
     const parent = await s.expectCall(owner, 'POST', '/api/transactions', body, 201);
     const child = await s.expectCall(owner, 'POST', '/api/transactions', { ...body, amountMinor: 51, parentTransactionId: parent._id }, 201);
@@ -26,16 +34,16 @@ test('P02 real HTTP: provenance, distribution, caller role and rejected requests
     };
     await t.test('normal parent and split commands cannot forge or erase origin', async () => {
         for (const key of ['recurrenceId', 'occurrenceId', 'occurrenceKey', 'sourceRevisionId', 'origin', 'generatedFrom', 'sourceRecurrenceId']) {
-            for (const value of [rec._id, null]) {
+            for (const value of [recurrenceId, null]) {
                 await reject(owner, 'POST', '/api/transactions', { ...body, [key]: value }, 400);
                 for (const tx of [parent, child]) await reject(owner, 'PATCH', `/api/transactions/${tx._id}`, { title: 'forged', [key]: value }, 400);
             }
         }
         // Represents an existing legacy association; ordinary edits must preserve it.
-        await s.db.collection('transactions').updateOne({ _id: new ObjectId(parent._id) }, { $set: { recurrenceId: new ObjectId(rec._id) } });
+        await s.db.collection('transactions').updateOne({ _id: new ObjectId(parent._id) }, { $set: { recurrenceId: insertedId } });
         const edited = await s.expectCall(owner, 'PATCH', `/api/transactions/${parent._id}`, { title: 'ordinary edit' });
-        assert.equal(edited.recurrenceId, rec._id);
-        assert.equal(String((await s.db.collection('transactions').findOne({ _id: new ObjectId(parent._id) })).recurrenceId), rec._id);
+        assert.equal(edited.recurrenceId, recurrenceId);
+        assert.equal(String((await s.db.collection('transactions').findOne({ _id: new ObjectId(parent._id) })).recurrenceId), recurrenceId);
     });
     await t.test('all distributions validate before writes, including stored legacy values and null echoes', async () => {
         const base = { accountId: a.id, type: 'additional', recurring: false, amountMinor: 123 };
@@ -84,8 +92,8 @@ test('P02 real HTTP: provenance, distribution, caller role and rejected requests
         await reject(other, 'PATCH', `/api/accounts/${a.id}`, { name: 'escalated' }, 403);
         await reject(other, 'POST', `/api/accounts/${a.id}/members`, { memberId: a.member, role: 'owner' }, 403);
         await s.expectCall(other, 'POST', '/api/categories', { accountId: a.id, name: 'Member category' }, 201);
-        // Legacy U/F delete policy stays intact.
-        await s.expectCall(other, 'DELETE', `/api/recurrences/${rec._id}`, undefined, 204);
+        // Neither account role can mutate the historical record through the retired route.
+        await reject(other, 'DELETE', `/api/recurrences/${recurrenceId}`, undefined, 404);
     });
 });
 
@@ -94,15 +102,32 @@ for (const [zone, instant, month] of [
     ['Pacific/Kiritimati', '2026-12-31T23:59:59.999Z', '2027-01'],
     ['UTC', '2026-02-28T23:59:59.999Z', '2026-03']
 ]) {
-    test(`P02/P04 legacy default Berlin-account month: ${zone} at ${instant}`, { timeout: 180000 }, async (t) => {
-        const s = await activityStack(t, { zone, instant });
+    test(`P04/V28 template creation uses the Berlin-account month: ${zone} at ${instant}`, { timeout: 180000 }, async (t) => {
+        const s = await activityStack(t, { zone, instant, enableV08: true });
         const owner = await s.register('p02-calendar');
         const a = await account(s, owner);
-        const body = { accountId: a.id, type: 'expense', amountMinor: 123 };
-        const row = await s.expectCall(owner, 'POST', '/api/recurrences', body, 201);
-        assert.equal(row.activeFrom, `${month}-01T00:00:00.000Z`);
-        const rows = await s.expectCall(owner, 'GET', `/api/recurrences?accountId=${a.id}&activeOn=${month}`);
-        assert.ok(rows.some((item) => item._id === row._id));
-        assert.equal((await s.expectCall(owner, 'POST', '/api/recurrences', { ...body, title: 'explicit', activeFrom: '2020-02' }, 201)).activeFrom, '2020-02-01T00:00:00.000Z');
+        const category = await s.expectCall(owner, 'POST', '/api/categories', { accountId: a.id, name: 'Calendar category' }, 201);
+        const base = `/api/accounts/${a.id}`;
+        const {
+            account: { calendar }
+        } = await s.expectCall(owner, 'GET', `${base}/master-data`);
+        assert.equal(calendar.currentMonth, month);
+        for (const startMonth of [month, '2020-02']) {
+            const row = await s.expectCall(
+                owner,
+                'POST',
+                `${base}/recurrences`,
+                {
+                    config: { title: `Calendar ${startMonth}`, type: 'expense', expectedAmountMinor: 123, categoryId: category._id, source: 'shared', paidByMemberId: null, startMonth, intervalMonths: 1, dayOfMonth: 1, notes: null },
+                    currentChoice: 'create',
+                    commandId: randomUUID()
+                },
+                201
+            );
+            assert.equal(row.recurrence.currentRevision.config.startMonth, startMonth);
+            assert.equal(row.occurrence.occurrenceKey, month);
+            const parent = await s.db.collection('transactions').findOne({ _id: new ObjectId(row.occurrence.parent.id) });
+            assert.equal(parent.month.toISOString(), `${month}-01T00:00:00.000Z`);
+        }
     });
 }

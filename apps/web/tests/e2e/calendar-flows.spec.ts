@@ -2,7 +2,12 @@
  * H04 gap closure: dock split with a non-canonical parent, wizard (CAL-22), planning month (CAL-23)
  * and removing an end month, each in several browser zones.
  */
-import { expect, test, type Page } from './helpers/test-fixture';
+import {
+  fulfillMockJson,
+  expect,
+  test,
+  type Page,
+} from './helpers/test-fixture';
 import { accountCalendarFixture } from './helpers/account-calendar';
 import {
   ACCOUNT_ID,
@@ -32,7 +37,7 @@ test.describe('Dock split with a non-canonical parent bookDate', () => {
     let posted: Record<string, unknown> | null = null;
     await mockTransactionsPageRoutes(page, useMocks);
     await page.route('**/api/transactions?**', (route) =>
-      route.fulfill({
+      fulfillMockJson(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({

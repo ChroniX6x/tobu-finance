@@ -8,8 +8,9 @@ import {
 import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
 import {
+  capturedApiJson,
   expect,
-  forwardValidatedApiResponse,
+  assertCapturedApiResponse,
   test,
 } from './helpers/test-fixture';
 import {
@@ -221,26 +222,17 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
   await input.fill(title + ' ');
   await expect(confirm).toBeDisabled();
   await patch(parent, { title: 'V23 Erneut bearbeiteter Abschlag' });
-  let conflictPreviewForwarded: Promise<void> | undefined;
-  await page.route(
-    (url) => url.pathname === `${root}/delete-preview` && !url.search,
-    (intercepted) => {
-      conflictPreviewForwarded = forwardValidatedApiResponse(intercepted);
-      return conflictPreviewForwarded;
-    },
-    { times: 1 },
-  );
+  const conflictPreview = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return url.pathname === `${root}/delete-preview` && !url.search;
+  });
   await input.fill(title);
   await confirm.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText(
     'Stand hat sich geändert',
   );
   await expect(dialog).toContainText('V23 Erneut bearbeiteter Abschlag');
-  if (!conflictPreviewForwarded)
-    throw new Error(
-      'Die Konfliktvorschau wurde nicht über die echte API geprüft.',
-    );
-  await conflictPreviewForwarded;
+  await assertCapturedApiResponse(await conflictPreview);
   await expect(input).toHaveValue('');
   await expect(confirm).toBeDisabled();
 
@@ -252,7 +244,7 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
         request.method() !== 'DELETE' ||
         !request.headers()['x-tobu-mutation']
       ) {
-        await intercepted.continue();
+        await intercepted.fallback();
         return;
       }
       const result = await intercepted.fetch();
@@ -266,7 +258,7 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
   );
   await input.fill(title);
   await confirm.press('Enter');
-  expect(await (await verified).json()).toEqual({ state: 'deleted' });
+  expect(await capturedApiJson(await verified)).toEqual({ state: 'deleted' });
   await expect(panel).toBeHidden();
   const list = page.getByRole('list', { name: 'Buchungsvorlagen' });
   await expect(

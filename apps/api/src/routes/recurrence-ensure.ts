@@ -3,9 +3,9 @@ import { RecurrenceEnsureError, ensureCurrentRecurrences } from '../services/rec
 import { requireAccountContext } from '../auth/account-context.js';
 import { recurrenceFeatures } from '../config/recurrence-features.js';
 
-const router = Router({ mergeParams: true });
+const r = Router({ mergeParams: true });
 
-router.post('/ensure-current', async (req, res) => {
+r.post('/ensure-current', async (req, res) => {
     const context = await requireAccountContext(req, res, (req.params as Record<string, string>)['accountId']);
     if (!context) return;
     if (!recurrenceFeatures.autoEnsureEnabled) {
@@ -23,4 +23,4 @@ router.post('/ensure-current', async (req, res) => {
     }
 });
 
-export default router;
+export default r;

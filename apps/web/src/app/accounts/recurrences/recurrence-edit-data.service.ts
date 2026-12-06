@@ -7,8 +7,8 @@ import {
   RecurrenceDetailSchema,
   RecurrenceHistorySchema,
   RecurrenceMutationResultSchema,
-  type UpdateRecurrenceMvpDto,
-} from '@tobu/contracts/recurrence-mvp';
+  type UpdateRecurrenceDto,
+} from '@tobu/contracts/recurrences';
 
 @Injectable({ providedIn: 'root' })
 export class RecurrenceEditDataService {
@@ -61,11 +61,7 @@ export class RecurrenceEditDataService {
       .pipe(map((value) => RecurrenceHistorySchema.parse(value)));
   }
 
-  update(
-    accountId: string,
-    recurrenceId: string,
-    body: UpdateRecurrenceMvpDto,
-  ) {
+  update(accountId: string, recurrenceId: string, body: UpdateRecurrenceDto) {
     return this.http
       .patch<unknown>(
         `${this.baseUrl}/api/accounts/${accountId}/recurrences/${recurrenceId}`,

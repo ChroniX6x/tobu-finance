@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
 import { addMonthsToMonthKey } from '@tobu/contracts/calendar';
-import { expect, test } from './helpers/test-fixture';
+import { capturedApiJson, expect, test } from './helpers/test-fixture';
 import {
   createRealAccount,
   getJson,
@@ -100,7 +100,7 @@ test('V14 confirms a generated pending through the transaction editor', async ({
   await save.click();
   const patched = await response;
   expect(patched.status()).toBe(200);
-  expect(await patched.json()).toMatchObject({
+  expect(await capturedApiJson(patched)).toMatchObject({
     status: 'booked',
     amountMinor: 1600,
     bookDate: `${actualMonth}-03T00:00:00.000Z`,

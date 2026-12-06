@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { ObjectId } from 'mongodb';
 import { test } from 'node:test';
-import { RecurrenceDetailSchema, RecurrenceHistorySchema, RecurrenceRevisionsSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceDetailSchema, RecurrenceHistorySchema, RecurrenceRevisionsSchema } from '@tobu/contracts/recurrences';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 
 test('V11 detail, history, and revision GETs are account-scoped, truthful, paged, and write-free', { timeout: 300000 }, async (t) => {

@@ -51,6 +51,9 @@ test('D05 provenance remains absent on legacy writes and cannot belong to a spli
     const legacy = new Transaction(tx());
     await legacy.validate();
     assert.equal(Object.hasOwn(legacy.toObject(), 'provenance'), false);
+    const schema = Transaction.schema.path('provenance').schema;
+    assert.equal(schema.options.versionKey, false);
+    for (const path of ['generatedFrom', 'currentAssignment']) assert.equal(schema.path(path).schema.options.versionKey, false);
     const assignment = { recurrenceId: id(), occurrenceKey: '2024-01', sourceRevisionId: id() };
     for (const provenance of [
         { origin: 'manual', generatedFrom: null, currentAssignment: assignment },

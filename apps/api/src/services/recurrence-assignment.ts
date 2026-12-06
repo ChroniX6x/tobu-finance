@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Types, type ClientSession } from 'mongoose';
 import { ActivityWriteEventSchema } from '@tobu/contracts/activity';
 import type { MonthKey } from '@tobu/contracts/calendar';
-import { isRecurrenceDue, RecurrenceAssignmentPreviewSchema, RecurrenceMutationResultSchema, RecurrenceReassignSchema, RecurrenceUnlinkSchema } from '@tobu/contracts/recurrence-mvp';
+import { isRecurrenceDue, RecurrenceAssignmentPreviewSchema, RecurrenceMutationResultSchema, RecurrenceReassignSchema, RecurrenceUnlinkSchema } from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import { now } from '../lib/clock.js';
 import Category from '../models/Category.js';

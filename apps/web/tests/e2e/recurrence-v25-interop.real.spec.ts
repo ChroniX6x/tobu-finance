@@ -6,13 +6,8 @@ import {
 } from '@tobu/contracts/calendar';
 import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
-import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrence-mvp';
-import {
-  expect,
-  forwardValidatedApiResponse,
-  test,
-  type Page,
-} from './helpers/test-fixture';
+import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrences';
+import { expect, test, type Page } from './helpers/test-fixture';
 import {
   createRealAccount,
   getJson,
@@ -112,8 +107,6 @@ async function preparePendingBookings(page: Page) {
     await client.close();
   }
 
-  // Capture real list bodies before navigation can discard them in Chrome.
-  await page.route(/\/api\/transactions\?/, forwardValidatedApiResponse);
   return {
     user,
     accountId: account._id,

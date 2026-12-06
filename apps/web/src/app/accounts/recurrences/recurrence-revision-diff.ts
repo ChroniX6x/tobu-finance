@@ -1,4 +1,4 @@
-import type { RecurrenceConfig } from '@tobu/contracts/recurrence-mvp';
+import type { RecurrenceConfig } from '@tobu/contracts/recurrences';
 
 export const revisionLabels = {
   title: 'Titel',

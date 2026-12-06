@@ -194,7 +194,7 @@ for (const width of [1280, 390]) {
       const pattern = `**/api/accounts/${account._id}/activity?**`;
       await page.route(pattern, async (route) => {
         await gate;
-        await route.continue();
+        await route.fallback();
       });
       try {
         await more.focus();

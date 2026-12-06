@@ -242,7 +242,7 @@ test('V13 real browser: stale activation stays disabled in flight and reports th
     });
     await page.route(/\/activate$/, async (route) => {
       await held;
-      await route.continue();
+      await route.fallback();
     });
     try {
       page.once('dialog', (dialog) => dialog.accept());
@@ -376,7 +376,7 @@ test('V13 real browser: a delayed pending preview cannot cross an account switch
     async (route) => {
       signalPendingStarted();
       await releaseGate;
-      await route.continue();
+      await route.fallback();
     },
   );
 

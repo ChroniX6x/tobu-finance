@@ -4,7 +4,7 @@ import { catchError, EMPTY, tap } from 'rxjs';
 import {
   RecurrenceListQuerySchema,
   RecurrenceListSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { RecurrenceListService } from './recurrence-list.service';
 
 type Query = ReturnType<typeof RecurrenceListQuerySchema.parse>;

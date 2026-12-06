@@ -29,7 +29,7 @@ import {
   RecurrenceHistorySchema,
   RecurrenceRevisionsSchema,
   type RecurrenceConfig,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import {
   bankDateFromCarrier,
   monthKeyFromAnchor,

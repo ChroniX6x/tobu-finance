@@ -5,7 +5,7 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import {
   RecurrenceAvailabilitySchema,
   RecurrenceEnsureResultSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { API_BASE_URL } from '@/core/api-base-url.token';
 
 export type AccountEntryEnsureState =

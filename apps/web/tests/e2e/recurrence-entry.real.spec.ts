@@ -1,5 +1,5 @@
 import { MongoClient, ObjectId } from 'mongodb';
-import { test, expect } from './helpers/test-fixture';
+import { capturedApiText, test, expect } from './helpers/test-fixture';
 import {
   getJson,
   postJson,
@@ -228,7 +228,7 @@ test('V09 real browser: account entry ensures CURRENT before reads, reports part
     const overview = await switchOverview;
     expect(overview.status()).toBe(200);
     expect(await overview.finished()).toBeNull();
-    expect((await overview.body()).length).toBeGreaterThan(0);
+    expect((await capturedApiText(overview)).length).toBeGreaterThan(0);
 
     const reloadEnsure = page.waitForResponse(
       (response) =>

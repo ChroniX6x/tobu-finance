@@ -59,6 +59,8 @@ assert.equal(existsSync(resolve(root, 'yarn.lock')), false, 'Remove the one-time
 for (const excluded of manifest.excluded) assert.equal(existsSync(resolve(root, `apps/api/${excluded.path}`)), false);
 // Phase 3 archives retain original bytes. Reviewed active files implement the new runtime.
 const adapted = new Set([
+    // V18: approved booking-template verification instructions for Copilot.
+    '.github/copilot-instructions.md',
     // P04: map only trusted account calendar policy failures to controlled HTTP responses.
     'src/middleware/error.ts',
     // P04: additive IANA account fields; historical import hashes remain frozen.

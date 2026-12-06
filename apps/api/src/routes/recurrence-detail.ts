@@ -10,7 +10,7 @@ import {
     RecurrenceHistoryQuerySchema,
     RecurrenceLinkPreviewQuerySchema,
     RecurrenceRevisionsQuerySchema
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { requireAccountContext, requireOwnerContext, resolveAccountContext } from '../auth/account-context.js';
 import { recurrenceAssignmentEnabled, recurrenceCandidateReadEnabled, recurrenceDeleteEnabled, recurrenceDetailReadEnabled, recurrenceDiscardEnabled, recurrenceLinkEnabled } from '../config/recurrence-features.js';
 import { getRecurrenceDetail, getRecurrenceHistory, getRecurrenceRevisions, InvalidRecurrenceDetailCursor, InvalidRecurrenceDetailData } from '../services/recurrence-detail.js';

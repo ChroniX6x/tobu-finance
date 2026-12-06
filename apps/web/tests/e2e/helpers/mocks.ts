@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { fulfillMockJson } from './test-fixture';
 import {
   accountCalendarFixture,
   MOCK_ACCOUNT_INSTANT,
@@ -268,7 +269,7 @@ export async function mockTransactionsPageRoutes(
     }),
   );
   await page.route('**/api/transactions?**', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({

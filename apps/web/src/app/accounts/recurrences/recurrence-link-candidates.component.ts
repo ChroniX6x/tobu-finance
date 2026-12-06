@@ -25,7 +25,7 @@ import {
   RecurrenceCandidatesSchema,
   RecurrenceLinkPreviewSchema,
   RecurrenceLinkSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { bankDateOfStoredValue } from '@/shared/utils/calendar-picker';
 import {
   catchError,

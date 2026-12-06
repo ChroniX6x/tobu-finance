@@ -14,7 +14,7 @@ import {
   RouterLink,
 } from '@angular/router';
 import { MonthKeySchema } from '@tobu/contracts/calendar';
-import { RecurrenceListSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceListSchema } from '@tobu/contracts/recurrences';
 import {
   catchError,
   distinctUntilChanged,

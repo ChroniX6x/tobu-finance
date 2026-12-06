@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Types, type ClientSession } from 'mongoose';
 import type { MonthKey } from '@tobu/contracts/calendar';
-import { isRecurrenceDue, RecurrenceDiscardPreviewSchema, RecurrenceDiscardSchema, RecurrenceMutationResultSchema } from '@tobu/contracts/recurrence-mvp';
+import { isRecurrenceDue, RecurrenceDiscardPreviewSchema, RecurrenceDiscardSchema, RecurrenceMutationResultSchema } from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import { now } from '../lib/clock.js';
 import Account from '../models/Account.js';

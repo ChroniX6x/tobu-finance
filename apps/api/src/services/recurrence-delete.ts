@@ -1,6 +1,6 @@
 import { Types, type ClientSession } from 'mongoose';
 import { MonthKeySchema } from '@tobu/contracts/calendar';
-import { RecurrenceDeletePreviewSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceDeletePreviewSchema } from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Event from '../models/Event.js';
 import RecurrenceOccurrence from '../models/RecurrenceOccurrence.js';

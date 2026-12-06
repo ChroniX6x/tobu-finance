@@ -12,9 +12,9 @@ Der Rechner liest weder Clock noch Kontozone und hat keine DB-, Auth-, Activity-
 
 ## Status und kanonische Quellen
 
-Implementiert ist ausschließlich der autorisierte GET `/api/accounts/:accountId/recurrence-availability`. Er liefert `{ "implemented": false, "enabled": false, "autoEnsureEnabled": false }`. Globale JWT-/Maintenance-Prüfung und Accountkontext gelten. Der gesamte neue Namespace `/api/accounts/:accountId/recurrences` ist danach zentral mit404/`RECURRENCE_NOT_AVAILABLE` gesperrt, einschließlich Ensure. Keine Umgebungsvariable kann fehlende Domainimplementierung aktivieren. Legacy `/api/recurrences` behält seine P02-Schutzregeln; diese Altroute aktiviert keine MVP-Ensure-Funktion.
+Der autorisierte GET `/api/accounts/:accountId/recurrence-availability` meldet die Verfügbarkeit für das Konto. Im normalen Betrieb liefert er fünf `false`-Werte. Die implementierten Vorlagenaktionen unter `/api/accounts/:accountId/recurrences` sind bis zur gesonderten Rollout-Freigabe gesperrt. Isolierte Tests aktivieren die fachlichen Pfade über die vorhandenen Testschalter. JWT, Wartungssperre und Accountkontext gelten auch dort. V28 entfernt die frühere API `/api/recurrences`. Historische Daten und Ereignisse bleiben für die dafür vorgesehenen Leseansichten erhalten.
 
-`@tobu/contracts/recurrence-mvp` ist die gemeinsame Zod-/TypeScript-Quelle. `recurrenceMvpSchemas` und `recurrenceMvpOperations` definieren geplante Bodies, Queries, Responses, Rollen und Erfolgsstatus. Der bestehende Generator veröffentlicht daraus OpenAPI-Components und `x-tobu-planned-recurrences`, ausdrücklich keine implementierten Fach-Paths. Nur der echte Availability-GET steht im aktiven Endpointregister. Positive JSON-Beispiele: `packages/contracts/tests/recurrence-mvp-examples.mjs`; negative Proben: gleichnamiger Test. Schemaübergreifende Datenbankregeln sind zusätzlich im späteren transaktionalen Service zu prüfen; OpenAPI kann Zod-Refinements nicht vollständig ausdrücken.
+`@tobu/contracts/recurrences` ist die gemeinsame Zod-/TypeScript-Quelle. `recurrenceSchemas` und `recurrenceOperations` definieren Request, Query, Response, Rolle und Erfolgsstatus für die registrierten Account-Routen. Der Generator veröffentlicht die Verträge im Endpointinventar und in OpenAPI. Die Beispiele stehen in `packages/contracts/tests/recurrences-examples.mjs`, die positiven und negativen Proben in `packages/contracts/tests/recurrences.test.mjs`. DB-abhängige Regeln werden im transaktionalen Service geprüft.
 
 ## Felder, Identitäten und Zustände
 
@@ -29,13 +29,13 @@ Implementiert ist ausschließlich der autorisierte GET `/api/accounts/:accountId
 
 Alle Requestobjekte sind strikt; Account und Slot kommen aus dem Pfad, Actor/Trigger/Clock aus vertrauenswürdigem Serverkontext. Foreign Category/Payer/Parent/Revision, falscher Parenttyp, ungültige finanzielle Referenz und Distributionsregeln müssen später unter demselben Account und derselben Transaktion validiert werden. Eine formal gültige ObjectId ist keine Berechtigung.
 
-## D05 – geplante Speicherabbildung nach Implementierungs-GO
+## D05 – Speicherabbildung
 
 Neue Collections `recurrence_roots`, `recurrence_revisions`, `recurrence_occurrences` sind getrennt von Legacy-`recurrences`. Der Root speichert `currentRevisionId`, nicht einen zweiten veränderlichen Konfigurationssnapshot. Revisionen speichern die vollständige P03-Konfiguration; nur `discardedAt` ist kontrolliert veränderbar. `nextRevisionOrdinal` steigt monoton, IDs/Ordinal werden nie wiederverwendet. Occurrences speichern ihre ursprüngliche `sourceRevisionId` und nullable `parentTransactionId`. Zustände generated/manualLinked benötigen einen Parent; skipped/intentionallyReleased benötigen null. Unique-Indizes schützen Root/Ordinal, Root/MonthKey und die Parentreferenz unabhängig vom Accountfeld.
 
 Transaction erhält optional `provenance` nach dem P03-Vertrag. Altbestand bleibt ohne dieses Feld; `recurrenceId` behält seine Legacy-Bedeutung. Herkunft `origin/generatedFrom` bleibt unveränderlich; `currentAssignment` darf sich durch spätere explizite Commands ändern. Eine partielle Unique-Zuordnung schützt auch die Transaction-Seite. Split-Kinder dürfen keine Provenienz tragen. Cross-Collection- und Account-/Kategorie-/Memberreferenzen sind zusätzlich unter derselben späteren Domaintransaktion zu validieren; Mongo-Validatoren sind keine Fremdschlüssel. D05 aktiviert keinen Domainwriter.
 
-Down ist nur zulässig, wenn alle drei neuen Collections leer sind und keine Transaction ein `provenance`-Feld trägt. Sonst Ablehnung vor DDL; kein historisches Backup über zwischenzeitliche Finanzdaten. Legacy-Dokumente und Activity-Schema werden nicht verändert. Implementierung und tatsächliche Abnahme folgen im D05-Run; diese Abbildung allein ist kein PASS.
+Down ist nur zulässig, wenn alle drei neuen Collections leer sind und keine Transaction ein `provenance`-Feld trägt. Andernfalls lehnt der Runner Down vor DDL ab. Den zulässigen Pfad zum Wiederanlauf beschreibt der [D05-Nachweis](../agents/runs/D05.md). Die V28-Routenablösung benötigt keine Datenmigration.
 
 ## Kalender und Scheduler
 

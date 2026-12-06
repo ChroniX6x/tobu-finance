@@ -19,7 +19,7 @@ import {
   RecurrenceUnlinkSchema,
   RecurrenceRevisionsQuerySchema,
   RecurrenceRevisionsSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { API_BASE_URL } from '@/core/api-base-url.token';
 
 @Injectable({ providedIn: 'root' })

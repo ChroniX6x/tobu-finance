@@ -1,3 +1,4 @@
+import { TransactionSchema } from '@tobu/contracts/transactions';
 /**
  * H08-NACHTRAG-TESTS (EX-05, CAL-25): capture dock create, split child and detail edit with real
  * clicks against the REAL API (real JWT, real MongoDB), in four browser zones around a month boundary.
@@ -7,7 +8,12 @@
  * parent and child amounts unchanged.
  */
 import { DateTime } from 'luxon';
-import { expect, test } from './helpers/test-fixture';
+import {
+  capturedApiJson,
+  capturedApiText,
+  expect,
+  test,
+} from './helpers/test-fixture';
 import {
   createRealAccount,
   getJson,
@@ -97,7 +103,7 @@ for (const timezoneId of ZONES) {
           postedTo(),
           page.getByRole('button', { name: 'Direkt speichern' }).click(),
         ]);
-        expect(response.status(), await response.text()).toBe(201);
+        expect(response.status(), await capturedApiText(response)).toBe(201);
         const sent = response.request().postDataJSON();
         expect(sent.bookDate).toBe(`${localDay}T00:00:00.000Z`);
         expect(sent.month).toBeUndefined();
@@ -107,7 +113,9 @@ for (const timezoneId of ZONES) {
           amountMinor: 1234,
           parentTransactionId: null,
         });
-        const created = (await response.json()) as Tx;
+        const created = TransactionSchema.parse(
+          await capturedApiJson(response),
+        );
         expect(created.bookDate).toBe(`${localDay}T00:00:00.000Z`);
         expect(created.month).toBe(localMonthAnchor);
         expect(created.amountMinor).toBe(1234);
@@ -121,11 +129,13 @@ for (const timezoneId of ZONES) {
           postedTo(),
           page.getByRole('button', { name: 'Alle speichern' }).click(),
         ]);
-        expect(response.status(), await response.text()).toBe(201);
+        expect(response.status(), await capturedApiText(response)).toBe(201);
         const sent = response.request().postDataJSON();
         expect(sent.bookDate).toBe(`${localDay}T00:00:00.000Z`);
         expect(sent.month).toBeUndefined();
-        const created = (await response.json()) as Tx;
+        const created = TransactionSchema.parse(
+          await capturedApiJson(response),
+        );
         expect([created.month, created.amountMinor]).toEqual([
           localMonthAnchor,
           555,
@@ -144,12 +154,12 @@ for (const timezoneId of ZONES) {
           postedTo(),
           page.getByRole('button', { name: 'Direkt speichern' }).click(),
         ]);
-        expect(response.status(), await response.text()).toBe(201);
+        expect(response.status(), await capturedApiText(response)).toBe(201);
         const sent = response.request().postDataJSON();
         expect(sent.bookDate).toBe(parent.bookDate);
         expect(sent.parentTransactionId).toBe(parent._id);
         expect(sent.month).toBeUndefined();
-        const child = (await response.json()) as Tx;
+        const child = TransactionSchema.parse(await capturedApiJson(response));
         expect(child.bookDate).toBe(parent.bookDate);
         expect(child.month).toBe(parent.month);
         expect(child.amountMinor).toBe(3333);
@@ -178,10 +188,10 @@ for (const timezoneId of ZONES) {
           ),
           page.getByRole('button', { name: /^\W*Speichern$/ }).click(),
         ]);
-        expect(response.status(), await response.text()).toBe(200);
+        expect(response.status(), await capturedApiText(response)).toBe(200);
         expect(proofPatches).toHaveLength(1);
         expect(proofPatches[0]!.body).toEqual({ title: 'Dock parent edited' });
-        const edited = (await response.json()) as Tx;
+        const edited = TransactionSchema.parse(await capturedApiJson(response));
         expect([edited.bookDate, edited.month, edited.amountMinor]).toEqual([
           parent.bookDate,
           parent.month,
@@ -220,12 +230,12 @@ for (const timezoneId of ZONES) {
         );
         await save.click({ timeout: 30000 });
         const response = await patched;
-        expect(response.status(), await response.text()).toBe(200);
+        expect(response.status(), await capturedApiText(response)).toBe(200);
         expect(proofPatches).toHaveLength(2);
         expect(proofPatches[1]!.body).toEqual({
           bookDate: '2026-11-01T00:00:00.000Z',
         });
-        const moved = (await response.json()) as Tx;
+        const moved = TransactionSchema.parse(await capturedApiJson(response));
         expect([moved.bookDate, moved.month, moved.amountMinor]).toEqual([
           '2026-11-01T00:00:00.000Z',
           '2026-11-01T00:00:00.000Z',

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { z } from 'zod';
-import { recurrenceMvpSchemas as schemas, recurrenceMvpOperations as operations, RecurrenceAvailabilitySchema, isRecurrenceDue } from '../dist/recurrence-mvp.js';
+import { recurrenceSchemas as schemas, recurrenceOperations as operations, RecurrenceAvailabilitySchema, isRecurrenceDue } from '../dist/recurrences.js';
 import { endpoints } from '../dist/endpoints.js';
-import { mvpExamples as examples, config, ids, parent, provenance, occurrence, root } from './recurrence-mvp-examples.mjs';
+import { recurrenceExamples as examples, config, ids, parent, provenance, occurrence, root } from './recurrences-examples.mjs';
 
 test('P03 every planned request/response schema has an independent JSON example and exports to OpenAPI', () => {
     assert.deepEqual(Object.keys(examples).sort(), Object.keys(schemas).sort());
@@ -76,29 +76,16 @@ test('P03 IANA boundary projection is paired, and availability cannot claim impl
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, true);
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
 });
-test('P03 planned operations are unique, typed and role-bound; only implemented operations are registered', () => {
+test('V28 booking-template operations match the active contract inventory', () => {
     assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);
-    const implemented = new Set([
-        'get/api/accounts/:accountId/recurrences',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/delete-preview',
-        'delete/api/accounts/:accountId/recurrences/:recurrenceId',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/history',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard-preview',
-        'post/api/accounts/:accountId/recurrences/:recurrenceId/revisions/latest/discard',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-candidates',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link-preview',
-        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/link',
-        'get/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/assignment-preview',
-        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/reassign',
-        'post/api/accounts/:accountId/recurrences/:recurrenceId/occurrences/:occurrenceKey/unlink'
-    ]);
+    assert.ok(endpoints.every(({ path }) => path !== '/api/recurrences' && !path.startsWith('/api/recurrences/')));
     for (const op of operations) {
-        assert.equal(
-            endpoints.some((live) => live.method === op.method && live.path === op.path),
-            implemented.has(op.method + op.path)
-        );
+        const endpoint = endpoints.find((live) => live.method === op.method && live.path === op.path);
+        assert.ok(endpoint, `${op.method} ${op.path} is registered`);
+        assert.equal(endpoint.body, op.request ? schemas[op.request] : undefined);
+        assert.equal(endpoint.query, op.query ? schemas[op.query] : undefined);
+        assert.equal(endpoint.response, op.response ? schemas[op.response] : undefined);
+        assert.equal(endpoint.status, op.status);
         if (op.request) assert.ok(schemas[op.request]);
         if (op.query) assert.ok(schemas[op.query]);
         if (op.response) assert.ok(schemas[op.response]);

@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve, dirname } from 'node:path';
 import { createServer } from 'node:net';
 import { once } from 'node:events';
-import { root, apiRoot, webRoot, webRequire } from './lib/config.mjs';
+import { apiRoot, webRoot, webRequire } from './lib/config.mjs';
 import { temporaryDatabase } from './lib/docker.mjs';
+import { startBrowserResponseProxy } from './lib/browser-response-proxy.mjs';
 import { run, start, stop, waitHttp, ownedChildren } from './lib/processes.mjs';
 
 async function freePort() {
@@ -15,7 +16,7 @@ async function freePort() {
     await new Promise((r) => s.close(r));
     return p;
 }
-let database, scratch, backupRoot, cleanupPromise;
+let database, browserProxy, scratch, backupRoot, cleanupPromise;
 const abort = new AbortController();
 async function removeTemporary(path) {
     if (dirname(resolve(path)) !== resolve(tmpdir())) throw new Error('Invalid test temporary path');
@@ -25,6 +26,7 @@ async function cleanup() {
     return (cleanupPromise ??= (async () => {
         await Promise.all([...ownedChildren].map(stop));
         try {
+            if (browserProxy) await browserProxy.stop();
             if (database) await database.stop();
         } finally {
             if (scratch) await removeTemporary(scratch);
@@ -99,9 +101,13 @@ try {
         abort.signal.throwIfAborted();
         env.E2E_EMAIL = 'integration@example.test';
         env.E2E_PASSWORD = 'Isolated-test-password';
-        env.TOBU_API_TARGET = `http://127.0.0.1:${env.PORT}`;
-        const response = await fetch(`${env.TOBU_API_TARGET}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: env.E2E_EMAIL, password: env.E2E_PASSWORD, name: 'Integration' }) });
+        const apiOrigin = `http://127.0.0.1:${env.PORT}`;
+        const response = await fetch(`${apiOrigin}/api/auth/register`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: env.E2E_EMAIL, password: env.E2E_PASSWORD, name: 'Integration' }) });
         if (response.status !== 201) throw new Error('Isolated test registration failed');
+        await response.body?.cancel();
+        browserProxy = await startBrowserResponseProxy(apiOrigin);
+        env.TOBU_API_TARGET = browserProxy.origin;
+        env.TOBU_BROWSER_RESPONSE_LOOKUP = browserProxy.lookup;
         abort.signal.throwIfAborted();
         await run(process.execPath, [webRequire.resolve('@playwright/test/cli'), 'test', ...selectedFiles, '--project=chromium-real-api', '--workers=1'], { cwd: webRoot, env, detached: process.platform !== 'win32' });
     }

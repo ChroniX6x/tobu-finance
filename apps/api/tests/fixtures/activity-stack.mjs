@@ -225,8 +225,9 @@ export async function activityStack(
             return apiOutput;
         },
         base,
-        restart: async () => {
+        restart: async (beforeStart) => {
             await stop(api);
+            await beforeStart?.({ uri, backupRoot: join(scratch, 'backups') });
             await start();
         }
     };

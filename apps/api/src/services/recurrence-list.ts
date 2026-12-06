@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { Types } from 'mongoose';
 import { monthKeyFromAnchor, monthKeyToAnchorIso } from '@tobu/contracts/calendar';
-import { RecurrenceConfigSchema, RecurrenceListItemSchema, RecurrenceListQuerySchema, RecurrenceListSchema, RecurrencePreviewSchema, RecurrenceRootSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceConfigSchema, RecurrenceListItemSchema, RecurrenceListQuerySchema, RecurrenceListSchema, RecurrencePreviewSchema, RecurrenceRootSchema } from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Account from '../models/Account.js';
 import Category from '../models/Category.js';

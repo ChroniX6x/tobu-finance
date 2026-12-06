@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
 import { activityStack } from '../fixtures/activity-stack.mjs';
 
-test('P02 F5 identical ACL and rejected-budget assertions against selected route revision', { timeout: 240000 }, async (t) => {
-    const historical = process.env.TOBU_P02_HISTORICAL === '1';
-    const s = await activityStack(t, historical ? { apiEntry: fileURLToPath(new URL('../fixtures/p02-historical-server.mjs', import.meta.url)) } : {});
+test('P02 F5 account ACL and rejected-budget assertions on the active runtime', { timeout: 240000 }, async (t) => {
+    const s = await activityStack(t);
     const owner = await s.register('f5-owner');
     const outsider = await s.register('f5-outsider');
     const member = await s.expectCall(owner, 'POST', '/api/members', { name: 'Self', userId: owner.userId }, 201);
@@ -19,7 +17,7 @@ test('P02 F5 identical ACL and rejected-budget assertions against selected route
         await t.test(`${route}: foreign account must be invisible`, async () => {
             const before = await s.snapshot();
             const response = await s.call(outsider.token, 'GET', `/api/${route}?accountId=${account._id}`);
-            assert.equal(response.status, 404, `${historical ? 'historical' : 'current'} route leaked access`);
+            assert.equal(response.status, 404, `${route} leaked access`);
             assert.deepEqual(await s.snapshot(), before);
         });
     await t.test('409 overlapping budget must leave account, finance and events byte-identical', async () => {

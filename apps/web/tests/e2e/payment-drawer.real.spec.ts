@@ -1,3 +1,4 @@
+import { TransactionSchema } from '@tobu/contracts/transactions';
 import { DateTime } from 'luxon';
 import { MongoClient, ObjectId, BSON } from 'mongodb';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -9,7 +10,7 @@ import {
   monthKeyFromBankDate,
   monthKeyToAnchorIso,
 } from '@tobu/contracts/calendar';
-import { test, expect } from './helpers/test-fixture';
+import { capturedApiJson, test, expect } from './helpers/test-fixture';
 import {
   registerRealUser,
   createRealAccount,
@@ -148,7 +149,9 @@ for (const zone of [
         const payload = response.request().postDataJSON();
         expect(payload.month).toBeUndefined();
         expect(payload.bookDate).toBe(bankDateToCarrier(localDay));
-        const payment = await response.json();
+        const payment = TransactionSchema.parse(
+          await capturedApiJson(response),
+        );
         expect(payment.amountMinor).toBe(5000);
         expect(payment.paidByMemberId).toBe(others[0]!._id);
         expect(payment.status).toBe('booked');

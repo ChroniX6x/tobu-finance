@@ -31,7 +31,7 @@ import {
   RecurrenceDetailSchema,
   RecurrenceHistorySchema,
   type RecurrenceConfig,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { RecurrenceEditDataService } from './recurrence-edit-data.service';
 import { RecurrenceCategoryButtonComponent } from './recurrence-category-button.component';
 import { RecurrenceIntervalComponent } from './recurrence-interval.component';

@@ -24,8 +24,8 @@ import { DateTime } from 'luxon';
 import { distinctUntilChanged, firstValueFrom, map } from 'rxjs';
 import {
   isRecurrenceDue,
-  type CreateRecurrenceMvpDto,
-} from '@tobu/contracts/recurrence-mvp';
+  type CreateRecurrenceDto,
+} from '@tobu/contracts/recurrences';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -185,7 +185,7 @@ export class RecurrenceCreateComponent {
       !this.saving() &&
       (this.awaitingOutcome() || !this.recurrenceForm().invalid()),
   );
-  private readonly pendingCreate = signal<CreateRecurrenceMvpDto | null>(null);
+  private readonly pendingCreate = signal<CreateRecurrenceDto | null>(null);
   protected readonly awaitingOutcome = computed(
     () => this.pendingCreate() !== null,
   );
@@ -380,7 +380,7 @@ export class RecurrenceCreateComponent {
   private async prepareCreate(
     accountId: string,
     generation: number,
-  ): Promise<CreateRecurrenceMvpDto | null> {
+  ): Promise<CreateRecurrenceDto | null> {
     const master = await firstValueFrom(this.data.load(accountId));
     if (generation !== this.loadGeneration) return null;
     this.master.set(master);

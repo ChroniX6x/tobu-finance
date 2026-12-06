@@ -1,134 +1,165 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { Types } from 'mongoose';
-import Recurrence from '../models/Recurrence.js';
-import Account from '../models/Account.js';
-import { accountCalendar } from '../services/account-time-zone.js';
-import { toMonthDate } from '../lib/month.js';
-import { now } from '../lib/clock.js';
-import { validateBody, validateQuery } from '../middleware/validate.js';
-import { QueryRecurrences, CreateRecurrence, UpdateRecurrence } from '../validation/recurrences.js';
-import { accountScope, foreignReference, isObjectId } from '../auth/account-access.js';
-
+import { RecurrenceErrorSchema } from '@tobu/contracts/recurrences';
 import { requireAccountContext } from '../auth/account-context.js';
-import { activityRoute, creationReply, changedPatch, validateReferences } from '../services/activity-route.js';
-import { creationId } from '../services/creation-proof.js';
-const r = Router();
+import Account from '../models/Account.js';
+import { ActivityCommitUnknown, ActivityWriteError } from '../services/activity-writer.js';
+import { RecurrenceCreateError, createRecurrence } from '../services/recurrence-create.js';
+import { RecurrenceUpdateError, updateRecurrence } from '../services/recurrence-update.js';
+import { changeRecurrenceLifecycle, RecurrenceLifecycleError } from '../services/recurrence-lifecycle.js';
+import { changeRecurrenceOccurrence } from '../services/recurrence-occurrence-actions.js';
 
-/** GET /api/recurrences?accountId=...&activeOn=YYYY-MM&nextFrom=ISO&nextTo=ISO – without accountId only the caller's accounts */
-r.get('/', validateQuery(QueryRecurrences), async (req, res) => {
-    const { accountId, activeOn, nextFrom, nextTo } = (req as any).q;
-    const scope = await accountScope(req, res, accountId);
-    if (!scope) return;
-    const q: any = { accountId: Array.isArray(scope) ? { $in: scope } : scope };
-    if (activeOn) {
-        const M = toMonthDate(activeOn);
-        q.$and = [{ $or: [{ activeFrom: null }, { activeFrom: { $lte: M } }] }, { $or: [{ activeUntil: null }, { activeUntil: { $gte: M } }] }];
+const r = Router({ mergeParams: true });
+
+r.post('/', async (req, res, next) => {
+    const context = await requireAccountContext(req, res, (req.params as Record<string, string>)['accountId']);
+    if (!context) return;
+    const revokeAfterAuth = process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_V08 === '1' ? req.get('x-tobu-test-v08-revoke') : undefined;
+    if (revokeAfterAuth === 'membership') {
+        const revoked = await Account.updateOne({ _id: context.account.accountId, 'members.memberId': new Types.ObjectId(context.account.memberId) }, { $pull: { members: { memberId: new Types.ObjectId(context.account.memberId) } } });
+        if (revoked.modifiedCount !== 1) {
+            res.sendStatus(404);
+            return;
+        }
     }
-    if (nextFrom || nextTo) {
-        q.nextPlanned = {};
-        if (nextFrom) q.nextPlanned.$gte = new Date(nextFrom);
-        if (nextTo) q.nextPlanned.$lte = new Date(nextTo);
+    try {
+        res.status(201).json(await createRecurrence(context, req.body));
+    } catch (error) {
+        if (error instanceof ActivityCommitUnknown) {
+            res.status(503).json(RecurrenceErrorSchema.parse({ code: 'COMMIT_UNKNOWN', message: 'Das Ergebnis ist noch nicht bestätigt. Bitte erneut laden.' }));
+            return;
+        }
+        if (error instanceof RecurrenceCreateError) {
+            const message =
+                error.code === 'CURRENT_CHOICE_REQUIRED'
+                    ? 'Für den fälligen aktuellen Monat bitte Erzeugen oder Aussetzen wählen.'
+                    : error.code === 'NOT_FOUND'
+                      ? 'Konto oder Zugriff nicht gefunden.'
+                      : error.code === 'UNAUTHENTICATED'
+                        ? 'Bitte erneut anmelden.'
+                        : 'Die Vorlage konnte mit diesen Angaben nicht angelegt werden.';
+            res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
+            return;
+        }
+        if (error instanceof ActivityWriteError) {
+            const unavailable = ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message);
+            const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
+            const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
+            const status = unavailable ? 404 : unauthenticated ? 401 : 409;
+            res.status(status).json(RecurrenceErrorSchema.parse({ code, message: 'Autorisierung oder Datenstand hat sich geändert.' }));
+            return;
+        }
+        next(error);
     }
-    res.json(await Recurrence.find(q).lean());
 });
 
-/** POST /api/recurrences */
-r.post('/', validateBody(CreateRecurrence), async (req, res) => {
-    const b = CreateRecurrence.parse(req.body);
-    const instant = now();
-    const context = await requireAccountContext(req, res, b.accountId);
+r.patch('/:recurrenceId', async (req, res, next) => {
+    const context = await requireAccountContext(req, res, (req.params as Record<string, string>)['accountId']);
     if (!context) return;
-    const foreign = await foreignReference(b.accountId, { categoryId: b.categoryId, memberIds: { createdByMemberId: b.createdByMemberId } });
-    if (foreign) return res.status(422).json({ error: 'REFERENCE_NOT_IN_ACCOUNT', field: foreign });
-    const doc: any = {
-        accountId: new Types.ObjectId(b.accountId),
-        categoryId: b.categoryId ? new Types.ObjectId(b.categoryId) : null,
-        title: b.title ?? null,
-        type: b.type,
-        amountMinor: b.amountMinor,
-        schedule: {
-            freq: b.schedule?.freq ?? 'monthly',
-            dayOfMonth: b.schedule?.dayOfMonth ?? 1
-        },
-        activeFrom: b.activeFrom ? toMonthDate(b.activeFrom) : null,
-        activeUntil: b.activeUntil ? toMonthDate(b.activeUntil) : null,
-        createdByMemberId: b.createdByMemberId ? new Types.ObjectId(b.createdByMemberId) : null,
-        nextPlanned: b.nextPlanned ? new Date(b.nextPlanned) : null,
-        lastEmitted: b.lastEmitted ? new Date(b.lastEmitted) : null
-    };
-    const id = creationId(req, res, 'legacyRecurrence', b);
-    if (!id) return;
-    return activityRoute(
-        req,
-        res,
-        async (session, emit) => {
-            await validateReferences(b.accountId, session, { categoryId: b.categoryId, memberIds: [b.createdByMemberId] });
-            if (!b.activeFrom) {
-                const account = await Account.findById(b.accountId).session(session).lean();
-                if (!account) return { status: 404 };
-                doc.activeFrom = toMonthDate(accountCalendar(account, instant).currentMonth);
+    try {
+        res.status(200).json(await updateRecurrence(context, (req.params as Record<string, string>)['recurrenceId'] ?? '', req.body));
+    } catch (error) {
+        if (error instanceof ActivityCommitUnknown) {
+            res.status(503).json(RecurrenceErrorSchema.parse({ code: 'COMMIT_UNKNOWN', message: 'Das Ergebnis ist noch nicht bestätigt. Bitte erneut laden.' }));
+            return;
+        }
+        if (error instanceof RecurrenceUpdateError || error instanceof RecurrenceCreateError) {
+            const message =
+                error.code === 'CURRENT_CHOICE_REQUIRED'
+                    ? 'Der aktuelle Monat ist fällig. Bitte Erzeugen oder Aussetzen wählen.'
+                    : error.code === 'PENDING_CONFLICTS'
+                      ? 'Es gibt aktuelle oder zukünftige offene Buchungen. Bitte diese im Formular prüfen und ihren Erhalt bestätigen.'
+                      : error.code === 'VERSION_STALE'
+                        ? 'Die Vorlage wurde zwischenzeitlich geändert. Bitte den aktuellen Stand neu laden.'
+                        : error.code === 'NOT_FOUND'
+                          ? 'Konto oder Vorlage nicht gefunden.'
+                          : 'Die Vorlage konnte mit diesen Angaben nicht geändert werden.';
+            res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
+            return;
+        }
+        if (error instanceof ActivityWriteError) {
+            const unavailable = ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message);
+            const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
+            const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
+            const status = unavailable ? 404 : unauthenticated ? 401 : 409;
+            res.status(status).json(RecurrenceErrorSchema.parse({ code, message: 'Autorisierung oder Datenstand hat sich geändert.' }));
+            return;
+        }
+        next(error);
+    }
+});
+
+const lifecycleRoute =
+    (activating: boolean): RequestHandler =>
+    async (req, res, next) => {
+        const context = await requireAccountContext(req, res, (req.params as Record<string, string>)['accountId']);
+        if (!context) return;
+        try {
+            res.status(200).json(await changeRecurrenceLifecycle(context, (req.params as Record<string, string>)['recurrenceId'] ?? '', activating, req.body));
+        } catch (error) {
+            if (error instanceof ActivityCommitUnknown) {
+                res.status(503).json(RecurrenceErrorSchema.parse({ code: 'COMMIT_UNKNOWN', message: 'Das Ergebnis ist noch nicht bestätigt. Bitte erneut laden.' }));
+                return;
             }
-            await emit(context, `legacyRecurrence:create:${id}`, [{ code: 'legacyRecurrence.created', subject: { kind: 'legacyRecurrence', id: String(id) }, params: { ...(b.title ? { title: b.title } : {}) } }], async () => {
-                await Recurrence.create([{ ...doc, _id: id }], { session });
-                return true;
-            });
-            return creationReply(await Recurrence.findById(id).session(session));
-        },
-        async (readSession) => creationReply(await Recurrence.findById(id).session(readSession))
-    );
-});
+            if (error instanceof RecurrenceLifecycleError) {
+                const message =
+                    error.code === 'CURRENT_CHOICE_REQUIRED'
+                        ? 'Der aktuelle Monat ist fällig. Bitte Erzeugen oder Auslassen wählen.'
+                        : error.code === 'VERSION_STALE'
+                          ? 'Die Vorlage wurde zwischenzeitlich geändert. Bitte neu laden.'
+                          : error.code === 'NOT_FOUND'
+                            ? 'Konto oder Vorlage nicht gefunden.'
+                            : 'Die Vorlage konnte nicht geändert werden.';
+                res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
+                return;
+            }
+            if (error instanceof ActivityWriteError) {
+                const unavailable = ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message);
+                const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
+                const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
+                res.status(unavailable ? 404 : unauthenticated ? 401 : 409).json(RecurrenceErrorSchema.parse({ code, message: 'Autorisierung oder Datenstand hat sich geändert.' }));
+                return;
+            }
+            next(error);
+        }
+    };
+r.post('/:recurrenceId/activate', lifecycleRoute(true));
+r.post('/:recurrenceId/deactivate', lifecycleRoute(false));
 
-/** PATCH /api/recurrences/:id – the account of a recurrence never changes */
-r.patch('/:id', validateBody(UpdateRecurrence), async (req, res) => {
-    const { id } = req.params;
-    const u: any = { ...(req as any).data };
-    const existing = isObjectId(id) ? await Recurrence.findById(id, { accountId: 1 }).lean() : null;
-    if (!existing) return res.sendStatus(404);
-    const context = await requireAccountContext(req, res, existing.accountId);
-    if (!context) return;
-    if (u.accountId !== undefined && String(u.accountId) !== String(existing.accountId)) return res.status(422).json({ error: 'ACCOUNT_IMMUTABLE' });
-    delete u.accountId;
-    const foreign = await foreignReference(existing.accountId, { categoryId: u.categoryId, memberIds: { createdByMemberId: u.createdByMemberId } });
-    if (foreign) return res.status(422).json({ error: 'REFERENCE_NOT_IN_ACCOUNT', field: foreign });
-    if ('categoryId' in u && u.categoryId) u.categoryId = new Types.ObjectId(u.categoryId);
-    if ('createdByMemberId' in u && u.createdByMemberId) u.createdByMemberId = new Types.ObjectId(u.createdByMemberId);
-    if ('activeFrom' in u && u.activeFrom) u.activeFrom = toMonthDate(u.activeFrom);
-    if ('activeUntil' in u && u.activeUntil) u.activeUntil = toMonthDate(u.activeUntil);
-    if ('nextPlanned' in u && u.nextPlanned) u.nextPlanned = new Date(u.nextPlanned);
-    if ('lastEmitted' in u && u.lastEmitted) u.lastEmitted = new Date(u.lastEmitted);
-    return activityRoute(req, res, async (session, emit) => {
-        const prev = await Recurrence.findById(id).session(session);
-        if (!prev) return { status: 404 };
-        await validateReferences(prev.accountId, session, { categoryId: u.categoryId !== undefined ? u.categoryId : prev.categoryId, memberIds: [u.createdByMemberId !== undefined ? u.createdByMemberId : prev.createdByMemberId] });
-        const patch = changedPatch(prev.toObject(), u);
-        if (!Object.keys(patch).length) return { status: 200, body: prev };
-        const revision = Number(prev.get('mutationVersion') ?? 0);
-        await emit(context, `legacyRecurrence:patch:${id}:${revision}`, [{ code: 'legacyRecurrence.updated', subject: { kind: 'legacyRecurrence', id: String(id) }, params: {} }], async () => {
-            await Recurrence.updateOne({ _id: id }, { $set: patch, $inc: { mutationVersion: 1 } }, { session });
-            return true;
-        });
-        return { status: 200, body: await Recurrence.findById(id).session(session) };
-    });
-});
-
-/** DELETE /api/recurrences/:id */
-r.delete('/:id', async (req, res) => {
-    const { id } = req.params;
-    const existing = isObjectId(id) ? await Recurrence.findById(id, { accountId: 1 }).lean() : null;
-    if (!existing) return res.sendStatus(404);
-    const context = await requireAccountContext(req, res, existing.accountId);
-    if (!context) return;
-    return activityRoute(req, res, async (session, emit) => {
-        const prev = await Recurrence.findById(id).session(session);
-        if (!prev) return { status: 404 };
-        await validateReferences(prev.accountId, session, { categoryId: prev.categoryId, memberIds: [prev.createdByMemberId] });
-        const revision = Number(prev.get('mutationVersion') ?? 0);
-        await emit(context, `legacyRecurrence:delete:${id}:${revision}`, [{ code: 'legacyRecurrence.deleted', subject: { kind: 'legacyRecurrence', id: String(id) }, params: {} }], async () => {
-            await Recurrence.deleteOne({ _id: id }, { session });
-            return true;
-        });
-        return { status: 204 };
-    });
-});
+const occurrenceRoute =
+    (action: 'skip' | 'unskip'): RequestHandler =>
+    async (req, res, next) => {
+        const params = req.params as Record<string, string>;
+        const context = await requireAccountContext(req, res, params['accountId']);
+        if (!context) return;
+        try {
+            res.status(200).json(await changeRecurrenceOccurrence(context, params['recurrenceId'] ?? '', params['occurrenceKey'] ?? '', action, req.body));
+        } catch (error) {
+            if (error instanceof RecurrenceLifecycleError) {
+                const message =
+                    error.code === 'CURRENT_CHOICE_REQUIRED'
+                        ? 'Bitte entscheiden, ob jetzt eine Buchung erzeugt werden soll.'
+                        : error.code === 'VERSION_STALE'
+                          ? 'Der Termin oder die Buchung hat sich geändert. Bitte den aktuellen Stand prüfen.'
+                          : 'Die Terminaktion konnte nicht ausgeführt werden.';
+                res.status(error.status).json(RecurrenceErrorSchema.parse({ code: error.code, message }));
+                return;
+            }
+            if (error instanceof ActivityCommitUnknown) {
+                res.status(503).json(RecurrenceErrorSchema.parse({ code: 'COMMIT_UNKNOWN', message: 'Das Ergebnis ist noch nicht bestätigt. Bitte erneut laden.' }));
+                return;
+            }
+            if (error instanceof ActivityWriteError) {
+                const unavailable = ['ACTIVITY_AUTHORITY_CHANGED', 'ACTIVITY_ACCOUNT_UNAVAILABLE'].includes(error.message);
+                const unauthenticated = error.message === 'ACTIVITY_ACTOR_UNAVAILABLE';
+                const code = unavailable ? 'NOT_FOUND' : unauthenticated ? 'UNAUTHENTICATED' : 'INVALID_STATE';
+                res.status(unavailable ? 404 : unauthenticated ? 401 : 409).json(RecurrenceErrorSchema.parse({ code, message: 'Der Zugriff oder der Datenstand hat sich geändert.' }));
+                return;
+            }
+            next(error);
+        }
+    };
+r.post('/:recurrenceId/occurrences/:occurrenceKey/skip', occurrenceRoute('skip'));
+r.post('/:recurrenceId/occurrences/:occurrenceKey/unskip', occurrenceRoute('unskip'));
 
 export default r;

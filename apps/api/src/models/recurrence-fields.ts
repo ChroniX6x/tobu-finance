@@ -1,10 +1,11 @@
 import { Schema, Types } from 'mongoose';
 import { MonthKeySchema } from '@tobu/contracts/calendar';
-import { RecurrenceConfigSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceConfigSchema } from '@tobu/contracts/recurrences';
 
 export const integer = (min: number) => ({ type: Number, required: true, min, max: Number.MAX_SAFE_INTEGER, validate: Number.isSafeInteger });
 export const monthKey = { type: String, required: true, validate: (value: string) => MonthKeySchema.safeParse(value).success };
-export const assignmentSchema = new Schema({ recurrenceId: { type: Types.ObjectId, required: true }, occurrenceKey: monthKey, sourceRevisionId: { type: Types.ObjectId, required: true } }, { _id: false, strict: 'throw' });
+// Transaction rollback must not restore a version key on a strict embedded document.
+export const assignmentSchema = new Schema({ recurrenceId: { type: Types.ObjectId, required: true }, occurrenceKey: monthKey, sourceRevisionId: { type: Types.ObjectId, required: true } }, { _id: false, strict: 'throw', versionKey: false });
 export const configSchema = new Schema(
     {
         title: { type: String, required: true, maxlength: 80 },
@@ -35,7 +36,7 @@ export const provenanceSchema = new Schema(
         generatedFrom: { type: sourceAssignmentSchema, default: null, immutable: true },
         currentAssignment: { type: assignmentSchema, default: null }
     },
-    { _id: false, strict: 'throw' }
+    { _id: false, strict: 'throw', versionKey: false }
 );
 provenanceSchema.pre('validate', function () {
     if ((this.origin === 'generated') !== (this.generatedFrom != null)) this.invalidate('generatedFrom', 'Generated origin requires its immutable source');

@@ -1,7 +1,8 @@
+import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
 import { MongoClient, ObjectId } from 'mongodb';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { test, expect } from './helpers/test-fixture';
+import { capturedApiJson, test, expect } from './helpers/test-fixture';
 import {
   registerRealUser,
   createRealAccount,
@@ -118,7 +119,11 @@ for (const role of ['owner', 'member'] as const) {
             `/api/accounts/${account._id}/master-data` && response.ok(),
       );
       await page.goto(`/accounts/${account._id}/manage/master-data`);
-      expect((await (await master).json()).account.callerRole).toBe(role);
+      expect(
+        AccountMasterDataResponseSchema.parse(
+          await capturedApiJson(await master),
+        ).account.callerRole,
+      ).toBe(role);
       const section = page.locator('tbf-account-master-section');
       if (role === 'owner') {
         await section.getByRole('button', { name: /Bearbeiten$/ }).click();

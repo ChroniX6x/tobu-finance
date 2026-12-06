@@ -1,3 +1,5 @@
+import { AccountResponse } from '@tobu/contracts/resources';
+import { ApiAccountOverviewSchema } from '@tobu/contracts/views';
 /**
  * H08-NACHTRAG-TESTS (EX-04, CAL-22 / F-4, CAL-21): the wizard assigns the initial month against the REAL API
  * (real JWT, real MongoDB), in four browser zones, and the AccountSnapshot month survives to the browser.
@@ -5,7 +7,7 @@
  * The browser clock is `TOBU_TEST_NOW` when set (the real-stack runner forwards it to the API as well), otherwise
  * the real clock. The business month comes from the explicitly selected account zone, never the browser zone.
  */
-import { expect, test } from './helpers/test-fixture';
+import { capturedApiJson, expect, test } from './helpers/test-fixture';
 import { mutationPut } from './helpers/creation-request';
 import { currentMonthKey } from '@tobu/contracts/calendar';
 import {
@@ -118,7 +120,9 @@ for (const timezoneId of ZONES) {
           r.status() === 201,
       );
       await page.getByRole('button', { name: 'Next' }).click();
-      const account = await (await created).json();
+      const account = AccountResponse.parse(
+        await capturedApiJson(await created),
+      );
       expect(account.calendar.zone.effectiveZone).toBe(accountZone);
       expect(account.calendar.currentMonth).toBe(current);
       await page.waitForURL(new RegExp('/accounts/' + account._id + '(?:/|$)'));
@@ -236,7 +240,9 @@ for (const timezoneId of ZONES) {
           new URL(r.url()).pathname === `/api/accounts/${account._id}/overview`,
       );
       await page.goto(`/accounts/${account._id}`);
-      const overview = await (await overviewResponse).json();
+      const overview = ApiAccountOverviewSchema.parse(
+        await capturedApiJson(await overviewResponse),
+      );
       expect(overview.account.currentMonth).toBe(anchor(snapshotMonth));
       expect(overview.account.currentBalanceMinor).toBe(98765);
       // A UTC anchor must not be shown in the browser zone: that would be the month before in the US zones

@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { map } from 'rxjs';
-import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrence-mvp';
+import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrences';
 import { API_BASE_URL } from '@/core/api-base-url.token';
 
 @Injectable({ providedIn: 'root' })

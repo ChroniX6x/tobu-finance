@@ -12,7 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import type { RecurrenceDeletePreviewSchema } from '@tobu/contracts/recurrence-mvp';
+import type { RecurrenceDeletePreviewSchema } from '@tobu/contracts/recurrences';
 import { RecurrenceDetailService } from './recurrence-detail.service';
 
 @Component({

@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import { monthKeyFromAnchor, monthKeyToAnchorIso, type MonthKey } from '@tobu/contracts/calendar';
-import { isRecurrenceDue, RecurrenceConfigSchema, RecurrenceIntervalSchema, type RecurrencePreviewSchema } from '@tobu/contracts/recurrence-mvp';
+import { isRecurrenceDue, RecurrenceConfigSchema, RecurrenceIntervalSchema, type RecurrencePreviewSchema } from '@tobu/contracts/recurrences';
 
 const scheduleSchema = z.strictObject({
     startMonth: RecurrenceConfigSchema.shape.startMonth,

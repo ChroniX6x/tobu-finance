@@ -27,7 +27,7 @@ import {
 import {
   RecurrenceListQuerySchema,
   RecurrenceMutationResultSchema,
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import { MasterDataApiService } from '../account-management/master-data/services/master-data-api.service';
 import type { AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
 import {

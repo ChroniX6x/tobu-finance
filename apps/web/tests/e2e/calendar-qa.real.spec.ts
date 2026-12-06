@@ -1,3 +1,8 @@
+import { TransactionSchema } from '@tobu/contracts/transactions';
+import {
+  ApiAccountOverviewSchema,
+  ApiMonthViewSchema,
+} from '@tobu/contracts/views';
 import { creationPost } from './helpers/creation-request';
 /**
  * H06 – real browser x real REST x real MongoDB calendar QA (CAL-08, CAL-21, CAL-23..25, CAL-28).
@@ -6,7 +11,13 @@ import { creationPost } from './helpers/creation-request';
  * variable to the API process, so both apps see one instant. Without it both use the real clock.
  * This fixture explicitly creates a UTC account; its CURRENT is independent of the browser zone.
  */
-import { test, expect, type Page } from './helpers/test-fixture';
+import {
+  capturedApiJson,
+  capturedApiText,
+  test,
+  expect,
+  type Page,
+} from './helpers/test-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -94,7 +105,10 @@ for (const timezoneId of ZONES) {
         await page.goto(`/accounts/${account._id}/month`);
         const first = await view;
         expect(first.status()).toBe(200);
-        expect((await first.json()).account.monthIso).toBe(expected);
+        expect(
+          ApiMonthViewSchema.parse(await capturedApiJson(first)).account
+            .monthIso,
+        ).toBe(expected);
         expect(monthRequests[0]).toBe(''); // CURRENT comes from the server, not the browser.
 
         const next = shiftMonth(expected, 1);
@@ -121,7 +135,9 @@ for (const timezoneId of ZONES) {
             `/api/accounts/${account._id}/overview`,
         );
         await page.goto(`/accounts/${account._id}`);
-        const overview = await (await overviewResponse).json();
+        const overview = ApiAccountOverviewSchema.parse(
+          await capturedApiJson(await overviewResponse),
+        );
         expect(overview.account.currentMonth).toBe(anchor(expected));
       });
 
@@ -179,8 +195,10 @@ for (const timezoneId of ZONES) {
             .click(),
         ]);
         expect(response.request().postDataJSON().month).toBeUndefined();
-        expect(response.status(), await response.text()).toBe(201);
-        const created = await response.json();
+        expect(response.status(), await capturedApiText(response)).toBe(201);
+        const created = TransactionSchema.parse(
+          await capturedApiJson(response),
+        );
         expect(created.bookDate).toBe(`${localDay}T00:00:00.000Z`);
         expect(created.month).toBe(anchor(localDay.slice(0, 7)));
         expect(created.status).toBe('booked');

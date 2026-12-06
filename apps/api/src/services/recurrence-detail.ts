@@ -14,7 +14,7 @@ import {
     RecurrenceRevisionsQuerySchema,
     RecurrenceRootSchema,
     isRecurrenceDue
-} from '@tobu/contracts/recurrence-mvp';
+} from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Account from '../models/Account.js';
 import Category from '../models/Category.js';

@@ -1,7 +1,13 @@
+import { RecurrenceMutationResultSchema } from '@tobu/contracts/recurrences';
 import { MongoClient, ObjectId } from 'mongodb';
 import { DateTime } from 'luxon';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
-import { test, expect } from './helpers/test-fixture';
+import {
+  capturedApiJson,
+  fulfillCapturedApiResponse,
+  test,
+  expect,
+} from './helpers/test-fixture';
 import {
   createRealAccount,
   postJson,
@@ -69,9 +75,11 @@ test('V08 real browser: category quick-create preserves draft and creates curren
         response.status() === 201,
     );
     await page.getByRole('button', { name: 'Vorlage anlegen' }).click();
-    const result = await (await created).json();
+    const result = RecurrenceMutationResultSchema.parse(
+      await capturedApiJson(await created),
+    );
     expect(result.recurrence.currentRevision.config.title).toBe('Browser rent');
-    expect(result.occurrence.resolution).toBe('generated');
+    expect(result.occurrence?.resolution).toBe('generated');
     await expect(
       page.getByRole('heading', { name: 'Vorlage angelegt' }),
     ).toBeVisible();
@@ -217,7 +225,7 @@ test('V08 real browser: reused create route resets and writes only for the selec
       async (route) => {
         markSecondPostStarted();
         await secondPostGate;
-        await route.continue();
+        await route.fallback();
       },
     );
     const secondCreated = page.waitForResponse(
@@ -231,7 +239,9 @@ test('V08 real browser: reused create route resets and writes only for the selec
     await secondPostStarted;
 
     releaseFirstPost();
-    const firstResult = await (await firstCreated).json();
+    const firstResult = RecurrenceMutationResultSchema.parse(
+      await capturedApiJson(await firstCreated),
+    );
     await firstPostCompleted;
     await page.evaluate(
       () => new Promise<void>((resolve) => setTimeout(resolve, 0)),
@@ -244,7 +254,9 @@ test('V08 real browser: reused create route resets and writes only for the selec
     ).toBeDisabled();
 
     releaseSecondPost();
-    const result = await (await secondCreated).json();
+    const result = RecurrenceMutationResultSchema.parse(
+      await capturedApiJson(await secondCreated),
+    );
     expect(result.recurrence.currentRevision.config.categoryId).toBe(
       secondCategory._id,
     );
@@ -299,7 +311,7 @@ test('V08 real browser: an old category request cannot unlock the new account di
 
   await page.route('**/api/categories', async (route) => {
     if (route.request().method() !== 'POST') {
-      await route.continue();
+      await route.fallback();
       return;
     }
     const rawBody: unknown = JSON.parse(route.request().postData() ?? '{}');
@@ -321,10 +333,10 @@ test('V08 real browser: an old category request cannot unlock the new account di
     if (accountId === second.account._id) {
       markSecondStarted();
       await secondGate;
-      await route.continue();
+      await route.fallback();
       return;
     }
-    await route.continue();
+    await route.fallback();
   });
 
   await page.goto(`/accounts/${first.account._id}/recurrences/create`);
@@ -410,7 +422,7 @@ test('V08 real browser: save refreshes the authoritative account month before as
           .minus({ months: 1 })
           .toFormat('yyyy-MM');
       }
-      await route.fulfill({ response, body: JSON.stringify(body) });
+      await fulfillCapturedApiResponse(route, response, JSON.stringify(body));
     },
   );
 
@@ -458,8 +470,10 @@ test('V08 real browser: save refreshes the authoritative account month before as
   );
   await page.getByRole('radio', { name: /Diesen Monat aussetzen/ }).check();
   await page.getByRole('button', { name: 'Vorlage anlegen' }).click();
-  const result = await (await created).json();
-  expect(result.occurrence.resolution).toBe('skipped');
+  const result = RecurrenceMutationResultSchema.parse(
+    await capturedApiJson(await created),
+  );
+  expect(result.occurrence?.resolution).toBe('skipped');
   expect(result.recurrence.currentRevision.config.categoryId).toBe(
     category._id,
   );
