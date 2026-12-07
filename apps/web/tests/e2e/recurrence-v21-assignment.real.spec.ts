@@ -182,6 +182,7 @@ test('V21 cancels without writes and requires a fresh confirmation after a confl
   const deleted = page.waitForResponse(
     (response) =>
       response.request().method() === 'DELETE' &&
+      Boolean(response.request().headers()['x-tobu-mutation']) &&
       new URL(response.url()).pathname === `/api/transactions/${id}`,
   );
   await deleteBooking.click();
