@@ -121,6 +121,7 @@ test('V21 changes a booked generated assignment from history and keeps its prove
   const confirm = page.getByRole('button', { name: 'Änderung bestätigen' });
   await expect(confirm).toBeDisabled();
   await page.getByRole('radio', { name: 'Ohne Buchung freigeben' }).check();
+  await expect(confirm).toBeEnabled();
   await confirm.press('Enter');
   await expect(page.getByText('Die Zuordnung wurde geändert.')).toBeVisible();
   const targetHistory = await getJson(

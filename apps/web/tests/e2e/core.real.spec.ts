@@ -1,6 +1,11 @@
 import { TransactionSchema } from '@tobu/contracts/transactions';
 import { creationPost } from './helpers/creation-request';
-import { capturedApiJson, test, expect } from './helpers/test-fixture';
+import {
+  assertCapturedApiResponse,
+  capturedApiJson,
+  test,
+  expect,
+} from './helpers/test-fixture';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -48,7 +53,7 @@ test('real account, views and transaction create/edit/delete through the UI', as
     await page.goto(url);
     const response = await loaded;
     expect(response.status()).toBe(200);
-    await response.finished();
+    await assertCapturedApiResponse(response);
     await page.waitForLoadState('networkidle');
   }
   await page.goto(accountPath + '/transactions');

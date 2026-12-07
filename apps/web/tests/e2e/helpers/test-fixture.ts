@@ -38,7 +38,6 @@ async function readProxyBody(response: Response): Promise<string> {
   const id = response.headers()['x-tobu-test-response-id'];
   if (!lookup || !id || !/^[a-f0-9-]{36}$/.test(id))
     throw new Error(`Missing captured response for ${path}`);
-  await response.finished();
   const captured = await fetch(new URL(id, lookup), {
     redirect: 'error',
     signal: AbortSignal.timeout(5000),
@@ -83,9 +82,8 @@ export type TestOptions = {
    *
    * When `false`, the isolated test proxy captures real API responses.
    *
-   * Switch modes by running a different Playwright project:
-   *   npx playwright test                            # mocked (chromium project)
-   *   npx playwright test --project=chromium-real-api  # real server
+   * From the repository root, use npm run e2e for mocks and
+   * npm run e2e:real for the isolated real API stack.
    */
   useMocks: boolean;
 };

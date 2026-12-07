@@ -148,6 +148,8 @@ for (const timezoneId of ZONES) {
         await parentInput.click();
         await parentInput.fill('Dock parent');
         await page.getByRole('option', { name: /Dock parent/ }).click();
+        await expect(parentInput).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.getByText('Rest verfügbar:')).toBeVisible();
         await page.locator('input[id^="amount-input"]').fill('33,33');
         await page.locator('#title-input').fill('Dock child');
         const [response] = await Promise.all([

@@ -95,3 +95,24 @@ test('cancels the upstream and never exposes a partially delivered body', { time
     assert.equal(await closed, false);
     assert.equal((await fetch(proxy.lookup + id)).status, 404);
 });
+
+test('a lookup made after headers waits for the full body', { timeout: 5000 }, async (t) => {
+    const bodyReleased = Promise.withResolvers();
+    const proxy = await setup(t, async (_req, res) => {
+        res.writeHead(200).write('partial');
+        await bodyReleased.promise;
+        res.end(' completed');
+    });
+    const reply = await fetch(`${proxy.origin}/api/held`);
+    const lookup = proxy.lookup + reply.headers.get(idHeader);
+    try {
+        // Keep the body paused beyond this one lookup's deadline.
+        await assert.rejects(fetch(lookup, { signal: AbortSignal.timeout(100) }), { name: 'TimeoutError' });
+    } finally {
+        bodyReleased.resolve();
+    }
+    const captured = await fetch(lookup);
+    assert.equal(captured.status, 200);
+    assert.equal(await captured.text(), 'partial completed');
+    assert.equal(await reply.text(), 'partial completed');
+});

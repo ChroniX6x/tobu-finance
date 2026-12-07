@@ -24,6 +24,7 @@ export async function startBrowserResponseProxy(apiOrigin) {
 
     const lookupPath = `/_test_responses/${randomUUID()}/`;
     const captures = new Map();
+    const activeCaptures = new Map();
     let storedBytes = 0;
     const forget = (id) => {
         const entry = captures.get(id);
@@ -41,9 +42,11 @@ export async function startBrowserResponseProxy(apiOrigin) {
         storedBytes += body.length;
     }
 
-    const server = createServer((incoming, outgoing) => {
+    const server = createServer(async (incoming, outgoing) => {
         if (incoming.method === 'GET' && incoming.url.startsWith(lookupPath)) {
             const id = incoming.url.slice(lookupPath.length);
+            await activeCaptures.get(id);
+            if (outgoing.destroyed) return;
             const entry = captures.get(id);
             if (!entry) return outgoing.writeHead(404).end();
             const headers = { 'content-length': entry.body.length, 'cache-control': 'no-store' };
@@ -66,6 +69,8 @@ export async function startBrowserResponseProxy(apiOrigin) {
             if (!outgoing.headersSent && !outgoing.destroyed) outgoing.writeHead(502).end();
         });
         upstream.on('response', (response) => {
+            const completion = Promise.withResolvers();
+            activeCaptures.set(id, completion.promise);
             const responseHeaders = endToEndHeaders(response.headers);
             // A revalidation can reuse the browser's original body and capture ID.
             if (response.statusCode !== 304) responseHeaders[captureHeader] = id;
@@ -88,6 +93,8 @@ export async function startBrowserResponseProxy(apiOrigin) {
             });
             pipeline(response, capture, outgoing, (error) => {
                 if (error) forget(id);
+                activeCaptures.delete(id);
+                completion.resolve();
             });
         });
         incoming.pipe(upstream);

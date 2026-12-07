@@ -227,6 +227,7 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
     return url.pathname === `${root}/delete-preview` && !url.search;
   });
   await input.fill(title);
+  await expect(confirm).toBeEnabled();
   await confirm.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText(
     'Stand hat sich geändert',
@@ -257,6 +258,7 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
       response.url().includes(`${root}/delete-preview?proof=`) && response.ok(),
   );
   await input.fill(title);
+  await expect(confirm).toBeEnabled();
   await confirm.press('Enter');
   expect(await capturedApiJson(await verified)).toEqual({ state: 'deleted' });
   await expect(panel).toBeHidden();

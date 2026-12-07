@@ -168,6 +168,7 @@ test('V24 confirms the latest revision, verifies a lost reply and shows the prev
   await expect(confirm).toBeDisabled();
   await skip.check();
   await patch(pendingId, { title: 'V24 nochmals bearbeitete Buchung' });
+  await expect(confirm).toBeEnabled();
   const conflictPreview = page.waitForResponse(
     (response) => new URL(response.url()).pathname === previewPath,
   );
@@ -192,6 +193,7 @@ test('V24 confirms the latest revision, verifies a lost reply and shows the prev
   );
   await input.check();
   await skip.check();
+  await expect(confirm).toBeEnabled();
   await confirm.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText(
     'Ergebnis ist noch unklar',

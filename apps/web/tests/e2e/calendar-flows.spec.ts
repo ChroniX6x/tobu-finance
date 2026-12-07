@@ -89,6 +89,8 @@ test.describe('Dock split with a non-canonical parent bookDate', () => {
     await parentInput.click();
     await parentInput.fill('Aldi');
     await page.getByRole('option', { name: /Aldi Einkauf/i }).click();
+    await expect(parentInput).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByText('Rest verfügbar:')).toBeVisible();
     await page.locator('input[id^="amount-input"]').fill('5');
     await page.locator('#title-input').fill('Teilbetrag');
     await Promise.all([

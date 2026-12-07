@@ -224,10 +224,9 @@ test('V09 real browser: account entry ensures CURRENT before reads, reports part
         }),
     ).toBe(1);
 
-    // Keep the current document alive until the overview body is available to the contract checker.
+    // Verify that the proxy captured the complete account overview before reloading.
     const overview = await switchOverview;
     expect(overview.status()).toBe(200);
-    expect(await overview.finished()).toBeNull();
     expect((await capturedApiText(overview)).length).toBeGreaterThan(0);
 
     const reloadEnsure = page.waitForResponse(
