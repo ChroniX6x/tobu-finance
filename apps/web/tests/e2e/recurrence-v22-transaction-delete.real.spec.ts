@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Page, Route } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import { addMonthsToMonthKey } from '@tobu/contracts/calendar';
 import { MutationProofRequiredSchema } from '@tobu/contracts/creation-proof';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
@@ -117,10 +117,10 @@ async function setup(page: Page, historical = false) {
   return { route, parent, child, pattern, readState, patchAmount, month };
 }
 
-function isCommittingDelete(route: Route): boolean {
+function isCommittingDelete(request: Request): boolean {
   return (
-    route.request().method() === 'DELETE' &&
-    Boolean(route.request().headers()['x-tobu-mutation'])
+    request.method() === 'DELETE' &&
+    Boolean(request.headers()['x-tobu-mutation'])
   );
 }
 
@@ -146,10 +146,11 @@ test('V22 keeps a cancelled or uncommitted delete intact and then releases the c
   const confirm = page.getByRole('button', { name: 'Löschen bestätigen' });
   await expect(confirm).toBeDisabled();
   await page.route(pattern, async (route) => {
-    if (isCommittingDelete(route)) await route.abort();
+    if (isCommittingDelete(route.request())) await route.abort();
     else await route.fallback();
   });
   await page.getByRole('radio', { name: 'Termin aussetzen' }).check();
+  await expect(confirm).toBeEnabled();
   await confirm.press('Enter');
   await expect(page.getByRole('alert')).toContainText('noch nicht bestätigt');
   expect(await readState()).toEqual(before);
@@ -157,7 +158,14 @@ test('V22 keeps a cancelled or uncommitted delete intact and then releases the c
   await page.getByRole('button', { name: 'Vorschau neu laden' }).click();
   await expect(confirm).toBeDisabled();
   await page.getByRole('radio', { name: 'Ohne Buchung freigeben' }).check();
+  await expect(confirm).toBeEnabled();
+  const committed = page.waitForResponse(
+    (response) =>
+      pattern(new URL(response.url())) &&
+      isCommittingDelete(response.request()),
+  );
   await confirm.press('Enter');
+  expect((await committed).status()).toBe(204);
   await expect(page.getByText('Die Buchung wurde gelöscht.')).toBeVisible();
   const result = await readState();
   expect(JSON.stringify(result.transactions)).not.toContain(parent._id);
@@ -178,7 +186,7 @@ test('V22 refreshes a conflicted list deletion and verifies the commit after a l
   const confirm = page.getByRole('button', { name: 'Löschen bestätigen' });
   let commits = 0;
   await page.route(pattern, async (route) => {
-    if (!isCommittingDelete(route)) {
+    if (!isCommittingDelete(route.request())) {
       await route.fallback();
       return;
     }
