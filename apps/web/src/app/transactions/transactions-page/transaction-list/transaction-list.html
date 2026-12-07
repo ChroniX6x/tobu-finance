@@ -202,9 +202,7 @@
                 >
               }
             }
-            @if (
-              !tx.generatedBooking && tx.transactionDeletePolicy !== "protected"
-            ) {
+            @if (tx.transactionDeletePolicy !== "protected") {
               <p-button
                 icon="pi pi-trash"
                 ariaLabel="Buchung löschen"

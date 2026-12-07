@@ -465,7 +465,8 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
         const values = [
             ['2026-09', 1_234_567],
             ['2026-10', 250],
-            ['2026-11', 99_999_999]
+            ['2026-11', 99_999_999],
+            ['2026-12', 456_789]
         ];
         for (const [month, closingBalanceMinor] of values) {
             const response = await utc.call('PUT', '/api/account-balances', { accountId: snapshotAccount, month, closingBalanceMinor });
@@ -484,15 +485,15 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
         );
         for (const server of [utc, tokyo, la]) {
             const row = (await server.call('GET', '/api/accounts/summary?months=3')).json.find((r) => r.id === snapshotAccount);
-            assert.deepEqual([row.currentMonth, row.currentBalanceMinor], [anchor('2026-11'), 99_999_999], `${server.label} current snapshot`);
-            // Berlin-account CURRENT is December for BOTH boundary clocks; the reliable snapshot remains November.
             const expectedAccountMonth = server === utc ? '2026-11' : '2026-12';
+            const expectedSnapshot = [anchor(expectedAccountMonth), server === utc ? 99_999_999 : 456_789];
+            assert.deepEqual([row.currentMonth, row.currentBalanceMinor], expectedSnapshot, `${server.label} current snapshot`);
             const calendar = (await server.call('GET', `/api/accounts/${snapshotAccount}`)).json.calendar;
             assert.equal(calendar.currentMonth, expectedAccountMonth, `${server.label} Berlin-account CURRENT`);
-            assert.deepEqual(row.balanceHistoryMinor, server === utc ? [1_234_567, 250, 99_999_999] : [250, 99_999_999], `${server.label} history`);
+            assert.deepEqual(row.balanceHistoryMinor, server === utc ? [1_234_567, 250, 99_999_999] : [250, 99_999_999, 456_789], `${server.label} history`);
             assert.ok(row.balanceHistoryMinor.every(Number.isInteger));
             const overview = (await server.call('GET', `/api/accounts/${snapshotAccount}/overview`)).json;
-            assert.deepEqual([overview.account.currentMonth, overview.account.currentBalanceMinor], [anchor('2026-11'), 99_999_999], `${server.label} overview`);
+            assert.deepEqual([overview.account.currentMonth, overview.account.currentBalanceMinor], expectedSnapshot, `${server.label} overview`);
         }
     });
 

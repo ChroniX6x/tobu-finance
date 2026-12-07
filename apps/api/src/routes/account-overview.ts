@@ -93,7 +93,7 @@ r.get('/:id/overview', async (req, res) => {
 
     // Letzter verlässlicher Stand – separat abfragen, unabhängig vom History-Fenster
     // Wichtig: Limitierung auf historyMonths würde ältere, aber gültige Salden ignorieren
-    const lastReliable = await AccountBalance.findOne({ accountId, month: { $lte: today } }, { month: 1, closingBalanceMinor: 1 })
+    const lastReliable = await AccountBalance.findOne({ accountId, month: { $lte: curStart } }, { month: 1, closingBalanceMinor: 1 })
         .sort({ month: -1 })
         .lean();
 

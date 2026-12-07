@@ -209,8 +209,8 @@ r.get('/', validateQuery(QueryTx), async (req, res) => {
             return {
                 ...withoutTransactionProvenance(parent),
                 ...(recurrenceInteropEnabled ? { recurrenceOccurrenceLink: bookingLink } : {}),
-                ...(recurrenceLinkedDeleteEnabled && !parent.parentTransactionId && (assignment || (origin && parent.status === 'pending'))
-                    ? { transactionDeletePolicy: assignmentTarget && parent.provenance?.origin === 'manual' ? 'linked' : 'protected' }
+                ...(!parent.parentTransactionId && (assignment || (origin && parent.status === 'pending'))
+                    ? { transactionDeletePolicy: recurrenceLinkedDeleteEnabled && assignmentTarget && parent.provenance?.origin === 'manual' ? 'linked' : 'protected' }
                     : {}),
                 ...(recurrenceAssignmentEnabled && assignmentTarget && !parent.parentTransactionId && (!origin || parent.status === 'booked') ? { recurrenceAssignment: assignmentTarget } : {}),
                 ...(recurrenceLinkEnabled && !parent.parentTransactionId && !origin && !assignment && !parent.recurrenceId && !('isRecurring' in parent && parent.isRecurring === true) ? { recurrenceLinkAllowed: true as const } : {}),

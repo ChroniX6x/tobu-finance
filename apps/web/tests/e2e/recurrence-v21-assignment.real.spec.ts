@@ -146,6 +146,10 @@ test('V21 cancels without writes and requires a fresh confirmation after a confl
   await page.goto(`${view}?transactionId=${id}`);
   const open = page.getByRole('link', { name: 'Zuordnung lösen' });
   await expect(open).toBeVisible();
+  const row = page.getByRole('row').filter({ hasText: 'Strom Abschlag' });
+  const deleteBooking = row.getByRole('button', { name: 'Buchung löschen' });
+  await expect(row).toBeVisible();
+  await expect(deleteBooking).toHaveCount(0);
   const before = await readState();
   await open.click();
   await expect(page.getByRole('region', { name: 'Vergleich' })).toContainText(
@@ -172,4 +176,15 @@ test('V21 cancels without writes and requires a fresh confirmation after a confl
   expect(
     JSON.stringify(after.activity).match(/"occurrence\.unlinked"/g),
   ).toHaveLength(1);
+
+  await page.goto(`${view}?transactionId=${id}`);
+  await expect(deleteBooking).toBeVisible();
+  const deleted = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'DELETE' &&
+      new URL(response.url()).pathname === `/api/transactions/${id}`,
+  );
+  await deleteBooking.click();
+  expect((await deleted).status()).toBe(204);
+  await expect(row).toHaveCount(0);
 });

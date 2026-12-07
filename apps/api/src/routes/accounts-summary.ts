@@ -20,11 +20,11 @@ function lastNMonthsDates(n: number, month: Date): Date[] {
 }
 
 /**
- * Findet den letzten verlässlichen Balance-Stand (≤ heute)
+ * Findet den letzten verlässlichen Balance-Stand bis zum aktuellen Kontomonat.
  */
-function findLastReliableBalance(balances: Array<{ month: Date; closingBalanceMinor: number }>, today: Date): { month: string; balanceMinor: number } | null {
+function findLastReliableBalance(balances: Array<{ month: Date; closingBalanceMinor: number }>, currentMonthAnchor: Date): { month: string; balanceMinor: number } | null {
     // Sortiere Balances absteigend nach Monat
-    const sorted = balances.filter((b) => b.month <= today).sort((a, b) => b.month.getTime() - a.month.getTime());
+    const sorted = balances.filter((b) => b.month <= currentMonthAnchor).sort((a, b) => b.month.getTime() - a.month.getTime());
 
     if (sorted.length === 0) return null;
 
@@ -128,16 +128,18 @@ r.get('/summary', validateQuery(QueryAccountsSummary), async (req, res) => {
     // 6) Aggregiere Ergebnis
     const result = accounts.map((acc: any) => {
         const calendar = accountCalendar(acc, today);
-        const monthsDates = lastNMonthsDates(months, new Date(toMonthAnchorISO(calendar.currentMonth)));
+        const currentMonthISO = toMonthAnchorISO(calendar.currentMonth);
+        const currentMonthAnchor = new Date(currentMonthISO);
+        const monthsDates = lastNMonthsDates(months, currentMonthAnchor);
         const aid = String(acc._id);
         const accountBalances = balancesByAccount[aid] ?? [];
 
         // Finde letzten verlässlichen Stand
-        const lastReliable = findLastReliableBalance(accountBalances, today);
+        const lastReliable = findLastReliableBalance(accountBalances, currentMonthAnchor);
 
         const currentBalanceMinor = lastReliable?.balanceMinor ?? 0;
         // Without a snapshot the field holds the current calendar month as a month anchor (never "now" as a full instant).
-        const currentMonth = lastReliable?.month ?? toMonthAnchorISO(calendar.currentMonth);
+        const currentMonth = lastReliable?.month ?? currentMonthISO;
 
         // Berechne Staleness
         const stalenessDays = calculateStaleness(currentMonth, today);
