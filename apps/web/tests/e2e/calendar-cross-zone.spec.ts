@@ -82,7 +82,7 @@ async function mockMonthView(
       );
       const month = requested ?? calendar.currentMonth;
       requestedMonths.push(requested ?? '');
-      return route.fulfill({
+      return fulfillMockJson(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(monthView(month)),
@@ -152,7 +152,7 @@ for (const timezoneId of ZONES) {
       await page.route(`**/api/transactions/${boundaryTx._id}`, (route) => {
         if (route.request().method() !== 'PATCH') return route.fallback();
         patchBody = route.request().postDataJSON() as Record<string, unknown>;
-        return route.fulfill({
+        return fulfillMockJson(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({
@@ -195,7 +195,7 @@ for (const timezoneId of ZONES) {
       await page.route('**/api/transactions', (route) => {
         if (route.request().method() !== 'POST') return route.fallback();
         posted = route.request().postDataJSON() as Record<string, unknown>;
-        return route.fulfill({
+        return fulfillMockJson(route, {
           status: 201,
           contentType: 'application/json',
           body: JSON.stringify({

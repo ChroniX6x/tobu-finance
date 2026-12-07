@@ -6,7 +6,7 @@ const accountId = '100000000000000000000001';
 test.beforeEach(async ({ page, useMocks }) => {
   if (useMocks) {
     await page.route('**/api/auth/refresh', async (route) => {
-      await route.fulfill({
+      await fulfillMockJson(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ accessToken: 'e2e-token' }),
@@ -76,7 +76,7 @@ test.beforeEach(async ({ page, useMocks }) => {
       }
 
       const payload = route.request().postDataJSON() as Record<string, unknown>;
-      await route.fulfill({
+      await fulfillMockJson(route, {
         status: 201,
         contentType: 'application/json',
         body: JSON.stringify({

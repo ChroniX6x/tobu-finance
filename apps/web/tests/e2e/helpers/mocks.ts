@@ -155,7 +155,7 @@ const E2E_ACCESS_TOKEN = `e30.${Buffer.from(JSON.stringify({ sub: '0000000000000
 export async function mockAuth(page: Page, useMocks = true): Promise<void> {
   if (!useMocks) return; // real-api mode: rely on the storageState refresh cookie
   await page.route('**/api/auth/refresh', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ accessToken: E2E_ACCESS_TOKEN }),
@@ -172,7 +172,7 @@ export async function mockAccountsListRoutes(
   await mockAccountOverviewRoutes(page, useMocks, calendar);
   if (!useMocks) return;
   await page.route('**/api/accounts/summary**', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockAccountsSummary),
@@ -190,7 +190,7 @@ export async function mockAccountOverviewRoutes(
   await mockAuth(page, useMocks);
   if (!useMocks) return;
   await page.route('**/api/accounts/*/recurrence-availability', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -203,7 +203,7 @@ export async function mockAccountOverviewRoutes(
     }),
   );
   await page.route(`**/api/accounts/${ACCOUNT_ID}/overview`, (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockAccountOverview),
@@ -215,7 +215,7 @@ export async function mockAccountOverviewRoutes(
     if (route.request().url().includes('/overview')) {
       return route.fallback();
     }
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -225,7 +225,7 @@ export async function mockAccountOverviewRoutes(
     });
   });
   await page.route('**/api/members**', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockMembers),
@@ -248,21 +248,21 @@ export async function mockTransactionsPageRoutes(
   if (!useMocks) return;
   await page.route(`**/api/accounts/${ACCOUNT_ID}`, (route) => {
     if (route.request().url().includes('/overview')) return route.fallback();
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockAccount),
     });
   });
   await page.route('**/api/members**', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockMembers),
     }),
   );
   await page.route(`**/api/categories?accountId=${ACCOUNT_ID}`, (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockCategories),
@@ -283,7 +283,7 @@ export async function mockTransactionsPageRoutes(
   await page.route('**/api/transactions', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
     const payload = route.request().postDataJSON() as Record<string, unknown>;
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 201,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -311,7 +311,7 @@ export async function mockWizardRoutes(
   let memberCounter = 0;
   await page.route('**/api/members', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 201,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -331,7 +331,7 @@ export async function mockWizardRoutes(
       payload.timeZone ?? 'Europe/Berlin',
       options.instant ?? MOCK_ACCOUNT_INSTANT,
     );
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 201,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -350,7 +350,7 @@ export async function mockWizardRoutes(
   let catCounter = 0;
   await page.route('**/api/categories', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 201,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -362,12 +362,12 @@ export async function mockWizardRoutes(
   });
   await page.route('**/api/categories/**', (route) => {
     if (route.request().method() !== 'POST') return route.fallback();
-    return route.fulfill({ status: 200, body: '{}' });
+    return fulfillMockJson(route, { status: 200, body: '{}' });
   });
   // PATCH /api/accounts/:id for monthly planned contributions
   await page.route('**/api/accounts/**', (route) => {
     if (route.request().method() !== 'PATCH') return route.fallback();
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ ...mockAccount, calendar: wizardCalendar }),
@@ -383,7 +383,7 @@ export async function mockWizardBaseline(page: Page): Promise<void> {
   ]) {
     await page.route('**/api/' + resource, (route) => {
       const body = route.request().postDataJSON();
-      return route.fulfill({
+      return fulfillMockJson(route, {
         status: resource === 'account-balances' ? 200 : 201,
         contentType: 'application/json',
         body: JSON.stringify({

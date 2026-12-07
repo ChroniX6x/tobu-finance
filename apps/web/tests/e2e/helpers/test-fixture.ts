@@ -13,13 +13,27 @@ export type { Page } from '@playwright/test';
 const capturedBodies = new WeakMap<Request, string>();
 const proxyBodies = new WeakMap<Request, Promise<string>>();
 
+type MockJsonResponse = {
+  status?: number;
+  headers?: Record<string, string>;
+  contentType?: string;
+  body?: string;
+  json?: unknown;
+};
+
 /** Use the exact fulfilled JSON for contract checks even after Chrome discards it. */
 export async function fulfillMockJson(
   route: Route,
-  options: { status: number; contentType: 'application/json'; body: string },
+  { json, body, contentType, ...options }: MockJsonResponse,
 ): Promise<void> {
-  capturedBodies.set(route.request(), options.body);
-  await route.fulfill(options);
+  const text = json === undefined ? body : JSON.stringify(json);
+  capturedBodies.set(route.request(), text ?? '');
+  await route.fulfill({
+    ...options,
+    body: text,
+    contentType:
+      contentType || (json === undefined ? undefined : 'application/json'),
+  });
 }
 
 /** Record a test override, whose body differs from the real proxy response. */
@@ -107,13 +121,11 @@ export const test = base.extend<TestOptions>({
       const endpoint = findEndpoint(request.method(), path);
       if (!response?.ok() || !endpoint) return;
       try {
-        if (!useMocks || capturedBodies.has(request)) {
-          await assertCapturedApiResponse(response);
-        } else {
-          const body: unknown =
-            response.status() === 204 ? undefined : await response.json();
-          assertResponse(request.method(), path, response.status(), body);
-        }
+        if (useMocks && !capturedBodies.has(request))
+          throw new Error(
+            'Mock response must be recorded with fulfillMockJson',
+          );
+        await assertCapturedApiResponse(response);
         if (endpoint.body) endpoint.body.parse(request.postDataJSON());
       } catch (error) {
         errors.push(`${request.method()} ${path}: ${String(error)}`);

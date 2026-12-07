@@ -68,7 +68,7 @@ test.describe('Dock split with a non-canonical parent bookDate', () => {
     await page.route('**/api/transactions', (route) => {
       if (route.request().method() !== 'POST') return route.fallback();
       posted = route.request().postDataJSON() as Record<string, unknown>;
-      return route.fulfill({
+      return fulfillMockJson(route, {
         status: 201,
         contentType: 'application/json',
         body: JSON.stringify({
@@ -215,7 +215,7 @@ for (const timezoneId of ZONES) {
             requested ??
             accountCalendarFixture('UTC', CLOCK.toISOString()).currentMonth;
           months.push(month);
-          return route.fulfill({
+          return fulfillMockJson(route, {
             status: 200,
             contentType: 'application/json',
             body: JSON.stringify(planning(month)),
@@ -227,7 +227,7 @@ for (const timezoneId of ZONES) {
         (route) => {
           if (route.request().method() !== 'PATCH') return route.fallback();
           patched = route.request().postDataJSON() as Record<string, unknown>;
-          return route.fulfill({
+          return fulfillMockJson(route, {
             status: 200,
             contentType: 'application/json',
             body: JSON.stringify({

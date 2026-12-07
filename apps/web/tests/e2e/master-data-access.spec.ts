@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test-fixture';
+import { fulfillMockJson, test, expect } from './helpers/test-fixture';
 import { accountCalendarFixture } from './helpers/account-calendar';
 import {
   ACCOUNT_ID,
@@ -61,7 +61,7 @@ for (const editor of ['account', 'member'] as const) {
           warningHints: [],
         },
       };
-      return route.fulfill({ json: vm });
+      return fulfillMockJson(route, { json: vm });
     });
     await page.goto(`/accounts/${ACCOUNT_ID}/manage/master-data`);
     await expect(
@@ -125,7 +125,7 @@ test('P02 same-leaf SPA navigation replaces owner account A with member account 
   await mockAccountOverviewRoutes(page);
   const otherId = '100000000000000000000002';
   await page.route(`**/api/accounts/${otherId}/overview`, (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       json: {
         ...mockAccountOverview,
         account: {
@@ -141,7 +141,7 @@ test('P02 same-leaf SPA navigation replaces owner account A with member account 
     [otherId, 'member'],
   ] as const) {
     await page.route(`**/api/accounts/${id}/master-data`, (route) =>
-      route.fulfill({
+      fulfillMockJson(route, {
         json: {
           account: {
             _id: id,

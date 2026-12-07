@@ -1,7 +1,7 @@
 /**
  * H06 – CAL-09: event instants are shown in the user's zone and never reinterpreted as BankDates.
  */
-import { expect, test } from './helpers/test-fixture';
+import { fulfillMockJson, expect, test } from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
   mockAccountOverview,
@@ -26,7 +26,7 @@ for (const c of CASES) {
     }) => {
       await mockAccountOverviewRoutes(page, useMocks);
       await page.route(`**/api/accounts/${ACCOUNT_ID}/overview`, (route) =>
-        route.fulfill({
+        fulfillMockJson(route, {
           status: 200,
           contentType: 'application/json',
           body: JSON.stringify({

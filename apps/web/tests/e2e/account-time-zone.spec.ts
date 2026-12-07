@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test-fixture';
+import { fulfillMockJson, test, expect } from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
   MEMBER_1_ID,
@@ -53,14 +53,17 @@ test('P04 unknown save result survives reload and retries the identical intentio
         warningHints: [],
       },
     };
-    return route.fulfill({ json: vm });
+    return fulfillMockJson(route, { json: vm });
   });
   const bodies: ChangeAccountTimeZone[] = [];
   await page.route(`**/api/accounts/${ACCOUNT_ID}/time-zone`, async (route) => {
     expect(route.request().method()).toBe('POST');
     bodies.push(route.request().postDataJSON());
     if (bodies.length === 1)
-      return route.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } });
+      return fulfillMockJson(route, {
+        status: 503,
+        json: { code: 'UNAVAILABLE' },
+      });
     expect(bodies[1]).toEqual(bodies[0]);
     calendar = {
       ...calendar,
@@ -71,7 +74,7 @@ test('P04 unknown save result survives reload and retries the identical intentio
         effectiveAtUTC: '2026-12-01T05:00:00.000Z',
       },
     };
-    return route.fulfill({ json: calendar });
+    return fulfillMockJson(route, { json: calendar });
   });
   await page.goto(`/accounts/${ACCOUNT_ID}/manage/master-data`);
   const select = page.getByLabel('Neue Kontozeitzone', { exact: true });

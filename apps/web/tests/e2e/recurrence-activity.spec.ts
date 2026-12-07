@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test-fixture';
+import { fulfillMockJson, test, expect } from './helpers/test-fixture';
 import { ACCOUNT_ID, mockAccountOverviewRoutes } from './helpers/mocks';
 
 test('E07 contract renderer/filter shows a minimized deleted fixture without a domain link', async ({
@@ -7,7 +7,7 @@ test('E07 contract renderer/filter shows a minimized deleted fixture without a d
 }) => {
   await mockAccountOverviewRoutes(page, useMocks);
   await page.route(`**/api/accounts/${ACCOUNT_ID}/activity?**`, (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       json: {
         items: [
           {

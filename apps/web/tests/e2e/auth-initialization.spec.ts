@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test-fixture';
+import { fulfillMockJson, test, expect } from './helpers/test-fixture';
 import { mockAccountsListRoutes } from './helpers/mocks';
 
 test('protected initial navigation waits for session restoration', async ({
@@ -16,7 +16,7 @@ test('protected initial navigation waits for session restoration', async ({
   await page.route('**/api/auth/refresh', async (route) => {
     refreshStarted();
     await released;
-    await route.fulfill({ json: { accessToken: 'e2e-token' } });
+    await fulfillMockJson(route, { json: { accessToken: 'e2e-token' } });
   });
   try {
     await page.goto('/accounts', { waitUntil: 'domcontentloaded' });

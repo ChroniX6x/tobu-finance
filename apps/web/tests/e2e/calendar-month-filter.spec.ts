@@ -5,7 +5,12 @@
  * The web app consumes no month from its own URL (see the report); the only month-valued filter that reaches the
  * API from the UI is the toolbar range picker. It must send `monthFrom`/`monthTo` as exact `YYYY-MM` keys.
  */
-import { expect, test, type Page } from './helpers/test-fixture';
+import {
+  fulfillMockJson,
+  expect,
+  test,
+  type Page,
+} from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
   mockCategories,
@@ -27,14 +32,14 @@ const NOW = new Date('2026-12-31T23:30:00.000Z');
 async function mockList(page: Page, requests: URL[]) {
   await mockAccountOverviewRoutes(page);
   await page.route(`**/api/categories?accountId=${ACCOUNT_ID}`, (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockCategories),
     }),
   );
   await page.route('**/api/members**', (route) =>
-    route.fulfill({
+    fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(mockMembers),
@@ -42,7 +47,7 @@ async function mockList(page: Page, requests: URL[]) {
   );
   await page.route('**/api/transactions?**', (route) => {
     requests.push(new URL(route.request().url()));
-    return route.fulfill({
+    return fulfillMockJson(route, {
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({

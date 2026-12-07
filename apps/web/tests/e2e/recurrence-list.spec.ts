@@ -1,6 +1,11 @@
 import type { AccountMasterDataResponse } from '@tobu/contracts/master-data';
 import { DateTime } from 'luxon';
-import { expect, test, type Page } from './helpers/test-fixture';
+import {
+  fulfillMockJson,
+  expect,
+  test,
+  type Page,
+} from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
   CAT_1_ID,
@@ -65,7 +70,7 @@ async function mockRecurrenceList(page: Page) {
     },
   };
   await page.route(`**/api/accounts/${ACCOUNT_ID}/master-data`, (route) =>
-    route.fulfill({ json: masterData }),
+    fulfillMockJson(route, { json: masterData }),
   );
   const revisionId = '500000000000000000000002';
   const listItem = {
@@ -186,7 +191,7 @@ async function mockRecurrenceList(page: Page) {
       const url = new URL(route.request().url());
       const path = url.pathname;
       if (path.endsWith(`/${recurrenceId}/history`))
-        return route.fulfill({
+        return fulfillMockJson(route, {
           json: pageResponse(
             url.searchParams.get('status') === 'pending' ? [] : historyItems,
             url.searchParams.get('cursor'),
@@ -194,7 +199,7 @@ async function mockRecurrenceList(page: Page) {
           ),
         });
       if (path.endsWith(`/${recurrenceId}/revisions`))
-        return route.fulfill({
+        return fulfillMockJson(route, {
           json: pageResponse(
             revisions,
             url.searchParams.get('cursor'),
@@ -202,7 +207,7 @@ async function mockRecurrenceList(page: Page) {
           ),
         });
       if (path.endsWith(`/${recurrenceId}`))
-        return route.fulfill({ json: detail });
+        return fulfillMockJson(route, { json: detail });
       const q = url.searchParams.get('q')?.toLowerCase();
       const items =
         !q ||
@@ -211,7 +216,7 @@ async function mockRecurrenceList(page: Page) {
           .includes(q)
           ? [listItem]
           : [];
-      return route.fulfill({
+      return fulfillMockJson(route, {
         json: {
           callerRole: 'owner',
           items,
@@ -236,7 +241,10 @@ test('V26 an expired token recovers the edit form after refreshing the session',
     (route) => {
       if (expired) return route.fallback();
       expired = true;
-      return route.fulfill({ status: 401, json: { message: 'Expired token' } });
+      return fulfillMockJson(route, {
+        status: 401,
+        json: { message: 'Expired token' },
+      });
     },
   );
   await page.goto(`${templatesPath}/recurrences/${recurrenceId}/edit`);
@@ -328,7 +336,10 @@ for (const { status, text } of [
     await page.route(
       `**/api/accounts/${ACCOUNT_ID}/recurrences/${recurrenceId}`,
       (route) =>
-        route.fulfill({ status, json: { message: 'Internal fixture text' } }),
+        fulfillMockJson(route, {
+          status,
+          json: { message: 'Internal fixture text' },
+        }),
     );
     await page.goto(`${templatesPath}/recurrences/${recurrenceId}/edit`);
     await expect(page.getByRole('alert')).toContainText(text);
@@ -354,7 +365,7 @@ for (const { status, text } of [
       (route) => {
         if (route.request().method() !== 'PATCH') return route.fallback();
         if (status === 0) return route.abort('internetdisconnected');
-        return route.fulfill({
+        return fulfillMockJson(route, {
           status,
           json: { code: status === 409 ? 'VERSION_STALE' : 'VALIDATION_ERROR' },
         });

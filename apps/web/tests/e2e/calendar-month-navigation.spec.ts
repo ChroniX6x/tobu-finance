@@ -6,7 +6,12 @@
  * zones; this fixture explicitly uses a UTC ACCOUNT, so its business month is the UTC month. Mock routes fulfil with
  * contract-valid responses (the fixture validates them) and record the requested month keys.
  */
-import { expect, test, type Page } from './helpers/test-fixture';
+import {
+  fulfillMockJson,
+  expect,
+  test,
+  type Page,
+} from './helpers/test-fixture';
 import { accountCalendarFixture } from './helpers/account-calendar';
 import {
   ACCOUNT_ID,
@@ -144,7 +149,7 @@ async function mockRoute(
       const month =
         rawMonth ?? accountCalendarFixture('UTC', instant).currentMonth;
       requested.push(month);
-      return route.fulfill({
+      return fulfillMockJson(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(

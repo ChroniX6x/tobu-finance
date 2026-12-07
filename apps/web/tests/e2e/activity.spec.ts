@@ -1,4 +1,4 @@
-import { test, expect } from './helpers/test-fixture';
+import { fulfillMockJson, test, expect } from './helpers/test-fixture';
 import { ACCOUNT_ID, mockAccountOverviewRoutes } from './helpers/mocks';
 import { ActivityItemSchema } from '@tobu/contracts/activity';
 import type { Locator } from '@playwright/test';
@@ -9,7 +9,7 @@ test('activity controls follow semantic light/dark colors and interactive states
 }) => {
   await mockAccountOverviewRoutes(page, useMocks);
   await page.route(`**/api/accounts/${ACCOUNT_ID}/activity?**`, (route) =>
-    route.fulfill({ json: { items: [], nextCursor: null } }),
+    fulfillMockJson(route, { json: { items: [], nextCursor: null } }),
   );
   await page.goto(`/accounts/${ACCOUNT_ID}/activity`);
   const input = page.getByLabel('Objekt-ID', { exact: true });
@@ -138,7 +138,7 @@ for (const viewport of [
           : url.searchParams.has('cursor')
             ? Array.from({ length: 5 }, (_, i) => event(5 - i))
             : Array.from({ length: 20 }, (_, i) => event(25 - i));
-        await route.fulfill({
+        await fulfillMockJson(route, {
           json: {
             items,
             nextCursor:
