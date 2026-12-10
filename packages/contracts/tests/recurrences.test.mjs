@@ -80,6 +80,12 @@ test('availability accepts activated writers and keeps isolated capability combi
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: true, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
 });
+test('the list exposes a nullable execution date as a canonical BankDate carrier', () => {
+    assert.equal(schemas.RecurrenceListItem.safeParse(examples.RecurrenceListItem).success, true);
+    assert.equal(schemas.RecurrenceListItem.safeParse({ ...examples.RecurrenceListItem, lastExecutionDate: '2026-11-18T00:00:00.000Z' }).success, true);
+    assert.equal(schemas.RecurrenceListItem.safeParse({ ...examples.RecurrenceListItem, lastExecutionDate: '2026-11-18T11:00:00.000Z' }).success, false);
+});
+
 test('V28 booking-template operations match the active contract inventory', () => {
     assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);
     assert.ok(endpoints.every(({ path }) => path !== '/api/recurrences' && !path.startsWith('/api/recurrences/')));

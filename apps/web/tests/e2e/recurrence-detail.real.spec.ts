@@ -189,8 +189,8 @@ test('V16 real browser: five recent occurrences, full filtered history and paren
     const before = await snapshot();
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.locator('.item-menu summary').click();
-    await page.getByRole('button', { name: 'Details anzeigen' }).click();
+    await page.getByRole('button', { name: /^Aktionen für / }).click();
+    await page.getByRole('menuitem', { name: 'Details anzeigen' }).click();
     await expect(page).toHaveURL(
       new RegExp(`/transactions/recurrences/${recurrenceId}`),
     );

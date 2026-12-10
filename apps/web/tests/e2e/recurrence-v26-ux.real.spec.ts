@@ -109,8 +109,12 @@ test('V26 mobile edit restores filtered list, selection, scroll and keyboard foc
   ).toBeVisible();
   await back.click();
   await expect(page.getByLabel('Titel suchen')).toHaveValue('V26');
-  await expect(page.getByLabel('Sortieren nach')).toHaveValue('title');
-  await expect(page.getByLabel('Reihenfolge')).toHaveValue('desc');
+  await expect(
+    page.getByRole('combobox', { name: 'Sortieren nach' }),
+  ).toContainText('Name');
+  await expect(
+    page.getByRole('combobox', { name: 'Reihenfolge' }),
+  ).toContainText('Absteigend');
   await expect(
     page.getByRole('button', { name: 'V26 Neue Monatsmiete', exact: true }),
   ).toBeFocused();
@@ -149,7 +153,9 @@ test('V26 desktop cancel restores focus and scroll after discarding a draft', as
   ).toBeVisible();
   await page.getByRole('button', { name: 'Schließen' }).click();
   await expect(row).toBeFocused();
-  await expect(page.getByLabel('Reihenfolge')).toHaveValue('desc');
+  await expect(
+    page.getByRole('combobox', { name: 'Reihenfolge' }),
+  ).toContainText('Absteigend');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll);
 });
 

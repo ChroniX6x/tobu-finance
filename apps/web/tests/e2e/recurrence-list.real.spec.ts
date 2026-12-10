@@ -1,5 +1,9 @@
 import { MongoClient, ObjectId } from 'mongodb';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
+import {
+  addMonthsToMonthKey,
+  monthKeyToAnchor,
+} from '@tobu/contracts/calendar';
 import { test, expect } from './helpers/test-fixture';
 import {
   createRealAccount,
@@ -74,6 +78,49 @@ test('V10 real browser: account-scoped list, filters, read-only refresh, and ret
     });
 
   try {
+    const previousMonth = addMonthsToMonthKey(currentMonth, -1);
+    const accountId = new ObjectId(account._id);
+    const transactionId = new ObjectId();
+    const assignment = {
+      recurrenceId: rootId,
+      occurrenceKey: previousMonth,
+      sourceRevisionId: revisionId,
+    };
+    await client
+      .db()
+      .collection('transactions')
+      .insertOne({
+        _id: transactionId,
+        accountId,
+        title: 'V10 gebuchte Miete',
+        notes: null,
+        categoryId: new ObjectId(category._id),
+        type: 'expense',
+        amountMinor: 95000,
+        month: monthKeyToAnchor(previousMonth),
+        bookDate: new Date(`${previousMonth}-07T00:00:00.000Z`),
+        status: 'booked',
+        isFromSharedAccount: true,
+        paidByMemberId: null,
+        parentTransactionId: null,
+        recurrenceId: rootId,
+        provenance: {
+          origin: 'generated',
+          generatedFrom: assignment,
+          currentAssignment: assignment,
+        },
+        createdAt: now,
+        updatedAt: now,
+      });
+    await client
+      .db()
+      .collection('recurrence_occurrences')
+      .insertOne({
+        ...assignment,
+        accountId,
+        resolution: 'generated',
+        parentTransactionId: transactionId,
+      });
     await page.goto(
       `/accounts/${account._id}/transactions?view=templates&preset=all`,
     );
@@ -83,7 +130,10 @@ test('V10 real browser: account-scoped list, filters, read-only refresh, and ret
     await expect(
       page.getByRole('heading', { name: 'V10 Miete' }),
     ).toBeVisible();
-    await expect(page.getByText('1 Pending')).toBeVisible();
+    await expect(page.getByText('1 offene Buchung')).toBeVisible();
+    await expect(page.locator('.item-last-execution')).toContainText(
+      `07.${previousMonth.slice(5)}.${previousMonth.slice(0, 4)}`,
+    );
     await expect(
       page
         .getByRole('tablist')

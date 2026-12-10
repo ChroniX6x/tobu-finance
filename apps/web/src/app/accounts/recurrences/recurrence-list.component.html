@@ -9,6 +9,7 @@
       <p>Wiederkehrende Einnahmen und Ausgaben für dieses Konto.</p>
     </div>
     <button
+      pButton
       type="button"
       class="primary-button"
       data-create-template
@@ -19,42 +20,52 @@
   </header>
 
   @if (lifecycleError()) {
-    <p class="inline-error" role="alert">{{ lifecycleError() }}</p>
+    <p-message severity="error" role="alert">{{ lifecycleError() }}</p-message>
   }
 
   <section class="master-panel" aria-label="Vorlagenliste">
     <nav class="preset-list" aria-label="Vorlagen schnell filtern">
       <button
+        pButton
         type="button"
         [attr.aria-pressed]="preset() === 'active'"
+        [outlined]="preset() !== 'active'"
         (click)="selectPreset('active')"
       >
         Aktiv
       </button>
       <button
+        pButton
         type="button"
         [attr.aria-pressed]="preset() === 'all'"
+        [outlined]="preset() !== 'all'"
         (click)="selectPreset('all')"
       >
         Alle
       </button>
       <button
+        pButton
         type="button"
         [attr.aria-pressed]="preset() === 'inactive'"
+        [outlined]="preset() !== 'inactive'"
         (click)="selectPreset('inactive')"
       >
         Inaktiv
       </button>
       <button
+        pButton
         type="button"
         [attr.aria-pressed]="preset() === 'openTasks'"
+        [outlined]="preset() !== 'openTasks'"
         (click)="selectPreset('openTasks')"
       >
         Offene Aufgaben
       </button>
       <button
+        pButton
         type="button"
         [attr.aria-pressed]="preset() === 'dueThisMonth'"
+        [outlined]="preset() !== 'dueThisMonth'"
         (click)="selectPreset('dueThisMonth')"
       >
         Diesen Monat fällig
@@ -65,6 +76,8 @@
       <label class="search-field">
         <span>Titel suchen</span>
         <input
+          pInputText
+          [fluid]="true"
           name="q"
           type="search"
           maxlength="200"
@@ -72,63 +85,83 @@
           (ngModelChange)="searchText.set($event)"
         />
       </label>
-      <label>
-        <span>Kategorie</span>
-        <select
+      <div class="filter-field">
+        <label
+          id="recurrence-filter-categoryId-label"
+          for="recurrence-filter-categoryId"
+          >Kategorie</label
+        >
+        <p-select
+          inputId="recurrence-filter-categoryId"
+          ariaLabelledBy="recurrence-filter-categoryId-label"
           name="categoryId"
+          [options]="categoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
           [ngModel]="categoryId()"
           (ngModelChange)="categoryId.set($event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label id="recurrence-filter-type-label" for="recurrence-filter-type"
+          >Art</label
         >
-          <option value="">Alle Kategorien</option>
-          @for (category of categories(); track category.categoryId) {
-            <option [value]="category.categoryId">
-              {{ category.name ?? "Ohne Namen" }}
-            </option>
-          }
-        </select>
-      </label>
-      <label>
-        <span>Art</span>
-        <select
+        <p-select
+          inputId="recurrence-filter-type"
+          ariaLabelledBy="recurrence-filter-type-label"
           name="type"
+          [options]="typeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
           [ngModel]="type()"
           (ngModelChange)="type.set($event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label
+          id="recurrence-filter-source-label"
+          for="recurrence-filter-source"
+          >Quelle</label
         >
-          <option value="">Einnahmen und Ausgaben</option>
-          <option value="income">Einnahme</option>
-          <option value="expense">Ausgabe</option>
-        </select>
-      </label>
-      <label>
-        <span>Quelle</span>
-        <select
+        <p-select
+          inputId="recurrence-filter-source"
+          ariaLabelledBy="recurrence-filter-source-label"
           name="source"
+          [options]="sourceOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
           [ngModel]="source()"
           (ngModelChange)="changeSource($event)"
-        >
-          <option value="">Gemeinschaftlich und privat</option>
-          <option value="shared">Gemeinschaftlich</option>
-          <option value="private">Privat</option>
-        </select>
-      </label>
+        />
+      </div>
       @if (source() === "private") {
-        <label>
-          <span>Privat bezahlt von</span>
-          <select
+        <div class="filter-field">
+          <label
+            id="recurrence-filter-paidByMemberId-label"
+            for="recurrence-filter-paidByMemberId"
+            >Privat bezahlt von</label
+          >
+          <p-select
+            inputId="recurrence-filter-paidByMemberId"
+            ariaLabelledBy="recurrence-filter-paidByMemberId-label"
             name="paidByMemberId"
+            [options]="memberOptions()"
+            optionLabel="label"
+            optionValue="value"
+            [fluid]="true"
             [ngModel]="paidByMemberId()"
             (ngModelChange)="paidByMemberId.set($event)"
-          >
-            <option value="">Alle Mitglieder</option>
-            @for (member of members(); track member.memberId) {
-              <option [value]="member.memberId">{{ member.name }}</option>
-            }
-          </select>
-        </label>
+          />
+        </div>
       }
       <label>
         <span>Intervall in Monaten</span>
         <input
+          pInputText
+          [fluid]="true"
           name="intervalMonths"
           type="number"
           min="1"
@@ -137,45 +170,59 @@
           (ngModelChange)="intervalMonths.set($event)"
         />
       </label>
-      <label>
-        <span>Sortieren nach</span>
-        <select
+      <div class="filter-field">
+        <label id="recurrence-filter-sort-label" for="recurrence-filter-sort"
+          >Sortieren nach</label
+        >
+        <p-select
+          inputId="recurrence-filter-sort"
+          ariaLabelledBy="recurrence-filter-sort-label"
           name="sort"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
           [ngModel]="sort()"
           (ngModelChange)="sort.set($event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label
+          id="recurrence-filter-direction-label"
+          for="recurrence-filter-direction"
+          >Reihenfolge</label
         >
-          <option value="nextDue">Nächster Termin</option>
-          <option value="title">Name</option>
-          <option value="amount">Betrag</option>
-          <option value="category">Kategorie</option>
-          <option value="updated">Letzte Änderung</option>
-          <option value="openTasks">Offene Aufgaben</option>
-        </select>
-      </label>
-      <label>
-        <span>Reihenfolge</span>
-        <select
+        <p-select
+          inputId="recurrence-filter-direction"
+          ariaLabelledBy="recurrence-filter-direction-label"
           name="direction"
+          [options]="directionOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
           [ngModel]="direction()"
           (ngModelChange)="direction.set($event)"
-        >
-          <option value="asc">Aufsteigend</option>
-          <option value="desc">Absteigend</option>
-        </select>
-      </label>
+        />
+      </div>
       <div class="filter-actions">
-        <button type="submit">Filter anwenden</button>
-        <button type="button" class="secondary-button" (click)="resetFilters()">
+        <button pButton type="submit">Filter anwenden</button>
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          (click)="resetFilters()"
+        >
           Alle Filter zurücksetzen
         </button>
       </div>
     </form>
 
     @if (filterError()) {
-      <p class="inline-error" role="alert">
+      <p-message class="inline-error" severity="error" role="alert">
         Ein Filterwert war ungültig. Bitte passe die Filter an oder setze sie
         zurück.
-      </p>
+      </p-message>
     }
 
     @if (filterChips().length > 0) {
@@ -184,6 +231,7 @@
           <li>
             <span>{{ chip.label }}</span>
             <button
+              pButton
               type="button"
               [attr.aria-label]="chip.label + ' entfernen'"
               (click)="removeFilter(chip.key)"
@@ -204,7 +252,9 @@
     } @else if (loadError()) {
       <section class="state-message error-state" role="alert">
         <p>Die Vorlagenliste konnte nicht geladen werden.</p>
-        <button type="button" (click)="retry()">Erneut versuchen</button>
+        <button pButton type="button" (click)="retry()">
+          Erneut versuchen
+        </button>
       </section>
     } @else if (items().length === 0) {
       <section class="state-message empty-state">
@@ -220,7 +270,12 @@
           }}
         </h2>
         <p>Du kannst die Filter zurücksetzen oder eine neue Vorlage anlegen.</p>
-        <button type="button" class="primary-button" (click)="createTemplate()">
+        <button
+          pButton
+          type="button"
+          class="primary-button"
+          (click)="createTemplate()"
+        >
           Neue Vorlage
         </button>
       </section>
@@ -232,33 +287,27 @@
             class="recurrence-item"
             [class.selected]="selectedRecurrenceId() === item.recurrence.id"
           >
-            <details class="item-menu">
-              <summary
+            <div class="item-menu">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-ellipsis-h"
+                [text]="true"
+                severity="secondary"
                 [attr.aria-label]="'Aktionen für ' + config.title"
-                title="Aktionen"
-              >
-                ⋯
-              </summary>
-              <button
-                type="button"
-                (click)="showDetails(item.recurrence.id, $event)"
-              >
-                Details anzeigen
-              </button>
-              <button
-                type="button"
-                [disabled]="lifecycleBusyId() !== null"
-                (click)="changeLifecycle(item, $event)"
-              >
-                {{
-                  lifecycleBusyId() === item.recurrence.id
-                    ? "Wird gespeichert …"
-                    : item.recurrence.isActive
-                      ? "Deaktivieren"
-                      : "Aktivieren"
-                }}
-              </button>
-            </details>
+                [attr.aria-controls]="'recurrence-menu-' + item.recurrence.id"
+                [attr.aria-expanded]="rowMenu.visible"
+                aria-haspopup="menu"
+                (click)="rowMenu.toggle($event)"
+              ></button>
+              <p-menu
+                #rowMenu
+                [id]="'recurrence-menu-' + item.recurrence.id"
+                [model]="rowMenus().get(item.recurrence.id) ?? []"
+                [popup]="true"
+                appendTo="body"
+              />
+            </div>
             <div class="item-main">
               <div class="item-title">
                 <h2>
@@ -271,16 +320,17 @@
                         ? 'true'
                         : null
                     "
-                    (click)="showDetails(item.recurrence.id, $event)"
+                    (click)="showDetails(item.recurrence.id)"
                   >
                     {{ config.title }}
                   </button>
                 </h2>
-                <span
-                  class="status"
-                  [class.inactive]="!item.recurrence.isActive"
-                  >{{ item.recurrence.isActive ? "Aktiv" : "Inaktiv" }}</span
-                >
+                <p-tag
+                  [value]="item.recurrence.isActive ? 'Aktiv' : 'Inaktiv'"
+                  [severity]="
+                    item.recurrence.isActive ? 'success' : 'secondary'
+                  "
+                />
               </div>
               <p class="item-meta">
                 {{ categoryName(item) }} ·
@@ -298,9 +348,29 @@
               <span>Nächster Termin</span>
               <strong>{{ nextDueText(item.nextDue) }}</strong>
             </div>
+            <div class="item-due item-last-execution">
+              <span>Letzte Ausführung</span>
+              <strong>{{ lastExecutionText(item.lastExecutionDate) }}</strong>
+            </div>
             <div class="item-counts">
-              <span>{{ item.pendingCount }} Pending</span>
-              <span>{{ item.openTaskCount }} offene Aufgaben</span>
+              <p-tag
+                [value]="
+                  item.pendingCount +
+                  (item.pendingCount === 1
+                    ? ' offene Buchung'
+                    : ' offene Buchungen')
+                "
+                [severity]="item.pendingCount ? 'warn' : 'secondary'"
+              />
+              <p-tag
+                [value]="
+                  item.openTaskCount +
+                  (item.openTaskCount === 1
+                    ? ' offene Aufgabe'
+                    : ' offene Aufgaben')
+                "
+                [severity]="item.openTaskCount ? 'info' : 'secondary'"
+              />
             </div>
           </li>
         }
@@ -309,16 +379,20 @@
 
     <nav class="pagination" aria-label="Vorlagenlistenseiten">
       <button
+        pButton
         type="button"
-        class="secondary-button"
+        severity="secondary"
+        [outlined]="true"
         [disabled]="!canGoBack() || loading()"
         (click)="previousPage()"
       >
         Zurück
       </button>
       <button
+        pButton
         type="button"
-        class="secondary-button"
+        severity="secondary"
+        [outlined]="true"
         [disabled]="!nextCursor() || loading()"
         (click)="nextPage()"
       >

@@ -148,9 +148,11 @@ export const RecurrenceListQuerySchema = z.strictObject({
     cursor: Cursor.optional(),
     limit: z.coerce.number().int().min(1).max(100).default(20)
 });
-export const RecurrenceListItemSchema = z.strictObject({ recurrence: RecurrenceRootSchema, pendingCount: Count, openTaskCount: Count, nextDue: RecurrencePreviewSchema.nullable() }).superRefine((item, ctx) => {
-    if (!item.recurrence.isActive && item.nextDue !== null) ctx.addIssue({ code: 'custom', path: ['nextDue'], message: 'Inactive has no next automatic due date' });
-});
+export const RecurrenceListItemSchema = z
+    .strictObject({ recurrence: RecurrenceRootSchema, pendingCount: Count, openTaskCount: Count, nextDue: RecurrencePreviewSchema.nullable(), lastExecutionDate: BankDateCarrierSchema.nullable() })
+    .superRefine((item, ctx) => {
+        if (!item.recurrence.isActive && item.nextDue !== null) ctx.addIssue({ code: 'custom', path: ['nextDue'], message: 'Inactive has no next automatic due date' });
+    });
 export const RecurrenceListSchema = z.strictObject({ callerRole: Role, items: z.array(RecurrenceListItemSchema).max(100), totalCount: Count, previousCursor: Cursor, nextCursor: Cursor });
 export const RecurrenceDetailSchema = z
     .strictObject({

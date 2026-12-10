@@ -106,6 +106,7 @@ async function mockRecurrenceList(page: Page) {
     },
     pendingCount: 2,
     openTaskCount: 1,
+    lastExecutionDate: '2026-11-18T00:00:00.000Z',
     nextDue: {
       occurrenceKey: '2026-12',
       dayOfMonth: null,
@@ -425,8 +426,15 @@ test('V11 mock browser: list filters and canceling creation keep the list state'
   await expect(
     page.getByRole('heading', { name: 'Buchungsvorlagen' }),
   ).toBeVisible();
-  await expect(page.getByText('2 Pending')).toBeVisible();
-  await expect(page.getByText('1 offene Aufgaben')).toBeVisible();
+  await expect(page.getByText('2 offene Buchungen')).toBeVisible();
+  await expect(page.getByText('1 offene Aufgabe')).toBeVisible();
+  const lastExecution = page.locator('.item-last-execution');
+  await expect(
+    lastExecution.getByText('Letzte Ausführung', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    lastExecution.getByText('18.11.2026', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole('list', { name: 'Aktive Filter' })).toContainText(
     'Titel: Miete',
   );
@@ -481,10 +489,10 @@ test('V11 mock browser: list opens the detail and pages through occurrence histo
 }) => {
   const historyItems = await mockRecurrenceList(page);
   await page.goto(`${templatesPath}?${templateFilters}`);
-  const rowActions = page.locator('.item-menu summary');
+  const rowActions = page.getByRole('button', { name: 'Aktionen für Miete' });
   await expect(rowActions).toHaveAttribute('aria-label', 'Aktionen für Miete');
   await rowActions.click();
-  await page.getByRole('button', { name: 'Details anzeigen' }).click();
+  await page.getByRole('menuitem', { name: 'Details anzeigen' }).click();
   await expect(page).toHaveURL(
     new RegExp(`/transactions/recurrences/${recurrenceId}`),
   );

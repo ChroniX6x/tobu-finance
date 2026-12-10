@@ -1,6 +1,6 @@
 import { DateTime } from 'luxon';
 import { Types } from 'mongoose';
-import { monthKeyFromAnchor, monthKeyToAnchorIso } from '@tobu/contracts/calendar';
+import { BankDateCarrierSchema, monthKeyFromAnchor, monthKeyToAnchorIso } from '@tobu/contracts/calendar';
 import { RecurrenceConfigSchema, RecurrenceListItemSchema, RecurrenceListQuerySchema, RecurrenceListSchema, RecurrencePreviewSchema, RecurrenceRootSchema } from '@tobu/contracts/recurrences';
 import type { AuthorizedContext } from '../auth/account-context.js';
 import Account from '../models/Account.js';
@@ -62,6 +62,8 @@ type TransactionRow = {
     _id: Types.ObjectId;
     accountId: Types.ObjectId;
     status: 'pending' | 'booked';
+    bookDate: Date | null;
+    parentTransactionId?: Types.ObjectId | null;
     provenance?: {
         origin: 'manual' | 'generated';
         generatedFrom: AssignmentRow | null;
@@ -76,6 +78,7 @@ type Candidate = {
     pendingCount: number;
     openTaskCount: number;
     nextDue: ReturnType<typeof RecurrencePreviewSchema.parse> | null;
+    lastExecutionDate: string | null;
 };
 
 const id = (value: Types.ObjectId | string) => String(value).toLowerCase();
@@ -159,6 +162,7 @@ export function recurrenceActivityCounts(
     const conflictSlots = new Set<string>();
     const openSlots = new Set<string>();
     let pendingCount = 0;
+    let lastExecutionDate: string | null = null;
     for (const occurrence of occurrences) {
         const key = slotKey(occurrence.recurrenceId, occurrence.occurrenceKey);
         const parent = occurrence.parentTransactionId ? transactionById.get(id(occurrence.parentTransactionId)) : undefined;
@@ -169,6 +173,9 @@ export function recurrenceActivityCounts(
         if (parent.status === 'pending') {
             pendingCount++;
             if (occurrence.occurrenceKey < currentMonth) openSlots.add(key);
+        } else if (!parent.parentTransactionId && parent.bookDate && Number.isFinite(parent.bookDate.getTime())) {
+            const date = BankDateCarrierSchema.safeParse(parent.bookDate.toISOString());
+            if (date.success && (lastExecutionDate === null || date.data > lastExecutionDate)) lastExecutionDate = date.data;
         }
     }
     for (const transaction of transactions) {
@@ -179,7 +186,7 @@ export function recurrenceActivityCounts(
         if (!occurrence || !isValidParent(occurrence, transaction) || id(occurrence.sourceRevisionId) !== id(assignment.sourceRevisionId)) conflictSlots.add(key);
     }
     for (const key of conflictSlots) openSlots.add(key);
-    return { pendingCount, openTaskCount: openSlots.size };
+    return { pendingCount, openTaskCount: openSlots.size, lastExecutionDate };
 }
 
 export function nextDue(config: Config, isActive: boolean, currentMonth: string, occurrences: readonly OccurrenceRow[]) {
@@ -287,6 +294,7 @@ export async function listRecurrences(context: AuthorizedContext, query: Query) 
             amountMinor: config.expectedAmountMinor,
             pendingCount: counts.pendingCount,
             openTaskCount: counts.openTaskCount,
+            lastExecutionDate: counts.lastExecutionDate,
             nextDue: nextDue(config, root.isActive, currentMonth, rootOccurrences)
         };
         if (query.preset === 'openTasks' && candidate.openTaskCount === 0) continue;
@@ -297,7 +305,7 @@ export async function listRecurrences(context: AuthorizedContext, query: Query) 
     candidates.sort((left, right) => compareCandidates(query.sort, direction, left, right));
     const offset = cursorOffset(query.cursor, id(accountId));
     const page = candidates.slice(offset, offset + query.limit);
-    const items = page.map((candidate) => RecurrenceListItemSchema.parse({ recurrence: candidate.recurrence, pendingCount: candidate.pendingCount, openTaskCount: candidate.openTaskCount, nextDue: candidate.nextDue }));
+    const items = page.map(({ recurrence, pendingCount, openTaskCount, nextDue, lastExecutionDate }) => RecurrenceListItemSchema.parse({ recurrence, pendingCount, openTaskCount, nextDue, lastExecutionDate }));
     const nextOffset = offset + page.length;
     const previousOffset = Math.max(0, offset - query.limit);
     const previousCursor = offset > 0 && previousOffset > 0 ? Buffer.from(`${id(accountId)}:${previousOffset}`).toString('base64url') : null;

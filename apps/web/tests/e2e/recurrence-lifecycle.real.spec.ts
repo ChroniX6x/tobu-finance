@@ -76,8 +76,10 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     await expect(
       page.getByRole('heading', { name: 'Lifecycle pending bill' }),
     ).toBeVisible();
-    await page.locator('.item-menu summary').click();
-    await page.getByRole('button', { name: 'Deaktivieren' }).click();
+    await page.getByRole('button', { name: /^Aktionen für / }).click();
+    await page
+      .getByRole('menuitem', { name: 'Deaktivieren', exact: true })
+      .click();
     await expect(
       page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
     ).toBeVisible();
@@ -112,8 +114,10 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     ).toBe(true);
 
     await page.getByRole('button', { name: 'Schließen' }).click();
-    await page.locator('.item-menu summary').click();
-    await page.getByRole('button', { name: 'Deaktivieren' }).click();
+    await page.getByRole('button', { name: /^Aktionen für / }).click();
+    await page
+      .getByRole('menuitem', { name: 'Deaktivieren', exact: true })
+      .click();
     await expect(
       page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
     ).toBeVisible();
@@ -234,7 +238,7 @@ test('V13 real browser: stale activation stays disabled in flight and reports th
       .db()
       .collection('recurrence_roots')
       .updateOne({ _id: recurrenceId }, { $inc: { mutationVersion: 1 } });
-    await page.locator('.item-menu summary').click();
+    await page.getByRole('button', { name: /^Aktionen für / }).click();
     // Keep the real request in flight until the disabled-state assertion has run.
     let release: (() => void) | undefined;
     const held = new Promise<void>((resolve) => {
@@ -246,10 +250,13 @@ test('V13 real browser: stale activation stays disabled in flight and reports th
     });
     try {
       page.once('dialog', (dialog) => dialog.accept());
-      const lifecycleButton = page.locator('.item-menu > button').nth(1);
-      await expect(lifecycleButton).toHaveText('Aktivieren');
-      await lifecycleButton.click();
-      await expect(lifecycleButton).toBeDisabled();
+      await page
+        .getByRole('menuitem', { name: 'Aktivieren', exact: true })
+        .click();
+      await page.getByRole('button', { name: /^Aktionen für / }).click();
+      await expect(
+        page.getByRole('menuitem', { name: 'Wird gespeichert …' }),
+      ).toBeDisabled();
       const response = page.waitForResponse(
         (result) =>
           result.request().method() === 'POST' &&

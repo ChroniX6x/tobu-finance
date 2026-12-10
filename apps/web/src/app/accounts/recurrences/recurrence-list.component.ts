@@ -14,7 +14,15 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import type { MenuItem } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
+import { MenuModule } from 'primeng/menu';
+import { MessageModule } from 'primeng/message';
+import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
 import { select, Store } from '@ngxs/store';
+import { formatBankDate } from '@/shared/utils/calendar-picker';
 import {
   catchError,
   combineLatest,
@@ -84,7 +92,17 @@ function parseListQuery(raw: Record<string, string | undefined>): {
 @Component({
   selector: 'tbf-recurrence-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CurrencyPipe, FormsModule, RecurrenceDetailComponent],
+  imports: [
+    CurrencyPipe,
+    FormsModule,
+    ButtonModule,
+    InputTextModule,
+    MenuModule,
+    MessageModule,
+    SelectModule,
+    TagModule,
+    RecurrenceDetailComponent,
+  ],
   templateUrl: './recurrence-list.component.html',
   styleUrl: './recurrence-list.component.scss',
 })
@@ -126,6 +144,69 @@ export class RecurrenceListComponent {
   protected readonly filterError = signal(false);
   protected readonly lifecycleError = signal('');
   protected readonly lifecycleBusyId = signal<string | null>(null);
+  protected readonly categoryOptions = computed(() => [
+    { label: 'Alle Kategorien', value: '' },
+    ...this.categories().map(({ categoryId, name }) => ({
+      label: name ?? 'Ohne Namen',
+      value: categoryId,
+    })),
+  ]);
+  protected readonly memberOptions = computed(() => [
+    { label: 'Alle Mitglieder', value: '' },
+    ...this.members().map(({ memberId, name }) => ({
+      label: name,
+      value: memberId,
+    })),
+  ]);
+  protected readonly typeOptions = [
+    { label: 'Einnahmen und Ausgaben', value: '' },
+    { label: 'Einnahme', value: 'income' },
+    { label: 'Ausgabe', value: 'expense' },
+  ];
+  protected readonly sourceOptions = [
+    { label: 'Gemeinschaftlich und privat', value: '' },
+    { label: 'Gemeinschaftlich', value: 'shared' },
+    { label: 'Privat', value: 'private' },
+  ];
+  protected readonly sortOptions = [
+    { label: 'Nächster Termin', value: 'nextDue' },
+    { label: 'Name', value: 'title' },
+    { label: 'Betrag', value: 'amount' },
+    { label: 'Kategorie', value: 'category' },
+    { label: 'Letzte Änderung', value: 'updated' },
+    { label: 'Offene Aufgaben', value: 'openTasks' },
+  ];
+  protected readonly directionOptions = [
+    { label: 'Aufsteigend', value: 'asc' },
+    { label: 'Absteigend', value: 'desc' },
+  ];
+  protected readonly rowMenus = computed(() => {
+    const busy = this.lifecycleBusyId();
+    return new Map(
+      this.items().map((item) => {
+        const { id, isActive } = item.recurrence;
+        const entries: MenuItem[] = [
+          {
+            label: 'Details anzeigen',
+            icon: 'pi pi-eye',
+            command: () => this.showDetails(id),
+          },
+          {
+            label:
+              busy === id
+                ? 'Wird gespeichert …'
+                : isActive
+                  ? 'Deaktivieren'
+                  : 'Aktivieren',
+            icon: isActive ? 'pi pi-pause' : 'pi pi-play',
+            disabled: busy !== null,
+            command: () => this.changeLifecycle(item),
+          },
+        ];
+        return [id, entries];
+      }),
+    );
+  });
   protected readonly canGoBack = computed(() => !!this.query().cursor);
   protected readonly hasSearchFilters = computed(() =>
     this.filterChips().some((chip) => chip.key !== 'preset'),
@@ -382,27 +463,18 @@ export class RecurrenceListComponent {
     this.store.dispatch(new LoadRecurrenceList(this.accountId(), this.query()));
   }
 
-  protected showDetails(id: string, event: MouseEvent): void {
+  protected showDetails(id: string): void {
     this.rememberList(id);
-    (event.currentTarget as HTMLButtonElement)
-      .closest('details')
-      ?.removeAttribute('open');
     void this.router.navigate(
       ['/accounts', this.accountId(), 'transactions', 'recurrences', id],
       { queryParamsHandling: 'preserve' },
     );
   }
 
-  protected changeLifecycle(
-    item: {
-      recurrence: { id: string; isActive: boolean; mutationVersion: number };
-    },
-    event: MouseEvent,
-  ): void {
+  protected changeLifecycle(item: {
+    recurrence: { id: string; isActive: boolean; mutationVersion: number };
+  }): void {
     if (this.lifecycleBusyId()) return;
-    (event.currentTarget as HTMLButtonElement)
-      .closest('details')
-      ?.removeAttribute('open');
     const activate = !item.recurrence.isActive;
     if (!activate) {
       void this.router.navigate(
@@ -513,6 +585,10 @@ export class RecurrenceListComponent {
 
   protected currencyCode(): string {
     return this.currency();
+  }
+
+  protected lastExecutionText(date: string | null): string {
+    return date === null ? '—' : formatBankDate(date);
   }
 
   protected createTemplate(): void {

@@ -4214,11 +4214,17 @@ components:
                 - state
               additionalProperties: false
             - type: "null"
+        lastExecutionDate:
+          anyOf:
+            - type: string
+              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+            - type: "null"
       required:
         - recurrence
         - pendingCount
         - openTaskCount
         - nextDue
+        - lastExecutionDate
       additionalProperties: false
       description: Shared booking template contract. Check account recurrence
         availability before using these operations. The server validates
@@ -4409,11 +4415,17 @@ components:
                       - state
                     additionalProperties: false
                   - type: "null"
+              lastExecutionDate:
+                anyOf:
+                  - type: string
+                    pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                  - type: "null"
             required:
               - recurrence
               - pendingCount
               - openTaskCount
               - nextDue
+              - lastExecutionDate
             additionalProperties: false
         totalCount:
           type: integer
@@ -8971,11 +8983,17 @@ paths:
                                 - state
                               additionalProperties: false
                             - type: "null"
+                        lastExecutionDate:
+                          anyOf:
+                            - type: string
+                              pattern: ^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T00:00:00\.000Z$
+                            - type: "null"
                       required:
                         - recurrence
                         - pendingCount
                         - openTaskCount
                         - nextDue
+                        - lastExecutionDate
                       additionalProperties: false
                   totalCount:
                     type: integer

@@ -49,44 +49,48 @@ test('V10 real HTTP/ReplicaSet list is account-scoped, read-only, filterable, an
     const rootRent = await seedRoot({ account: accountA, categoryId: categoryA._id, title: 'Alpha rent' });
     const rootPrivate = await seedRoot({ account: accountA, categoryId: categoryA._id, title: 'Beta private', source: 'private', paidByMemberId: member._id, startMonth: '2026-11', intervalMonths: 2 });
     await seedRoot({ account: accountA, categoryId: categoryA._id, title: 'Gamma quarterly', startMonth: '2026-10', intervalMonths: 3 });
-    await seedRoot({ account: accountA, categoryId: categoryA._id, title: 'Inactive rent', isActive: false });
+    const rootInactive = await seedRoot({ account: accountA, categoryId: categoryA._id, title: 'Inactive rent', isActive: false });
     await seedRoot({ account: accountB, categoryId: categoryB._id, title: 'Foreign template' });
 
-    const seedPending = async (occurrenceKey) => {
+    const seedExecution = async (occurrenceKey, { root = rootRent, bookedOn = null, origin = 'generated', detached = false } = {}) => {
         const occurrenceId = new ObjectId();
         const transactionId = new ObjectId();
-        const revisionId = (await s.db.collection('recurrence_roots').findOne({ _id: rootRent })).currentRevisionId;
-        const assignment = { recurrenceId: rootRent, occurrenceKey, sourceRevisionId: revisionId };
+        const revisionId = (await s.db.collection('recurrence_roots').findOne({ _id: root })).currentRevisionId;
+        const assignment = { recurrenceId: root, occurrenceKey, sourceRevisionId: revisionId };
         await s.db.collection('transactions').insertOne({
             _id: transactionId,
             accountId: new ObjectId(accountA._id),
-            title: 'Pending rent',
+            title: bookedOn ? 'Booked rent' : 'Pending rent',
             categoryId: new ObjectId(categoryA._id),
             type: 'expense',
             amountMinor: 3250,
-            month: new Date(`${occurrenceKey}-01T00:00:00.000Z`),
-            bookDate: null,
-            status: 'pending',
+            month: monthKeyToAnchor(bookedOn?.slice(0, 7) ?? occurrenceKey),
+            bookDate: bookedOn ? new Date(`${bookedOn}T00:00:00.000Z`) : null,
+            status: bookedOn ? 'booked' : 'pending',
             isFromSharedAccount: true,
             paidByMemberId: null,
             parentTransactionId: null,
-            recurrenceId: rootRent,
-            provenance: { origin: 'generated', generatedFrom: assignment, currentAssignment: assignment },
+            recurrenceId: origin === 'generated' ? root : null,
+            provenance: { origin, generatedFrom: origin === 'generated' ? assignment : null, currentAssignment: detached ? null : assignment },
             createdAt: at,
             updatedAt: at
         });
         await s.db.collection('recurrence_occurrences').insertOne({
             _id: occurrenceId,
             accountId: new ObjectId(accountA._id),
-            recurrenceId: rootRent,
+            recurrenceId: root,
             occurrenceKey,
             sourceRevisionId: revisionId,
-            resolution: 'generated',
-            parentTransactionId: transactionId
+            resolution: detached ? 'intentionallyReleased' : origin === 'manual' ? 'manualLinked' : 'generated',
+            parentTransactionId: detached ? null : transactionId
         });
     };
-    await seedPending('2026-10');
-    await seedPending('2026-11');
+    await seedExecution('2026-10');
+    await seedExecution('2026-11');
+    await seedExecution('2026-07', { bookedOn: '2026-11-18', origin: 'manual' });
+    await seedExecution('2026-08', { bookedOn: '2026-09-01' });
+    await seedExecution('2026-06', { bookedOn: '2026-11-20', detached: true });
+    await seedExecution('2026-10', { root: rootInactive, bookedOn: '2026-10-10' });
     const currentRoot = await s.db.collection('recurrence_roots').findOne({ _id: rootRent });
     const unmatchedAssignment = { recurrenceId: rootRent, occurrenceKey: '2026-12', sourceRevisionId: currentRoot.currentRevisionId };
     await s.db.collection('transactions').insertOne({
@@ -152,12 +156,14 @@ test('V10 real HTTP/ReplicaSet list is account-scoped, read-only, filterable, an
     assert.equal(first.totalCount, 3, 'the default preset lists only active recurrences');
     assert.equal(first.items[0].recurrence.currentRevision.config.title, 'Alpha rent');
     assert.equal(first.items[0].pendingCount, 2);
+    assert.equal(first.items[0].lastExecutionDate, '2026-11-18T00:00:00.000Z', 'the latest booking date is read from the older linked occurrence; the detached booking is ignored');
     assert.equal(first.items[0].openTaskCount, 3, 'older pending and inconsistent links are tasks; current pending alone is not overdue');
     assert.ok(first.nextCursor);
 
     const secondResponse = await s.call(owner.token, 'GET', `${path}?limit=1&sort=title&cursor=${encodeURIComponent(first.nextCursor)}`);
     const second = RecurrenceListSchema.parse(secondResponse.json);
     assert.equal(second.items[0].recurrence.currentRevision.config.title, 'Beta private');
+    assert.equal(second.items[0].lastExecutionDate, null);
     assert.ok(second.nextCursor);
     const thirdResponse = await s.call(owner.token, 'GET', `${path}?limit=1&sort=title&cursor=${encodeURIComponent(second.nextCursor)}`);
     const third = RecurrenceListSchema.parse(thirdResponse.json);
@@ -188,6 +194,7 @@ test('V10 real HTTP/ReplicaSet list is account-scoped, read-only, filterable, an
     const inactive = RecurrenceListSchema.parse((await s.call(owner.token, 'GET', `${path}?preset=inactive`)).json);
     assert.equal(inactive.items[0].recurrence.isActive, false);
     assert.equal(inactive.items[0].nextDue, null, 'inactive templates have no invented next date');
+    assert.equal(inactive.items[0].lastExecutionDate, '2026-10-10T00:00:00.000Z');
 
     const outsiderResponse = await s.call(outsider.token, 'GET', path);
     const unknownResponse = await s.call(outsider.token, 'GET', `/api/accounts/${new ObjectId()}/recurrences`);
@@ -203,7 +210,7 @@ test('V10 real HTTP/ReplicaSet list is account-scoped, read-only, filterable, an
         const accountId = new ObjectId(accountA._id);
         const occurrences = s.db.collection('recurrence_occurrences');
         const transactions = s.db.collection('transactions');
-        const seed = await transactions.findOne({ accountId, title: 'Pending rent' });
+        const seed = await transactions.findOne({ accountId, title: 'Pending rent', status: 'pending', bookDate: null });
         const accounts = [
             [accountA, categoryA],
             [accountB, categoryB]
