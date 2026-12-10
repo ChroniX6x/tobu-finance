@@ -69,12 +69,16 @@ test('P03 sparse slots, immutable generator and active assignment remain distinc
     assert.equal(schemas.RecurrenceDeletePreview.safeParse({ ...examples.RecurrenceDeletePreview, manualLinkedCount: 1 }).success, false, 'manual pending also blocks delete');
     assert.equal(schemas.RecurrenceDeletePreview.safeParse({ ...examples.RecurrenceDeletePreview, editedPendingIds: [examples.RecurrenceDeletePreview.recurrenceId] }).success, false);
 });
-test('P03 IANA boundary projection is paired, and availability cannot claim implemented writers', () => {
+test('P03 IANA boundary projection is paired', () => {
     assert.equal(schemas.RecurrenceAccountZone.safeParse({ ...examples.RecurrenceAccountZone, pendingZone: null }).success, false);
     assert.equal(schemas.RecurrenceZoneUpdate.safeParse({ ...examples.RecurrenceZoneUpdate, timeZone: '+01:00' }).success, false);
+});
+test('availability accepts activated writers and keeps isolated capability combinations valid', () => {
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: false, autoEnsureEnabled: false, listEnabled: false }).success, true);
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, true);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: true, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, true);
     assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: false, enabled: true, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
+    assert.equal(RecurrenceAvailabilitySchema.safeParse({ implemented: true, enabled: false, accountEntryEnabled: true, autoEnsureEnabled: true, listEnabled: true }).success, false);
 });
 test('V28 booking-template operations match the active contract inventory', () => {
     assert.equal(new Set(operations.map((op) => op.method + op.path)).size, operations.length);

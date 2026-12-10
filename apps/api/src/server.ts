@@ -106,15 +106,9 @@ async function bootstrap() {
     // Explicit opt-in for isolated D07 HTTP tests; never available in development or product runtimes.
     if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_D07 === '1') app.use('/api/_test/recurrences', recurrenceEnsureTestRouter);
 
-    // The real account-entry endpoint remains disabled outside explicitly opted-in tests.
     app.use('/api/accounts/:accountId/recurrences', recurrenceEnsureRouter);
-    // V10 list reads have their own isolated-test switch and do not open recurrence mutations.
     app.use('/api/accounts/:accountId/recurrences', recurrenceListRouter);
-    // V11 detail/history reads remain behind an explicit isolated-test switch.
     app.use('/api/accounts/:accountId/recurrences', recurrenceDetailRouter);
-
-    // V08 tests exercise the real account route, but only in a test process with an explicit opt-in.
-    if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_V08 === '1') app.use('/api/accounts/:accountId/recurrences', recurrencesRouter);
 
     app.use('/api/members', members);
 

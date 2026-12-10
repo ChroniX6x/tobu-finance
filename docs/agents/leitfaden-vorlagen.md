@@ -42,6 +42,8 @@ C:\Users\hoffm\Documents\DevProjects\tobu-finance-agent-docs
 
 ### 2.1 Kurzer Vorabplan für Implementierungen und Fixes
 
+Bei UI-Arbeit gilt der [PrimeNG-Komponentenstandard](../../AGENTS.md#frontend-component-standard). Im Vorabplan den vollständigen betroffenen Screenumfang abgleichen. Das [Inventar der Buchungsvorlagen](buchungsvorlagen-primeng-inventar.md) enthält auch eingebettete Bedienelemente und angrenzende Ansichten. Grundlegende Änderungen gesammelt vorlegen und vor ihrer Umsetzung freigeben lassen.
+
 **Präzisierter Nutzerwunsch16.11.2026:** Ein kurzer, verständlicher Vorabplan ist nur für echte Implementierungs-/Fixaufgaben Pflicht: neue Funktionen, Verhaltensänderungen oder technische Fehlerbehebungen an Code, Tests oder Konfiguration. **Reine Dokumentations-/Textaufträge benötigen kein Plandokument.** Bei gemischten Aufträgen auch die zugehörigen Dokumentationsänderungen in der Dateiliste aufführen. Zuerst lesend den tatsächlichen Stand und die relevanten Quellen prüfen, danach den Plan schreiben und verlinken, erst dann implementieren. Das Schreiben des Vorabplans selbst gehört zur Vorbereitung.
 
 **Ablage:** `docs/agents/runs/<ID>-plan.md`; ohne Schritt-ID einen kurzen beschreibenden Auftragsnamen verwenden. Der spätere Runbericht verlinkt diesen Plan. Keine zweite Fortschrittsdatenbank und keine Kopie des gesamten Fachplans anlegen. Eine Wiederaufnahme oder einzelne Korrekturschleife innerhalb derselben Aufgabe verwendet den vorhandenen Plan weiter, statt weitere Plandokumente zu erzeugen.

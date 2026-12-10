@@ -12,7 +12,7 @@ Der Rechner liest weder Clock noch Kontozone und hat keine DB-, Auth-, Activity-
 
 ## Status und kanonische Quellen
 
-Der autorisierte GET `/api/accounts/:accountId/recurrence-availability` meldet die Verfügbarkeit für das Konto. Im normalen Betrieb liefert er fünf `false`-Werte. Die implementierten Vorlagenaktionen unter `/api/accounts/:accountId/recurrences` sind bis zur gesonderten Rollout-Freigabe gesperrt. Isolierte Tests aktivieren die fachlichen Pfade über die vorhandenen Testschalter. JWT, Wartungssperre und Accountkontext gelten auch dort. V28 entfernt die frühere API `/api/recurrences`. Historische Daten und Ereignisse bleiben für die dafür vorgesehenen Leseansichten erhalten.
+Der autorisierte GET `/api/accounts/:accountId/recurrence-availability` meldet die Verfügbarkeit für das Konto. Beim normalen Start sind alle Vorlagenfunktionen unter `/api/accounts/:accountId/recurrences` verfügbar. Isolierte Tests aktivieren gezielt die benötigten Pfade über die vorhandenen Testschalter. JWT, Wartungssperre und Accountkontext gelten in beiden Fällen. V28 entfernt die frühere API `/api/recurrences`. Historische Daten und Ereignisse bleiben für die dafür vorgesehenen Leseansichten erhalten.
 
 `@tobu/contracts/recurrences` ist die gemeinsame Zod-/TypeScript-Quelle. `recurrenceSchemas` und `recurrenceOperations` definieren Request, Query, Response, Rolle und Erfolgsstatus für die registrierten Account-Routen. Der Generator veröffentlicht die Verträge im Endpointinventar und in OpenAPI. Die Beispiele stehen in `packages/contracts/tests/recurrences-examples.mjs`, die positiven und negativen Proben in `packages/contracts/tests/recurrences.test.mjs`. DB-abhängige Regeln werden im transaktionalen Service geprüft.
 
@@ -93,7 +93,7 @@ Vollständige phasenbezogene IT-/E2E-/GUI-/Event-/TZ-Zuordnung und tatsächlich 
 
 ## D07 – aktuelles Ensure (Implementierung in Abnahme)
 
-D07 ergänzt einen serverseitigen Service für genau den aktuellen MonthKey. Er bleibt bis zu einer eigenen Produktfreigabe außerhalb des öffentlichen Recurrence-Namespaces; der HTTP-Adapter unter `/api/_test/recurrences` wird nur bei `NODE_ENV=test` und dem ausdrücklichen `TOBU_TEST_ENABLE_D07=1` gemountet. Die bestehende P03-Availability bleibt `implemented=false`, `enabled=false`, `autoEnsureEnabled=false`.
+D07 ergänzt einen serverseitigen Service für genau den aktuellen MonthKey. Der normale Kontoeinstieg ruft dafür `POST /api/accounts/:accountId/recurrences/ensure-current` auf. Der separate Prüfadapter unter `/api/_test/recurrences` wird nur bei `NODE_ENV=test` und `TOBU_TEST_ENABLE_D07=1` gemountet.
 
 Jeder fällige Root wird in einer eigenen Transaktion verarbeitet. Parent-Transaction, Occurrence, User-/Account-Serialisierung und genau ein `occurrence.generated`-Event committen gemeinsam. Es gibt kein accountweites Summen-Event. Events desselben Ensure-Aufrufs teilen eine serverseitige Batch-ID; sie ist innerhalb dieses Aufrufs retrystabil, aber getrennte Ensure-Aufrufe erhalten getrennte Batch-IDs. Ein späterer Rootfehler löscht keine bereits abgeschlossenen Roottransaktionen: Der Response weist den betroffenen Root als `error/ROOT_FAILED` aus und enthält die Ergebnisse vorheriger Roots. No-op, Skip, Release, Blockade und Fehler erzeugen kein neues Event.
 

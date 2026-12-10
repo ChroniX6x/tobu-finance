@@ -8617,27 +8617,49 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  implemented:
-                    type: boolean
-                    const: false
-                  enabled:
-                    type: boolean
-                    const: false
-                  accountEntryEnabled:
-                    type: boolean
-                  autoEnsureEnabled:
-                    type: boolean
-                  listEnabled:
-                    type: boolean
-                required:
-                  - implemented
-                  - enabled
-                  - accountEntryEnabled
-                  - autoEnsureEnabled
-                  - listEnabled
-                additionalProperties: false
+                anyOf:
+                  - type: object
+                    properties:
+                      accountEntryEnabled:
+                        type: boolean
+                      autoEnsureEnabled:
+                        type: boolean
+                      listEnabled:
+                        type: boolean
+                      implemented:
+                        type: boolean
+                        const: false
+                      enabled:
+                        type: boolean
+                        const: false
+                    required:
+                      - accountEntryEnabled
+                      - autoEnsureEnabled
+                      - listEnabled
+                      - implemented
+                      - enabled
+                    additionalProperties: false
+                  - type: object
+                    properties:
+                      accountEntryEnabled:
+                        type: boolean
+                      autoEnsureEnabled:
+                        type: boolean
+                      listEnabled:
+                        type: boolean
+                      implemented:
+                        type: boolean
+                        const: true
+                      enabled:
+                        type: boolean
+                        const: true
+                    required:
+                      - accountEntryEnabled
+                      - autoEnsureEnabled
+                      - listEnabled
+                      - implemented
+                      - enabled
+                    additionalProperties: false
         "400":
           $ref: "#/components/responses/ApiError"
         "401":

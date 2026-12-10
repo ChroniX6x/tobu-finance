@@ -347,7 +347,11 @@ export const RecurrenceErrorCodeSchema = z.enum([
     'MAINTENANCE'
 ]);
 export const RecurrenceErrorSchema = z.strictObject({ code: RecurrenceErrorCodeSchema, message: z.string().min(1).max(200) });
-export const RecurrenceAvailabilitySchema = z.strictObject({ implemented: z.literal(false), enabled: z.literal(false), accountEntryEnabled: z.boolean(), autoEnsureEnabled: z.boolean(), listEnabled: z.boolean() });
+const recurrenceAvailabilityCapabilities = z.strictObject({ accountEntryEnabled: z.boolean(), autoEnsureEnabled: z.boolean(), listEnabled: z.boolean() });
+export const RecurrenceAvailabilitySchema = z.discriminatedUnion('enabled', [
+    recurrenceAvailabilityCapabilities.extend({ implemented: z.literal(false), enabled: z.literal(false) }),
+    recurrenceAvailabilityCapabilities.extend({ implemented: z.literal(true), enabled: z.literal(true) })
+]);
 export const RecurrenceAccountZoneSchema = AccountZoneStateSchema;
 export const RecurrenceZoneUpdateSchema = ChangeAccountTimeZoneSchema;
 export const RECURRENCE_DEFAULT_ACCOUNT_ZONE = DEFAULT_ACCOUNT_TIME_ZONE;

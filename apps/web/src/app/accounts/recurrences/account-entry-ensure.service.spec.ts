@@ -65,21 +65,21 @@ describe('AccountEntryEnsureService', () => {
     });
   });
 
-  it('accepts a confirmed empty CURRENT result', (done) => {
+  it('accepts a confirmed empty CURRENT result with booking templates enabled', (done) => {
     service.run(accountId).subscribe((result) => {
       expect(result).toEqual({
         accountId,
         state: 'complete',
-        listEnabled: false,
+        listEnabled: true,
       });
       done();
     });
     http.expectOne(`/api/accounts/${accountId}/recurrence-availability`).flush({
-      implemented: false,
-      enabled: false,
+      implemented: true,
+      enabled: true,
       accountEntryEnabled: true,
       autoEnsureEnabled: true,
-      listEnabled: false,
+      listEnabled: true,
     });
     http
       .expectOne({

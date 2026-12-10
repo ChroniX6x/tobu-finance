@@ -47,7 +47,8 @@ ToBu Finance ist eine Haushalts-App mit Angular 21 Frontend (`apps/web/`) und Ex
 - Lazy Loading: `loadComponent` für einzelne Seiten, `loadChildren` für Sub-Route-Dateien
 
 ### PrimeNG
-- **Immer PrimeNG-Komponenten bevorzugen** wenn verfügbar (Button, Input, Select, Dialog, Sidebar, etc.)
+- **PrimeNG ist der Standard für UI-Steuerelemente** in der installierten Version. Vor Implementierung und Review neue oder neu gestaltete Screens vollständig einschließlich Unterkomponenten, Zuständen, Menüs und Dialogen abgleichen. Verwendbare Komponenten übernehmen und fachlich oder technisch begründete Ausnahmen dokumentieren. PrimeNG-Direktiven auf nativen Elementen und semantisches HTML für Inhalte verwenden, wo sie passen.
+- Änderungen mit grundlegend anderer Darstellung, Navigation oder Bedienung vor Umsetzung gesammelt veranschaulichen und vom Nutzer freigeben lassen. Tastatur, Fokus, responsive Darstellung und beide Themes prüfen. [Verbindliche Projektregel](../AGENTS.md#frontend-component-standard) · [Inventar der Buchungsvorlagen](../docs/agents/buchungsvorlagen-primeng-inventar.md)
 - PrimeNG Standalone-Import-Stil (kein PrimeNGModule)
 - Für Toasts: `MessageService` aus `primeng/api`, `p-toast` in Shell-Komponente
 
