@@ -263,7 +263,7 @@ for (const width of [1440, 800, 390]) {
     await row.press('Enter');
     const detail = page.getByRole('complementary', { name: 'Vorlagendetails' });
     await expect(
-      detail.getByRole('button', { name: 'Zurück zur Liste' }),
+      detail.getByRole('button', { name: 'Schließen' }),
     ).toBeFocused();
     await detail.getByRole('button', { name: 'Vorlage bearbeiten' }).click();
     await expect(page.getByLabel('Titel *')).toHaveValue('Miete');
@@ -311,8 +311,24 @@ for (const width of [1440, 800, 390]) {
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
     await page.getByRole('button', { name: 'Abbrechen' }).click();
-    await detail.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await detail.getByRole('button', { name: 'Schließen' }).click();
     await expect(row).toBeFocused();
+    if (width === 1440) {
+      await expect(page.locator('html')).toHaveClass(/app-dark/);
+      await page.screenshot({
+        path: testInfo.outputPath('vorlagen-dunkel.png'),
+      });
+      await page.locator('.config-button').click();
+      const settings = page.locator('.layout-config-sidebar');
+      await settings
+        .getByRole('button', { name: 'Light', exact: true })
+        .click();
+      await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+      await settings.locator('.p-drawer-close-button').click();
+      await expect(settings).toBeHidden();
+      await expect(row).toBeVisible();
+      await page.screenshot({ path: testInfo.outputPath('vorlagen-hell.png') });
+    }
     if (width === 390) {
       // Capture after navigation because resetting page scale can retain a pan offset.
       const zoom = await page.context().newCDPSession(page);
@@ -426,13 +442,38 @@ test('V11 mock browser: list filters and canceling creation keep the list state'
 
   await page.getByRole('button', { name: 'Neue Vorlage' }).first().click();
   await expect(page).toHaveURL(/returnTo=recurrence-list/);
+  await expect(page.getByRole('tab', { name: /Buchungen$/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await page
     .locator('footer')
     .getByRole('button', { name: 'Abbrechen' })
     .click();
-  await expect(page).toHaveURL(/transactions\?.*view=templates/);
+  await expect(page).toHaveURL(/transactions\/recurrences(?:\?|$)/);
   await expect(page.getByLabel('Titel suchen')).toHaveValue('Miete');
   await expect(page.getByRole('heading', { name: 'Miete' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Transaktionen' }).click();
+  await expect(page).toHaveURL(/transactions\?.*q=Miete/);
+  await page.getByRole('tab', { name: 'Vorlagen' }).click();
+  await expect(page).toHaveURL(/transactions\/recurrences\?.*q=Miete/);
+  await expect(page.getByLabel('Titel suchen')).toHaveValue('Miete');
+  const amount = await page
+    .locator('.recurrence-item .item-amount')
+    .boundingBox();
+  expect(amount).not.toBeNull();
+  if (!amount) throw new Error('Vorlagenbetrag ist nicht sichtbar');
+  await page.mouse.click(
+    amount.x + amount.width / 2,
+    amount.y + amount.height / 2,
+  );
+  await expect(
+    page.getByRole('complementary', { name: 'Vorlagendetails' }),
+  ).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Vorlagen' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
 });
 
 test('V11 mock browser: list opens the detail and pages through occurrence history', async ({
@@ -514,8 +555,8 @@ test('V11 mock browser: version pages, overview and list preserve navigation sta
   await expect(
     detailPanel.getByRole('region', { name: 'Stammdaten' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
-  await expect(page).toHaveURL(/transactions\?.*view=templates/);
+  await page.getByRole('button', { name: 'Schließen' }).click();
+  await expect(page).toHaveURL(/transactions\/recurrences(?:\?|$)/);
   await expect(page.getByLabel('Titel suchen')).toHaveValue('Miete');
   await expect(page.getByRole('heading', { name: 'Miete' })).toBeVisible();
 });

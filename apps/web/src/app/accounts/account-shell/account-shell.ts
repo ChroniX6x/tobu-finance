@@ -85,10 +85,12 @@ export class AccountShell {
           this.store.dispatch(new LoadAccountOverview(accountId));
         }
         previousPath = path;
-        if (url.includes('/transactions')) this.activeTab.set('transactions');
-        else if (url.includes('/month')) this.activeTab.set('month');
-        else if (url.includes('/planning')) this.activeTab.set('planning');
-        else if (url.includes('/manage')) this.activeTab.set('manage');
+        const section = path.split('/')[3];
+        if (section === 'transactions' || section === 'recurrences')
+          this.activeTab.set('transactions');
+        else if (section === 'month') this.activeTab.set('month');
+        else if (section === 'planning') this.activeTab.set('planning');
+        else if (section === 'manage') this.activeTab.set('manage');
         else this.activeTab.set('overview');
       });
   }

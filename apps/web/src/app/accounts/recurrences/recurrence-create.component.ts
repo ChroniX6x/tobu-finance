@@ -315,6 +315,11 @@ export class RecurrenceCreateComponent {
       ) {
         this.savedRecurrenceId.set(result.recurrence.id);
         this.pendingCreate.set(null);
+        if (
+          this.route.snapshot.queryParamMap.get('returnTo') ===
+          'recurrence-list'
+        )
+          this.finish();
       }
     } catch (err) {
       if (generation !== this.loadGeneration || this.accountId() !== accountId)
@@ -457,7 +462,10 @@ export class RecurrenceCreateComponent {
     if (id && params.get('returnTo') === 'recurrence-list') {
       void this.router.navigate(
         ['/accounts', this.accountId(), 'transactions', 'recurrences', id],
-        { queryParams: { ...recurrenceListParams(params), view: 'templates' } },
+        {
+          queryParams: { ...recurrenceListParams(params), view: 'templates' },
+          replaceUrl: true,
+        },
       );
       return;
     }
@@ -474,11 +482,10 @@ export class RecurrenceCreateComponent {
       return this.router.navigate(['/accounts', this.accountId()]);
 
     return this.router.navigate(
-      ['/accounts', this.accountId(), 'transactions'],
+      ['/accounts', this.accountId(), 'transactions', 'recurrences'],
       {
         queryParams: {
           ...recurrenceListParams(this.route.snapshot.queryParamMap),
-          view: 'templates',
         },
       },
     );

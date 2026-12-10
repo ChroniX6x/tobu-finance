@@ -111,7 +111,7 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
       )?.isActive,
     ).toBe(true);
 
-    await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await page.getByRole('button', { name: 'Schließen' }).click();
     await page.locator('.item-menu summary').click();
     await page.getByRole('button', { name: 'Deaktivieren' }).click();
     await expect(
@@ -157,9 +157,9 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
-    await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await page.getByRole('button', { name: 'Schließen' }).click();
     await expect(page).toHaveURL((url) =>
-      url.pathname.endsWith('/transactions'),
+      url.pathname.endsWith('/transactions/recurrences'),
     );
     await page.getByRole('button', { name: 'Inaktiv', exact: true }).click();
     await expect(

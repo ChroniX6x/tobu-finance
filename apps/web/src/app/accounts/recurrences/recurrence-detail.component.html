@@ -1,7 +1,16 @@
 <section class="recurrence-detail" aria-live="polite">
   <header class="detail-header">
-    <button type="button" class="back-button" (click)="closeDetails()">
-      Zurück zur Liste
+    <button
+      pButton
+      type="button"
+      class="back-button"
+      severity="secondary"
+      size="small"
+      [outlined]="true"
+      (click)="closeDetails()"
+    >
+      <i pButtonIcon class="pi pi-angle-left" aria-hidden="true"></i>
+      <span pButtonLabel>Schließen</span>
     </button>
     @if (detail(); as value) {
       <div class="detail-title-row">

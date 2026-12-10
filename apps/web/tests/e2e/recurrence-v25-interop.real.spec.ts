@@ -202,6 +202,13 @@ test('V25 mobile month opens a booking and restores the normal list', async ({
       exact: false,
     }),
   ).toBeVisible();
+  await page.getByRole('button', { name: 'Alle Buchungen anzeigen' }).click();
+  await expect(page).not.toHaveURL(/transactionId=/);
+  await expect(
+    page.getByRole('row').filter({ hasText: 'V25 Miete' }),
+  ).toHaveCount(3);
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`transactionId=${secondId}`));
   const transactionPath = `/api/transactions/${secondId}`;
   const data = { status: 'booked', bookDate: `${current}-10T00:00:00.000Z` };
   const challenge = await page.request.patch(transactionPath, {

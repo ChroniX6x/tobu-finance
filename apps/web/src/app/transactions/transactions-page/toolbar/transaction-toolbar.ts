@@ -4,6 +4,7 @@ import {
   computed,
   inject,
   input,
+  output,
   signal,
   effect,
 } from '@angular/core';
@@ -15,6 +16,8 @@ import {
   bankDateFromPickerDate,
   formatBankDate,
   monthKeyFromPickerDate,
+  pickerDateFromMonthKey,
+  toMonthKey,
 } from '@/shared/utils/calendar-picker';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -27,7 +30,6 @@ import { ChipModule } from 'primeng/chip';
 import { AccountState } from '@/shared/state/account.state';
 import { CategoriesState } from '@/shared/state/categories.state';
 import { TransactionPageState } from '../../state/transaction-page.state';
-import { TransactionCaptureState } from '../../state/transaction-capture.state';
 import {
   LoadTransactions,
   SelectTransaction,
@@ -62,6 +64,8 @@ interface SourceOption {
 })
 export class TransactionToolbar {
   readonly accountId = input.required<string>();
+  readonly linkedTransaction = input(false);
+  readonly clearLinkedTransaction = output<void>();
 
   private store = inject(Store);
   private searchSubject = new Subject<string>();
@@ -135,6 +139,15 @@ export class TransactionToolbar {
   });
 
   constructor() {
+    const saved = this.store.selectSnapshot(TransactionPageState.filters);
+    this.searchValue.set(saved.q ?? '');
+    this.selectedCategoryIds.set(saved.categoryIds ?? []);
+    this.dateRange.set(
+      [saved.monthFrom, saved.monthTo]
+        .filter((month): month is string => !!month)
+        .map((month) => pickerDateFromMonthKey(toMonthKey(month))),
+    );
+
     this.searchSubject
       .pipe(debounceTime(400), distinctUntilChanged(), takeUntilDestroyed())
       .subscribe((q) => {

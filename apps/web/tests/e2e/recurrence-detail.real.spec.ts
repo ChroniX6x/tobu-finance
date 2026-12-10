@@ -340,11 +340,10 @@ test('V16 real browser: five recent occurrences, full filtered history and paren
     await expect(
       versions.getByText('Keine frühere Version zum Vergleichen.'),
     ).toBeVisible();
-    await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+    await page.getByRole('button', { name: 'Schließen' }).click();
     await expect(page).toHaveURL(
       (url) =>
-        url.pathname.endsWith('/transactions') &&
-        url.searchParams.get('view') === 'templates' &&
+        url.pathname.endsWith('/transactions/recurrences') &&
         url.searchParams.get('preset') === 'all' &&
         url.searchParams.get('q') === 'V11 preview',
     );

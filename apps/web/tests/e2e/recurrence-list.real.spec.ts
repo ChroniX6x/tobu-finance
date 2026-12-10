@@ -84,7 +84,17 @@ test('V10 real browser: account-scoped list, filters, read-only refresh, and ret
       page.getByRole('heading', { name: 'V10 Miete' }),
     ).toBeVisible();
     await expect(page.getByText('1 Pending')).toBeVisible();
-    await expect(page.locator('tbf-account-shell p-tab')).toHaveCount(4);
+    await expect(
+      page
+        .getByRole('tablist')
+        .filter({ has: page.getByRole('tab', { name: /Übersicht$/ }) })
+        .getByRole('tab'),
+    ).toHaveCount(4);
+    await expect(
+      page
+        .getByRole('tablist', { name: 'Buchungen und Vorlagen' })
+        .getByRole('tab'),
+    ).toHaveCount(2);
     const beforeReadRefresh = {
       events: await client
         .db()
@@ -127,7 +137,7 @@ test('V10 real browser: account-scoped list, filters, read-only refresh, and ret
       .locator('footer')
       .getByRole('button', { name: 'Abbrechen' })
       .click();
-    await expect(page).toHaveURL(/transactions\?.*view=templates/);
+    await expect(page).toHaveURL(/transactions\/recurrences(?:\?|$)/);
     await expect(page.getByLabel('Titel suchen')).toHaveValue('V10 Miete');
     await expect(
       page.getByRole('heading', { name: 'V10 Miete' }),

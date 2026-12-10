@@ -22,6 +22,7 @@ import {
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ButtonModule } from 'primeng/button';
 import {
   isRecurrenceDue,
   RecurrenceHistoryQuerySchema,
@@ -90,6 +91,7 @@ type Screen =
     FormsModule,
     NgTemplateOutlet,
     RouterLink,
+    ButtonModule,
     RecurrenceDeleteComponent,
     RecurrenceDiscardComponent,
   ],
@@ -830,12 +832,10 @@ export class RecurrenceDetailComponent {
   }
 
   protected closeDetails(): void {
-    void this.router.navigate(['/accounts', this.accountId(), 'transactions'], {
-      queryParams: {
-        ...recurrenceListParams(this.route.snapshot.queryParamMap),
-        view: 'templates',
-      },
-    });
+    void this.router.navigate(
+      ['/accounts', this.accountId(), 'transactions', 'recurrences'],
+      { queryParams: recurrenceListParams(this.route.snapshot.queryParamMap) },
+    );
   }
 
   protected completeDelete(): void {

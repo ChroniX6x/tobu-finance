@@ -244,9 +244,22 @@ export class TransactionPageState {
       ...(changedAccount
         ? { entities: {}, parentIds: [], selectedId: null, total: 0 }
         : {}),
+      ...(previous.transactionId &&
+      !merged.transactionId &&
+      ctx.getState().selectedId === previous.transactionId
+        ? { selectedId: null }
+        : {}),
     });
 
-    return this.api.getTransactions(merged).pipe(
+    const request = merged.transactionId
+      ? {
+          ...DEFAULT_TRANSACTION_FILTERS,
+          accountId: merged.accountId,
+          transactionId: merged.transactionId,
+          parentTransactionId: 'null',
+        }
+      : merged;
+    return this.api.getTransactions(request).pipe(
       tap((response: TransactionsPagedResponse) => {
         const entities: Record<string, TransactionModel> = {};
         const parentIds: string[] = [];

@@ -30,20 +30,12 @@ function pageRoute(path: string): Route {
       ),
       transactions: createStateRouteInitializer((route) => {
         const transactionId =
-          path === '' ? route.queryParamMap.get('transactionId') : null;
+          path === '' && route.queryParamMap.get('view') !== 'templates'
+            ? route.queryParamMap.get('transactionId')
+            : null;
         return new LoadTransactions({
           accountId: route.params['accountId'],
           transactionId,
-          ...(transactionId
-            ? {
-                parentTransactionId: 'null',
-                monthFrom: null,
-                monthTo: null,
-                categoryIds: null,
-                q: null,
-                status: null,
-              }
-            : {}),
           page: 1,
         });
       }),
@@ -91,5 +83,6 @@ export default [
   pageRoute('recurrences/:recurrenceId/history'),
   pageRoute('recurrences/:recurrenceId/revisions'),
   pageRoute('recurrences/:recurrenceId'),
+  pageRoute('recurrences'),
   pageRoute(''),
 ] as Routes;

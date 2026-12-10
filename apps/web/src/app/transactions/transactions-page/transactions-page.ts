@@ -11,6 +11,7 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { combineLatest, filter, map, startWith } from 'rxjs';
 import { SplitterModule } from 'primeng/splitter';
 import { ButtonModule } from 'primeng/button';
+import { TabsModule } from 'primeng/tabs';
 import { TransactionPageState } from '../state/transaction-page.state';
 import { TransactionCaptureState } from '../state/transaction-capture.state';
 import {
@@ -24,6 +25,7 @@ import { TransactionDetailEditor } from './detail-editor/transaction-detail-edit
 import { TransactionsDock } from './capture-dock/transactions-dock';
 import { RecurrenceListComponent } from '@/accounts/recurrences/recurrence-list.component';
 import { ResetRecurrenceList } from '@/accounts/recurrences/recurrence-list.state';
+import { recurrenceListParams } from '@/accounts/recurrences/recurrence-navigation';
 
 @Component({
   selector: 'tbf-transactions-page',
@@ -33,6 +35,7 @@ import { ResetRecurrenceList } from '@/accounts/recurrences/recurrence-list.stat
   imports: [
     ButtonModule,
     SplitterModule,
+    TabsModule,
     TransactionToolbar,
     TransactionList,
     TransactionDetailEditor,
@@ -58,7 +61,7 @@ export class TransactionsPage {
   protected selectedId = select(TransactionPageState.selectedId);
   protected dockOpen = select(TransactionCaptureState.dockOpen);
   protected draftCount = select(TransactionCaptureState.draftCount);
-  private selectedTransactionQuery: string | null = null;
+  protected linkedTransactionId = signal<string | null>(null);
 
   constructor() {
     const accountRoute = this.route.pathFromRoot.find((route) =>
@@ -91,43 +94,21 @@ export class TransactionsPage {
       )
       .subscribe(() => {
         const params = this.route.snapshot.queryParamMap;
-        const transactionId = params.get('transactionId');
+        const inRecurrenceRoute =
+          this.route.snapshot.url[0]?.path === 'recurrences';
+        const templates =
+          inRecurrenceRoute || params.get('view') === 'templates';
+        const transactionId = templates ? null : params.get('transactionId');
         const accountId =
           (accountRoute ?? this.route).snapshot.paramMap.get('accountId') ?? '';
-        const selection =
-          transactionId && accountId ? `${accountId}/${transactionId}` : null;
-        if (
-          transactionId &&
-          selection &&
-          selection !== this.selectedTransactionQuery
-        ) {
-          this.selectedTransactionQuery = selection;
-          if (accountId) {
-            this.store.dispatch(
-              new LoadTransactions({
-                accountId,
-                transactionId,
-                parentTransactionId: 'null',
-                monthFrom: null,
-                monthTo: null,
-                categoryIds: null,
-                q: null,
-                status: null,
-                page: 1,
-              }),
-            );
-          }
-        } else if (!transactionId && this.selectedTransactionQuery) {
-          this.selectedTransactionQuery = null;
-          if (accountId)
-            this.store.dispatch(
-              new LoadTransactions({ accountId, transactionId: null, page: 1 }),
-            );
-        }
+        this.linkedTransactionId.set(transactionId);
+        const loaded = this.store.selectSnapshot(TransactionPageState.filters);
+        if (accountId && (loaded.transactionId ?? null) !== transactionId)
+          this.store.dispatch(
+            new LoadTransactions({ accountId, transactionId, page: 1 }),
+          );
         const inDetailRoute = this.selectedRecurrenceId() !== null;
-        this.showTemplates.set(
-          params.get('view') === 'templates' || inDetailRoute,
-        );
+        this.showTemplates.set(templates);
         if (inDetailRoute && params.get('view') !== 'templates')
           void this.router.navigate([], {
             relativeTo: this.route,
@@ -148,21 +129,28 @@ export class TransactionsPage {
           'listEnabled' in value &&
           value.listEnabled === true;
         this.listEnabled.set(enabled);
-        if (!enabled && this.showTemplates())
-          void this.router.navigate([], {
-            relativeTo: this.route,
-            queryParams: { view: null },
-            queryParamsHandling: 'merge',
-            replaceUrl: true,
-          });
       });
   }
 
-  protected navigateView(view: 'transactions' | 'templates'): void {
-    if (view === 'templates' && !this.listEnabled()) return;
+  protected navigateView(view: string | number | undefined): void {
+    if (view !== 'templates' && view !== 'transactions') return;
+    const templates = view === 'templates';
+    if (
+      templates === this.showTemplates() ||
+      (templates && !this.listEnabled())
+    )
+      return;
+    const path = ['/accounts', this.accountId(), 'transactions'];
+    const params = this.route.snapshot.queryParamMap;
+    void this.router.navigate(templates ? [...path, 'recurrences'] : path, {
+      queryParams: recurrenceListParams(params),
+    });
+  }
+
+  protected clearLinkedTransaction(): void {
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { view: view === 'templates' ? 'templates' : null },
+      queryParams: { transactionId: null },
       queryParamsHandling: 'merge',
     });
   }

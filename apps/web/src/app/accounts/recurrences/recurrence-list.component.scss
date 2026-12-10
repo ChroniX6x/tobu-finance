@@ -286,6 +286,12 @@ button:disabled {
   text-decoration: underline;
 }
 
+.item-select::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
 .recurrence-list :is(button, summary, input, select):focus-visible {
   outline: 2px solid var(--primary-color);
   outline-offset: 3px;

@@ -53,6 +53,7 @@ ToBu Finance ist eine Haushalts-App mit Angular 21 Frontend (`apps/web/`) und Ex
 - Für Toasts: `MessageService` aus `primeng/api`, `p-toast` in Shell-Komponente
 
 ### Theming – Dark/Light Mode
+- Das gekaufte PrimeNG-App-Template und das konfigurierte Theme sind für alle App-Ansichten verbindlich. Vorhandene Shell, Layoutmuster, Komponentenstile, Typografie, Abstände, Icons und semantische Tokens direkt wiederverwenden. Eigenes CSS oder eigene UI auf dokumentierte Lücken begrenzen und mit den vorhandenen Tokens gestalten. Einstieg sind `apps/web/src/app/shell/`, `apps/web/src/assets/layout/` und `apps/web/src/app/app.config.ts`.
 - **Immer beide Modi berücksichtigen** — nie nur einen Modus testen/implementieren
 - CSS-Klassen aus PrimeNG-Theme-System verwenden: `text-color`, `text-muted-color`, `bg-surface-card`, `border-surface`, `text-primary`
 - Keine hardcodierten Hex-Farben oder `text-gray-*` für UI-Elemente — immer semantische Theme-Tokens

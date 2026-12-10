@@ -70,9 +70,15 @@
 
   <!-- Active filter chips -->
   @if (activeFilters().length > 0) {
-    <div class="filter-chips flex flex-wrap items-center gap-1 px-3 py-2 border-b border-surface-200">
+    <div
+      class="filter-chips flex flex-wrap items-center gap-1 px-3 py-2 border-b border-surface-200"
+    >
       @for (chip of activeFilters(); track chip.key) {
-        <p-chip [label]="chip.label" [removable]="true" (onRemove)="removeFilter(chip.key)" />
+        <p-chip
+          [label]="chip.label"
+          [removable]="true"
+          (onRemove)="removeFilter(chip.key)"
+        />
       }
       <button
         type="button"
@@ -84,3 +90,17 @@
     </div>
   }
 </div>
+@if (linkedTransaction()) {
+  <div class="mb-2 flex flex-wrap items-center gap-2">
+    <span class="text-muted-color" role="status"
+      >Ansicht auf eine Buchung gefiltert</span
+    >
+    <p-button
+      label="Alle Buchungen anzeigen"
+      icon="pi pi-filter-slash"
+      severity="secondary"
+      size="small"
+      (onClick)="clearLinkedTransaction.emit()"
+    />
+  </div>
+}

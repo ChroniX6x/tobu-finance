@@ -81,7 +81,7 @@ test('V26 mobile edit restores filtered list, selection, scroll and keyboard foc
   expect(scroll).toBeGreaterThan(0);
   await row.press('Enter');
   const detail = page.getByRole('complementary', { name: 'Vorlagendetails' });
-  const back = detail.getByRole('button', { name: 'Zurück zur Liste' });
+  const back = detail.getByRole('button', { name: 'Schließen' });
   await expect(back).toBeFocused();
   await expect(
     page.getByRole('region', { name: 'Vorlagenliste' }),
@@ -147,7 +147,7 @@ test('V26 desktop cancel restores focus and scroll after discarding a draft', as
       .getByRole('complementary', { name: 'Vorlagendetails' })
       .getByRole('heading', { name: 'V26 Monatsmiete' }),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Zurück zur Liste' }).click();
+  await page.getByRole('button', { name: 'Schließen' }).click();
   await expect(row).toBeFocused();
   await expect(page.getByLabel('Reihenfolge')).toHaveValue('desc');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scroll);
@@ -160,7 +160,10 @@ test('V26 a lost create response can be retried without a second template or eve
   const commandIds: string[] = [];
   let masterReads = 0;
   page.on('request', (request) => {
-    if (new URL(request.url()).pathname === `${api}/master-data`)
+    if (
+      new URL(request.url()).pathname === `${api}/master-data` &&
+      new URL(page.url()).pathname.endsWith('/recurrences/create')
+    )
       masterReads += 1;
   });
   await page.route(`**${api}/recurrences`, async (intercepted) => {
@@ -193,15 +196,11 @@ test('V26 a lost create response can be retried without a second template or eve
   const readsAfterLoss = masterReads;
   await page.getByRole('button', { name: 'Speicherstatus prüfen' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Vorlage angelegt' }),
-  ).toBeVisible();
-  expect(masterReads).toBe(readsAfterLoss);
-  await page.getByRole('button', { name: /Neue Vorlage öffnen$/ }).click();
-  await expect(
     page
       .getByRole('complementary', { name: 'Vorlagendetails' })
       .getByRole('heading', { name: 'V26 Einmalige Vorlage' }),
   ).toBeVisible();
+  expect(masterReads).toBe(readsAfterLoss);
   await expect(page).toHaveURL(/q=V26/);
   expect(commandIds).toHaveLength(2);
   expect(commandIds[0]).toBe(commandIds[1]);
