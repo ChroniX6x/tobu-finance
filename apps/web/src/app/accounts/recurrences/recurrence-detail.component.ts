@@ -18,11 +18,16 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import type { MenuItem } from 'primeng/api';
+import { Menu } from 'primeng/menu';
+import { Message } from 'primeng/message';
+import { Tag } from 'primeng/tag';
 import {
   isRecurrenceDue,
   RecurrenceHistoryQuerySchema,
@@ -92,6 +97,9 @@ type Screen =
     NgTemplateOutlet,
     RouterLink,
     ButtonModule,
+    Menu,
+    Message,
+    Tag,
     RecurrenceDeleteComponent,
     RecurrenceDiscardComponent,
   ],
@@ -107,6 +115,18 @@ export class RecurrenceDetailComponent {
   readonly currency = input('EUR');
   readonly deleted = output<void>();
   protected readonly deleteTarget = signal('');
+  private readonly deleteMenuTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('deleteMenuTrigger');
+  protected readonly deleteActions: MenuItem[] = [
+    {
+      label: 'Vorlage löschen',
+      icon: 'pi pi-trash',
+      command: () => {
+        this.deleteMenuTrigger()?.nativeElement.focus();
+        this.deleteTarget.set(`${this.accountId()}/${this.recurrenceId()}`);
+      },
+    },
+  ];
   protected readonly discardTarget = signal<{
     accountId: string;
     recurrenceId: string;

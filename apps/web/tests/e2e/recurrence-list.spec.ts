@@ -313,6 +313,8 @@ for (const width of [1440, 800, 390]) {
     ).toBeLessThanOrEqual(width);
     await page.getByRole('button', { name: 'Abbrechen' }).click();
     await detail.getByRole('button', { name: 'Schließen' }).click();
+    await expect(detail).toHaveCount(0);
+    await expect(row).toHaveCount(1);
     await expect(row).toBeFocused();
     if (width === 1440) {
       await expect(page.locator('html')).toHaveClass(/app-dark/);
@@ -482,6 +484,57 @@ test('V11 mock browser: list filters and canceling creation keep the list state'
     'aria-selected',
     'true',
   );
+});
+
+test('detail overview keeps data aligned in both themes and viewport sizes', async ({
+  page,
+}, testInfo) => {
+  await mockRecurrenceList(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(
+    `${templatesPath}/recurrences/${recurrenceId}?${templateFilters}`,
+  );
+  const detail = page.getByRole('complementary', { name: 'Vorlagendetails' });
+  await expect(detail.getByRole('heading', { name: 'Miete' })).toBeVisible();
+  await expect(
+    detail.getByRole('region', { name: 'Stammdaten' }),
+  ).toContainText('Zahlungsquelle');
+  await expect(
+    detail.getByRole('region', { name: 'Nächste Termine' }),
+  ).toContainText('Virtuell geplant');
+  await expect(
+    detail.getByRole('region', { name: 'Letzte Ausführungen' }),
+  ).toContainText('Ausgesetzt');
+
+  const capture = async (theme: string) => {
+    for (const [size, width] of [
+      ['desktop', 1440],
+      ['mobil', 390],
+    ] as const) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect
+        .poll(() =>
+          detail
+            .locator('.recurrence-detail')
+            .evaluate((element) => element.scrollWidth - element.clientWidth),
+        )
+        .toBeLessThanOrEqual(1);
+      await page.screenshot({
+        path: testInfo.outputPath(`detail-${size}-${theme}.png`),
+      });
+    }
+  };
+
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  await capture('dunkel');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('.config-button').click();
+  const settings = page.locator('.layout-config-sidebar');
+  await settings.getByRole('button', { name: 'Light', exact: true }).click();
+  await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+  await settings.locator('.p-drawer-close-button').click();
+  await expect(settings).toBeHidden();
+  await capture('hell');
 });
 
 test('V11 mock browser: list opens the detail and pages through occurrence history', async ({

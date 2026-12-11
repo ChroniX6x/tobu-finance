@@ -12,6 +12,7 @@ import {
   expect,
   assertCapturedApiResponse,
   test,
+  type Page,
 } from './helpers/test-fixture';
 import {
   createRealAccount,
@@ -25,9 +26,7 @@ test.use({
   timezoneId: 'Europe/Berlin',
 });
 
-test('V23 owner confirms by name, recovers a lost reply and can deactivate a blocked template', async ({
-  page,
-}, testInfo) => {
+async function setupTemplate(page: Page, title: string) {
   const user = await registerRealUser(page, 'V23 template owner');
   const { account } = await createRealAccount(page, user, 'V23 account');
   const base = `/api/accounts/${account._id}`;
@@ -44,26 +43,25 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
   const current = AccountMasterDataResponseSchema.parse(
     await getJson(page, user, `${base}/master-data`),
   ).account.calendar.currentMonth;
-  const create = (title: string) =>
-    postJson<{
-      recurrence: { id: string; mutationVersion: number };
-      occurrence: { parent: { id: string } };
-    }>(page, user, `${base}/recurrences`, {
-      config: {
-        title,
-        type: 'expense',
-        expectedAmountMinor: 8000,
-        categoryId: category._id,
-        source: 'shared',
-        paidByMemberId: null,
-        startMonth: addMonthsToMonthKey(current, -1),
-        intervalMonths: 1,
-        dayOfMonth: 14,
-        notes: null,
-      },
-      currentChoice: 'create',
-      commandId: randomUUID(),
-    });
+  const template = await postJson<{
+    recurrence: { id: string; mutationVersion: number };
+    occurrence: { parent: { id: string } };
+  }>(page, user, `${base}/recurrences`, {
+    config: {
+      title,
+      type: 'expense',
+      expectedAmountMinor: 8000,
+      categoryId: category._id,
+      source: 'shared',
+      paidByMemberId: null,
+      startMonth: addMonthsToMonthKey(current, -1),
+      intervalMonths: 1,
+      dayOfMonth: 14,
+      notes: null,
+    },
+    currentChoice: 'create',
+    commandId: randomUUID(),
+  });
   const patch = async (id: string, data: object) => {
     const url = `/api/transactions/${id}`;
     const denied = await page.request.patch(url, {
@@ -80,8 +78,31 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
     });
     expect(response.status(), await response.text()).toBe(200);
   };
+  return { user, account, base, route, category, current, template, patch };
+}
+
+function deleteDialogControls(page: Page) {
+  const panel = page.getByRole('complementary', { name: 'Vorlagendetails' });
+  const dialog = page.getByRole('dialog', {
+    name: 'Vorlage vollständig löschen',
+  });
+  const actions = panel.getByRole('button', { name: 'Vorlagenaktionen' });
+  const actionMenu = page.getByRole('menu', { name: 'Vorlagenaktionen' });
+  const open = async () => {
+    await actions.press('Enter');
+    await actionMenu.press('Home');
+    await actionMenu.press('Enter');
+    await expect(dialog).toBeVisible();
+  };
+  return { panel, dialog, actions, actionMenu, open };
+}
+
+test('V23 owner confirms deletion by name and recovers a lost reply', async ({
+  page,
+}, testInfo) => {
   const title = 'V23 Stromabschlag';
-  const template = await create(title);
+  const { user, account, base, route, category, current, template, patch } =
+    await setupTemplate(page, title);
   const parent = template.occurrence.parent.id;
   const root = `${base}/recurrences/${template.recurrence.id}`;
   // The real API generates the current month only. Seed a prior generated
@@ -157,26 +178,17 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
     },
     200,
   );
-  const panel = page.getByRole('complementary', { name: 'Vorlagendetails' });
-  const dialog = page.getByRole('dialog', {
-    name: 'Vorlage vollständig löschen',
-  });
-  const open = async () => {
-    await panel.getByText('Vorlagenaktionen', { exact: true }).press('Enter');
-    await panel
-      .getByRole('button', { name: 'Vorlage löschen', exact: true })
-      .press('Enter');
-    await expect(dialog).toBeVisible();
-  };
+  const { panel, dialog, actions, actionMenu, open } =
+    deleteDialogControls(page);
   const preview = () => getJson(page, user, `${root}/delete-preview`);
   const before = await preview();
   await page.setViewportSize({ width: 1440, height: 920 });
   await page.goto(
     `${route}/recurrences/${template.recurrence.id}?view=templates`,
   );
-  await panel.getByText('Vorlagenaktionen', { exact: true }).press('Enter');
+  await actions.press('Enter');
   await expect(
-    panel.getByRole('button', { name: 'Vorlage löschen', exact: true }),
+    actionMenu.getByRole('menuitem', { name: 'Vorlage löschen', exact: true }),
   ).toBeVisible();
   const panelRight = await panel.evaluate(
     (element) => element.getBoundingClientRect().right,
@@ -192,7 +204,8 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
   await page.screenshot({
     path: testInfo.outputPath('v23-desktop-actions.png'),
   });
-  await panel.getByText('Vorlagenaktionen', { exact: true }).press('Enter');
+  await actionMenu.press('Escape');
+  await expect(actions).toBeFocused();
   const mobileViewport = { width: 390, height: 844 };
   await page.setViewportSize(mobileViewport);
   await open();
@@ -290,18 +303,31 @@ test('V23 owner confirms by name, recovers a lost reply and can deactivate a blo
     await expect(entry).toContainText('Objektdetails nicht verfügbar');
     await expect(entry.getByRole('link')).toHaveCount(0);
   }
+});
 
-  const blocked = await create('V23 Geschützte Vorlage');
+test('V23 owner can open deactivation from a blocked deletion', async ({
+  page,
+}) => {
+  const {
+    route,
+    current,
+    template: blocked,
+    patch,
+  } = await setupTemplate(page, 'V23 Geschützte Vorlage');
   await patch(blocked.occurrence.parent.id, {
     status: 'booked',
     bookDate: `${current}-14T00:00:00.000Z`,
   });
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(
     `${route}/recurrences/${blocked.recurrence.id}?view=templates`,
   );
+  const { dialog, open } = deleteDialogControls(page);
   await open();
   await expect(dialog).toContainText('Gebuchte Buchungen: 1');
-  await expect(confirm).toHaveCount(0);
+  await expect(
+    dialog.getByRole('button', { name: 'Endgültig löschen' }),
+  ).toHaveCount(0);
   await dialog
     .getByRole('button', { name: 'Deaktivieren', exact: true })
     .click();
