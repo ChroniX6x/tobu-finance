@@ -285,8 +285,11 @@ for (const width of [1440, 800, 390]) {
       await expect(page.getByLabel('Zahlendes Mitglied *')).toBeVisible();
       await page.getByRole('radio', { name: 'Gemeinschaftskonto' }).check();
       await expect(page.getByLabel('Zahlendes Mitglied *')).toHaveCount(0);
-      const interval = page.getByLabel('Wiederholungsintervall *');
-      await interval.selectOption('custom');
+      const interval = page.getByRole('combobox', {
+        name: 'Wiederholungsintervall *',
+      });
+      await interval.click();
+      await page.getByRole('option', { name: 'Benutzerdefiniert' }).click();
       const custom = page.getByLabel('Alle X Monate *');
       await custom.fill('601');
       await expect(custom).toHaveAttribute('aria-invalid', 'true');
@@ -296,7 +299,10 @@ for (const width of [1440, 800, 390]) {
       await expect(
         page.getByRole('button', { name: 'Änderungen speichern' }),
       ).toBeDisabled();
-      await interval.selectOption('1');
+      await interval.click();
+      await page
+        .getByRole('option', { name: 'Monatlich', exact: true })
+        .click();
       await expect(custom).toHaveCount(0);
       await page.screenshot({
         path: testInfo.outputPath('v26-form-desktop-final.png'),
@@ -409,6 +415,64 @@ for (const { status, text } of [
         page.getByRole('button', { name: 'Aktuellen Stand neu laden' }),
       ).toBeVisible();
     } else await expect(save).toBeEnabled();
+  });
+}
+
+for (const form of [
+  {
+    name: 'create',
+    path: `/accounts/${ACCOUNT_ID}/recurrences/create`,
+    heading: 'Buchungsvorlage anlegen',
+  },
+  {
+    name: 'edit',
+    path: `${templatesPath}/recurrences/${recurrenceId}/edit`,
+    heading: 'Vorlage bearbeiten',
+  },
+]) {
+  test(`template form layout in both themes: ${form.name}`, async ({
+    page,
+  }, testInfo) => {
+    await mockRecurrenceList(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(form.path);
+    await expect(
+      page.getByRole('heading', { name: form.heading, exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'Vorschau der nächsten Termine' }),
+    ).toBeVisible();
+    const formFields = page.locator('form.form-grid');
+    const capture = async (theme: string) => {
+      for (const [size, width] of [
+        ['desktop', 1440],
+        ['mobil', 390],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect
+          .poll(() =>
+            formFields.evaluate(
+              (element) => element.scrollWidth - element.clientWidth,
+            ),
+          )
+          .toBeLessThanOrEqual(1);
+        await page.screenshot({
+          fullPage: true,
+          path: testInfo.outputPath(`form-${form.name}-${size}-${theme}.png`),
+        });
+      }
+    };
+
+    await expect(page.locator('html')).toHaveClass(/app-dark/);
+    await capture('dunkel');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('.config-button').click();
+    const settings = page.locator('.layout-config-sidebar');
+    await settings.getByRole('button', { name: 'Light', exact: true }).click();
+    await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+    await settings.locator('.p-drawer-close-button').click();
+    await expect(settings).toBeHidden();
+    await capture('hell');
   });
 }
 

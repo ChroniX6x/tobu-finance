@@ -127,7 +127,16 @@ test('V12 real browser: edit confirms pending preservation, saves a revision and
         'Ich bestätige, dass diese offenen Buchungen unverändert bleiben.',
       )
       .check();
-    await page.getByRole('button', { name: 'Änderungen speichern' }).click();
+    const save = page.getByRole('button', { name: 'Änderungen speichern' });
+    await expect(save).toBeEnabled();
+    const amount = page.getByLabel('Erwarteter Betrag (€) *');
+    await amount.fill('-1.00');
+    await amount.press('Tab');
+    await expect(save).toBeDisabled();
+    await amount.fill('936.55');
+    await amount.press('Tab');
+    await page.getByLabel('Zahlungstag (optional)').fill('');
+    await save.click();
     await expect(page).toHaveURL(
       new RegExp(
         `/transactions/recurrences/${created.recurrence.id}(?:\\?view=templates)?$`,
@@ -142,7 +151,14 @@ test('V12 real browser: edit confirms pending preservation, saves a revision and
     const detail = await getJson<{
       recurrence: {
         mutationVersion: number;
-        currentRevision: { ordinal: number; config: { title: string } };
+        currentRevision: {
+          ordinal: number;
+          config: {
+            title: string;
+            expectedAmountMinor: number;
+            dayOfMonth: number | null;
+          };
+        };
       };
     }>(
       page,
@@ -151,9 +167,11 @@ test('V12 real browser: edit confirms pending preservation, saves a revision and
     );
     expect(detail.recurrence.mutationVersion).toBe(2);
     expect(detail.recurrence.currentRevision.ordinal).toBe(2);
-    expect(detail.recurrence.currentRevision.config.title).toBe(
-      'V12 revised rent',
-    );
+    expect(detail.recurrence.currentRevision.config).toMatchObject({
+      title: 'V12 revised rent',
+      expectedAmountMinor: 93655,
+      dayOfMonth: null,
+    });
     const history = await getJson<{
       items: {
         occurrenceKey: string;

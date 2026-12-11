@@ -19,6 +19,15 @@ import {
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { DateTime } from 'luxon';
+import { ButtonModule } from 'primeng/button';
+import { Checkbox } from 'primeng/checkbox';
+import { InputNumber } from 'primeng/inputnumber';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
+import { RadioButton } from 'primeng/radiobutton';
+import { Select } from 'primeng/select';
+import { Tag } from 'primeng/tag';
+import { Textarea } from 'primeng/textarea';
 import {
   combineLatest,
   distinctUntilChanged,
@@ -91,11 +100,21 @@ function errorBody(error: unknown): ApiError | null {
     DecimalPipe,
     FormsModule,
     RouterLink,
+    ButtonModule,
+    Checkbox,
+    InputNumber,
+    InputText,
+    Message,
+    RadioButton,
+    Select,
+    Tag,
+    Textarea,
     RecurrenceCategoryButtonComponent,
     RecurrenceIntervalComponent,
   ],
   templateUrl: './recurrence-edit.component.html',
   styleUrls: [
+    './recurrence-form.scss',
     './recurrence-edit.component.scss',
     './recurrence-form-choices.scss',
   ],
@@ -340,10 +359,8 @@ export class RecurrenceEditComponent {
   protected setCurrentChoice(value: 'create' | 'skip') {
     this.currentChoice.set(value);
   }
-  protected setConfirmPending(event: Event) {
-    const target = event.target;
-    if (target instanceof HTMLInputElement)
-      this.confirmPending.set(target.checked);
+  protected setConfirmPending(checked: boolean) {
+    this.confirmPending.set(checked);
   }
 
   private async load(accountId: string, recurrenceId: string) {

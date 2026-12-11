@@ -432,10 +432,14 @@ test('V08 real browser: save refreshes the authoritative account month before as
   const currentAccountMonth = actualMonth;
   await page.getByLabel('Bezeichnung *').fill('Boundary invoice');
   await page.getByLabel('Startmonat *').fill(currentAccountMonth);
-  const interval = page.getByLabel('Wiederholungsintervall *');
-  await interval.selectOption('2');
+  const interval = page.getByRole('combobox', {
+    name: 'Wiederholungsintervall *',
+  });
+  await interval.click();
+  await page.getByRole('option', { name: 'Alle 2 Monate' }).click();
   await expect(page.getByLabel('Alle X Monate *')).toHaveCount(0);
-  await interval.selectOption('custom');
+  await interval.click();
+  await page.getByRole('option', { name: 'Benutzerdefiniert' }).click();
   await expect(page.getByLabel('Alle X Monate *')).toHaveValue('2');
   await page.getByRole('combobox', { name: 'Kategorie *' }).click();
   await page.getByRole('option', { name: 'Month refresh category' }).click();

@@ -23,7 +23,7 @@
       <p-message severity="error" [text]="error()!" styleClass="w-full" />
     }
     @if (!master()) {
-      <button type="button" class="p-button" (click)="retryLoad()">
+      <button pButton type="button" (click)="retryLoad()">
         Erneut versuchen
       </button>
     } @else if (saved()) {
@@ -73,6 +73,33 @@
                 }}</small>
               }
             </div>
+            <fieldset class="choice-fieldset">
+              <legend>Art *</legend>
+              <div class="choices">
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-type-expense"
+                    name="rec-type"
+                    value="expense"
+                    [ngModel]="model().type"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setType($event)"
+                  />
+                  <label for="rec-type-expense">Ausgabe</label>
+                </div>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-type-income"
+                    name="rec-type"
+                    value="income"
+                    [ngModel]="model().type"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setType($event)"
+                  />
+                  <label for="rec-type-income">Einnahme</label>
+                </div>
+              </div>
+            </fieldset>
             <div class="field">
               <label id="rec-category-label" for="rec-category"
                 >Kategorie *</label
@@ -96,28 +123,7 @@
                 }
               </div>
             </div>
-            <fieldset class="choice-fieldset">
-              <legend>Art *</legend>
-              <div class="choices">
-                <label
-                  ><input
-                    type="radio"
-                    name="rec-type"
-                    value="expense"
-                    [checked]="model().type === 'expense'"
-                    (change)="setType('expense')"
-                  />Ausgabe</label
-                ><label
-                  ><input
-                    type="radio"
-                    name="rec-type"
-                    value="income"
-                    [checked]="model().type === 'income'"
-                    (change)="setType('income')"
-                  />Einnahme</label
-                >
-              </div>
-            </fieldset>
+
             <div class="field">
               <label for="rec-amount"
                 >Erwarteter Betrag ({{ currency() }}) *</label
@@ -147,23 +153,30 @@
             <fieldset class="choice-fieldset field-wide">
               <legend>Zahlungsquelle *</legend>
               <div class="choices">
-                <label
-                  ><input
-                    type="radio"
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-source-shared"
                     name="rec-source"
                     value="shared"
-                    [checked]="model().source === 'shared'"
-                    (change)="setSource('shared')"
-                  />Gemeinschaftskonto</label
-                ><label
-                  ><input
-                    type="radio"
+                    [ngModel]="model().source"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setSource($event)"
+                  />
+                  <label for="rec-source-shared">Gemeinschaftskonto</label>
+                </div>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-source-private"
                     name="rec-source"
                     value="private"
-                    [checked]="model().source === 'private'"
-                    (change)="setSource('private')"
-                  />Privat bezahlt oder empfangen</label
-                >
+                    [ngModel]="model().source"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setSource($event)"
+                  />
+                  <label for="rec-source-private"
+                    >Privat bezahlt oder empfangen</label
+                  >
+                </div>
               </div>
             </fieldset>
             @if (model().source === "private") {
@@ -189,6 +202,7 @@
               ><input
                 id="rec-start"
                 type="month"
+                pInputText
                 [formField]="recurrenceForm.startMonth"
               />
             </div>
@@ -214,12 +228,12 @@
           </section>
 
           <section class="card preview-card">
-            <h2>Vorschau</h2>
+            <h2>Vorschau der nächsten Termine</h2>
             <p>
               Die Termine werden anhand des Startmonats berechnet. Ein Tag, den
               ein Monat nicht hat, fällt auf dessen letzten Tag.
             </p>
-            <ol>
+            <ol class="preview-list">
               @for (preview of previews(); track preview.month) {
                 <li>
                   <strong>{{ preview.month }}</strong>
@@ -236,29 +250,36 @@
               }
             </ol>
             @if (dueNow()) {
-              <fieldset>
+              <fieldset class="current-choice">
                 <legend>
                   Dieser Monat ist fällig. Was soll jetzt passieren? *
                 </legend>
-                <label
-                  ><input
-                    type="radio"
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-current-choice-create"
                     name="current-choice"
                     value="create"
-                    [checked]="currentChoice() === 'create'"
-                    (change)="setChoice('create')"
+                    [ngModel]="currentChoice()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setChoice($event)"
                   />
-                  Buchung für diesen Monat erzeugen</label
-                ><label
-                  ><input
-                    type="radio"
+                  <label for="rec-current-choice-create"
+                    >Buchung für diesen Monat erzeugen</label
+                  >
+                </div>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-current-choice-skip"
                     name="current-choice"
                     value="skip"
-                    [checked]="currentChoice() === 'skip'"
-                    (change)="setChoice('skip')"
+                    [ngModel]="currentChoice()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setChoice($event)"
                   />
-                  Diesen Monat aussetzen</label
-                >
+                  <label for="rec-current-choice-skip"
+                    >Diesen Monat aussetzen</label
+                  >
+                </div>
               </fieldset>
             }
           </section>

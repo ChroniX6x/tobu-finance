@@ -35,6 +35,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { MessageModule } from 'primeng/message';
+import { RadioButton } from 'primeng/radiobutton';
 import { type AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
 import { RecurrenceCreateDataService } from './recurrence-create-data.service';
 import { recurrenceListParams } from './recurrence-navigation';
@@ -70,9 +71,11 @@ interface RecurrenceFormModel {
     SelectModule,
     TextareaModule,
     MessageModule,
+    RadioButton,
   ],
   templateUrl: './recurrence-create.component.html',
   styleUrls: [
+    './recurrence-form.scss',
     './recurrence-create.component.scss',
     './recurrence-form-choices.scss',
   ],

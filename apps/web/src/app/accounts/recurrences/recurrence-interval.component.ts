@@ -7,27 +7,30 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 
 @Component({
   selector: 'tbf-recurrence-interval',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [FormsModule],
+  imports: [FormsModule, InputText, Select],
   template: `
-    <label [for]="controlId() + '-preset'">Wiederholungsintervall *</label>
-    <select
-      [id]="controlId() + '-preset'"
+    <label [id]="controlId() + '-label'" [for]="controlId() + '-preset'"
+      >Wiederholungsintervall *</label
+    >
+    <p-select
+      [inputId]="controlId() + '-preset'"
+      [ariaLabelledBy]="controlId() + '-label'"
+      [options]="options"
       [ngModel]="selection()"
       [ngModelOptions]="{ standalone: true }"
       (ngModelChange)="choose($event)"
-    >
-      @for (preset of presets; track preset.value) {
-        <option [value]="preset.value">{{ preset.label }}</option>
-      }
-      <option value="custom">Benutzerdefiniert</option>
-    </select>
+      fluid
+    />
     @if (selection() === 'custom') {
       <label [for]="controlId()">Alle X Monate *</label>
       <input
+        pInputText
         [id]="controlId()"
         type="number"
         min="1"
@@ -56,17 +59,6 @@ import { FormsModule } from '@angular/forms';
       font-size: 0.9rem;
       font-weight: 550;
     }
-    select,
-    input {
-      min-width: 0;
-      min-height: 2.7rem;
-      padding: 0.5rem 0.65rem;
-      border: 1px solid var(--p-form-field-border-color);
-      border-radius: var(--p-form-field-border-radius);
-      color: var(--p-form-field-color);
-      background: var(--p-form-field-background);
-      font: inherit;
-    }
   `,
 })
 export class RecurrenceIntervalComponent {
@@ -80,6 +72,13 @@ export class RecurrenceIntervalComponent {
     { value: 3, label: 'Alle 3 Monate' },
     { value: 6, label: 'Alle 6 Monate' },
     { value: 12, label: 'Jährlich' },
+  ];
+  protected readonly options = [
+    ...this.presets.map(({ value, label }) => ({
+      value: String(value),
+      label,
+    })),
+    { value: 'custom', label: 'Benutzerdefiniert' },
   ];
   protected readonly selection = computed(() =>
     this.custom() ||
