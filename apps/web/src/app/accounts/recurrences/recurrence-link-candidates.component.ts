@@ -6,6 +6,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
+import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
+import { Tag } from 'primeng/tag';
 import {
   takeUntilDestroyed,
   toObservable,
@@ -64,7 +69,15 @@ function emptyFilters() {
 
 @Component({
   selector: 'tbf-recurrence-link-candidates',
-  imports: [FormsModule, RouterLink],
+  imports: [
+    FormsModule,
+    RouterLink,
+    ButtonModule,
+    Message,
+    InputText,
+    Select,
+    Tag,
+  ],
   templateUrl: './recurrence-link-candidates.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -112,6 +125,14 @@ export class RecurrenceLinkCandidatesComponent {
     ),
     { initialValue: [] },
   );
+  protected readonly categoryOptions = computed(() => [
+    { label: 'Alle', value: '' },
+    ...this.categories().map(({ _id, name }) => ({ label: name, value: _id })),
+  ]);
+  protected readonly statusOptions = [
+    { label: 'Gebucht', value: 'booked' },
+    { label: 'Offen', value: 'pending' },
+  ];
   protected readonly historyLink = computed(() => {
     const scope = this.scope();
     return [

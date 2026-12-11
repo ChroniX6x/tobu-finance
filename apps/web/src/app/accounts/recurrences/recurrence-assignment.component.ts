@@ -1,4 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
+import { RadioButton } from 'primeng/radiobutton';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -53,7 +56,7 @@ type PageScope = {
 };
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ButtonModule, Message, RadioButton],
   templateUrl: './recurrence-assignment.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

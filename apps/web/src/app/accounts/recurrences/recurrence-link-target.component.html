@@ -4,44 +4,34 @@
     [queryParams]="{ transactionId: context().transactionId }"
     >Zurück zur Buchung</a
   >
-  <h2 class="text-xl font-semibold">Vorlage und Vorkommen auswählen</h2>
+  <h2 class="text-xl font-semibold break-words">
+    Vorlage und Vorkommen auswählen
+  </h2>
   <form class="flex flex-wrap items-end gap-3" (ngSubmit)="searchByTitle()">
     <label class="flex flex-col gap-1">
       Vorlagentitel
-      <input
-        class="border rounded p-2"
-        name="title"
-        maxlength="200"
-        [(ngModel)]="query"
-      />
+      <input pInputText name="title" maxlength="200" [(ngModel)]="query" />
     </label>
-    <button class="border rounded p-2" type="submit">Vorlagen suchen</button>
+    <button pButton size="small" type="submit">Vorlagen suchen</button>
   </form>
   <label class="flex flex-col gap-1">
     Vorkommensmonat
-    <input
-      class="border rounded p-2 w-fit"
-      type="month"
-      [(ngModel)]="month"
-      required
-    />
+    <input pInputText type="month" [(ngModel)]="month" required />
   </label>
   @if (invalidMonth) {
-    <p role="alert">Bitte einen gültigen Vorkommensmonat wählen.</p>
+    <p-message severity="error"
+      >Bitte einen gültigen Vorkommensmonat wählen.</p-message
+    >
   }
   @if (targetError(); as message) {
-    <p role="alert">{{ message }}</p>
+    <p-message severity="error">{{ message }}</p-message>
   }
   @if (checking()) {
     <p role="status">Vorkommen wird geprüft …</p>
   } @else if (checkedTarget(); as target) {
     @if (target.month === month) {
       <p>{{ target.title }} · {{ target.month }} steht zur Zuordnung bereit.</p>
-      <button
-        class="border rounded p-2"
-        type="button"
-        (click)="openComparison()"
-      >
+      <button pButton size="small" type="button" (click)="openComparison()">
         Vorkommen auswählen
       </button>
     }
@@ -50,7 +40,9 @@
     @if (screen.kind === "loading") {
       <p role="status">Vorlagen werden geladen …</p>
     } @else if (screen.kind === "error") {
-      <p role="alert">Die Vorlagen konnten nicht geladen werden.</p>
+      <p-message severity="error"
+        >Die Vorlagen konnten nicht geladen werden.</p-message
+      >
     } @else if (!screen.results.items.length) {
       <p role="status">
         Keine passenden Vorlagen. Du kannst einen anderen Titel eingeben oder
@@ -61,8 +53,9 @@
         @for (item of screen.results.items; track item.recurrence.id) {
           <li>
             <button
+              pButton
+              size="small"
               type="button"
-              class="border rounded p-2"
               [disabled]="checking()"
               (click)="selectOccurrence(item.recurrence.id)"
             >
@@ -72,12 +65,12 @@
         }
       </ul>
       @if (screen.results.previousCursor; as cursor) {
-        <button type="button" class="border rounded p-2" (click)="page(cursor)">
+        <button pButton size="small" type="button" (click)="page(cursor)">
           Zurück
         </button>
       }
       @if (screen.results.nextCursor; as cursor) {
-        <button type="button" class="border rounded p-2" (click)="page(cursor)">
+        <button pButton size="small" type="button" (click)="page(cursor)">
           Weiter
         </button>
       }

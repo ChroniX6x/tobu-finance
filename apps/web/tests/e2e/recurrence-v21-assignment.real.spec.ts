@@ -95,7 +95,7 @@ async function setup(page: Page) {
 
 test('V21 changes a booked generated assignment from history and keeps its provenance', async ({
   page,
-}) => {
+}, testInfo) => {
   const { user, api, view, source, create, month, id } = await setup(page);
   const target = await create('Strom Korrekturziel');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -122,6 +122,23 @@ test('V21 changes a booked generated assignment from history and keeps its prove
   await expect(confirm).toBeDisabled();
   await page.getByRole('radio', { name: 'Ohne Buchung freigeben' }).check();
   await expect(confirm).toBeEnabled();
+  await page.screenshot({
+    path: testInfo.outputPath('schritt-8-zuordnung-mobil.png'),
+    animations: 'disabled',
+    fullPage: true,
+  });
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await page.locator('.config-button').click();
+  const settings = page.locator('.layout-config-sidebar');
+  await settings.getByRole('button', { name: 'Light', exact: true }).click();
+  await settings.locator('.p-drawer-close-button').click();
+  await expect(settings).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+  await page.screenshot({
+    path: testInfo.outputPath('schritt-8-zuordnung-desktop-hell.png'),
+    animations: 'disabled',
+    fullPage: true,
+  });
   await confirm.press('Enter');
   await expect(page.getByText('Die Zuordnung wurde geändert.')).toBeVisible();
   const targetHistory = await getJson(

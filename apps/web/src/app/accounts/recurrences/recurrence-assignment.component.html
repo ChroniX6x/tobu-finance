@@ -19,11 +19,11 @@
         >Zurück zum Verlauf</a
       >
     }
-    <h2 class="text-xl font-semibold">
+    <h2 class="text-xl font-semibold break-words">
       {{ context.action === "unlink" ? "Zuordnung lösen" : "Zuordnung ändern" }}
     </h2>
     @if (error(); as message) {
-      <p role="alert">{{ message }}</p>
+      <p-message severity="error">{{ message }}</p-message>
     }
     @if (loading()) {
       <p role="status">Die Vorschau wird geladen …</p>
@@ -37,7 +37,7 @@
       </p>
     } @else if (preview(); as view) {
       <section
-        class="space-y-3 rounded border p-4"
+        class="card m-0 min-w-0 space-y-3"
         aria-labelledby="assignment-preview"
       >
         <h3 id="assignment-preview" class="font-semibold">Vergleich</h3>
@@ -123,31 +123,37 @@
               <legend class="font-semibold">
                 Was soll mit dem bisherigen Termin passieren?
               </legend>
-              <label class="block">
-                <input
-                  type="radio"
+              <div class="flex gap-2 items-start">
+                <p-radiobutton
+                  inputId="assignment-choice-generate"
                   name="currentChoice"
                   value="generate"
                   [(ngModel)]="choice"
-                  [disabled]="!view.canGenerate"
+                  [disabled]="saving() || !!retry() || !view.canGenerate"
                 />
-                Jetzt Buchung erzeugen
-              </label>
-              <label class="block">
-                <input
-                  type="radio"
+                <label for="assignment-choice-generate"
+                  >Jetzt Buchung erzeugen</label
+                >
+              </div>
+              <div class="flex gap-2 items-start">
+                <p-radiobutton
+                  inputId="assignment-choice-release"
                   name="currentChoice"
                   value="release"
                   [(ngModel)]="choice"
+                  [disabled]="saving() || !!retry()"
                 />
-                Ohne Buchung freigeben
-              </label>
+                <label for="assignment-choice-release"
+                  >Ohne Buchung freigeben</label
+                >
+              </div>
             </fieldset>
           }
           @if (retry()) {
             <button
+              pButton
+              size="small"
               type="button"
-              class="rounded border p-2"
               [disabled]="saving()"
               (click)="confirm()"
             >
@@ -155,8 +161,9 @@
             </button>
           } @else {
             <button
+              pButton
+              size="small"
               type="button"
-              class="rounded border p-2"
               [disabled]="saving() || (view.current && !choice)"
               (click)="confirm()"
             >
@@ -170,7 +177,7 @@
         }
       </section>
     } @else {
-      <button type="button" class="rounded border p-2" (click)="reload()">
+      <button pButton size="small" type="button" (click)="reload()">
         Vorschau erneut laden
       </button>
       @if (context.action === "reassign" && context.transactionId) {

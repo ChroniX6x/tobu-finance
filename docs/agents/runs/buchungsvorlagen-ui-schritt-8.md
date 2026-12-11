@@ -1,0 +1,8 @@
+# Buchungsvorlagen – Schritt 8: Buchungssuche und Zuordnung
+
+- Prüfstand: `feature/recurrences_2`, HEAD `be946a7781f310a614791cc5b58aa5973187b91c`, mit uncommitteten Änderungen. [Freigegebener Plan](buchungsvorlagen-ui-schritt-8-plan.md).
+- Buchungssuche, Zielauswahl und Zuordnung verwenden PrimeNG für Aktionen, Auswahlfelder und Meldungen. Native Zahl-, Datums- und Monatsfelder bleiben mit PrimeNG-Styling erhalten. Soll und Ist, Herkunft, Auswirkungen, Direktlinks und Bestätigungsabläufe bleiben vorhanden.
+- Der unabhängige Quellreview fand keine blockierenden Befunde. Die neuen Auswahlfelder sind über sichtbare ARIA-Beschriftungen benannt. Der Beschriftungstext selbst fokussiert das PrimeNG-Auswahlfeld nicht per Klick. Die Auswahlfelder sind direkt per Klick und Tastatur bedienbar.
+- Prettier, ESLint, Angular-Templateprüfung, E2E-Typprüfung und `git diff --check` bestanden.
+- Real-Browserprüfung im isolierten Docker-Teststack vom 11.12.2026, 17:29:14–17:32:36 UTC. `node scripts/test-stack.mjs browser recurrence-candidates.real.spec.ts recurrence-v20-link.real.spec.ts recurrence-v21-assignment.real.spec.ts` bestand mit **6/6 einschließlich Auth-Setup**. Die Fälle decken Suche, Filter, Tastaturwahl, Kontowechsel, explizite Bestätigung, Abbruch ohne Schreibzugriff, Wiederholung nach verlorener Antwort und Konflikt ab. Mobil im dunklen Theme und Zuordnung auf dem Desktop im hellen Theme visuell geprüft. [Lokales Nachweisarchiv](../../../../tobu-finance-support/agent-runs/buchungsvorlagen-ui-schritt-8/MANIFEST.json).
+- **A bestanden für Schritt 8. Q bestanden im gezielten Umfang.** Änderungen uncommittet. Schritt 9 (Aktivitätsvorschau) steht aus. Danach folgt das vollständige Gate einschließlich des offenen V13-Nachweises in der PR-CI.

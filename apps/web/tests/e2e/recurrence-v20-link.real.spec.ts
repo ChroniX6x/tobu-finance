@@ -90,7 +90,7 @@ async function setup(page: Page) {
 
 test('V20 history confirms an edited duplicate only after explicit consent', async ({
   page,
-}) => {
+}, testInfo) => {
   const { user, route, id, manual, bookDate, readState, pendingId } =
     await setup(page);
   const pendingPath = `/api/transactions/${pendingId}`;
@@ -120,6 +120,13 @@ test('V20 history confirms an edited duplicate only after explicit consent', asy
   const before = await readState();
   await open.press('Enter');
   await page.getByLabel('Titel', { exact: true }).fill('Abrechnung Energie');
+  await page.getByRole('combobox', { name: 'Kategorie' }).click();
+  await page.getByRole('option', { name: 'Strom', exact: true }).click();
+  const status = page.getByRole('combobox', { name: 'Buchungsstatus' });
+  await status.press('ArrowDown');
+  await page.getByRole('option', { name: 'Offen', exact: true }).click();
+  await status.press('ArrowDown');
+  await page.getByRole('option', { name: 'Gebucht', exact: true }).click();
   await page.getByRole('button', { name: 'Suchen', exact: true }).click();
   await page
     .getByRole('button', { name: 'Auswählen: Abrechnung Energie' })
@@ -131,6 +138,11 @@ test('V20 history confirms an edited duplicate only after explicit consent', asy
     'Manuelle Änderungen gehen verloren: Betrag',
   );
   await expect(confirm).toContainText('87,00 EUR');
+  await page.screenshot({
+    path: testInfo.outputPath('schritt-8-suche-mobil.png'),
+    animations: 'disabled',
+    fullPage: true,
+  });
   await confirm.getByRole('button', { name: 'Abbrechen' }).press('Enter');
   await expect(confirm).toBeHidden();
   expect(await readState()).toEqual(before);

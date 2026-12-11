@@ -5,6 +5,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ButtonModule } from 'primeng/button';
+import { Message } from 'primeng/message';
+import { InputText } from 'primeng/inputtext';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import {
@@ -37,7 +40,7 @@ type View =
   | { kind: 'ready'; results: Results };
 
 @Component({
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, ButtonModule, Message, InputText],
   templateUrl: './recurrence-link-target.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
