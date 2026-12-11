@@ -262,11 +262,14 @@ test('V16 real browser: five recent occurrences, full filtered history and paren
     await pages.getByRole('button', { name: 'Zurück' }).click();
     await expect(rows).toHaveCount(20);
     await expect(pages.getByRole('button', { name: 'Zurück' })).toBeDisabled();
-    await sort.selectOption('asc');
+    await sort.click();
+    await page.getByRole('option', { name: 'Älteste zuerst' }).click();
     await applyFilters.click();
     await expect(rows.first()).toContainText('2024-01');
-    await status.selectOption('booked');
-    await source.selectOption('manualLinked');
+    await status.click();
+    await page.getByRole('option', { name: 'Gebucht', exact: true }).click();
+    await source.click();
+    await page.getByRole('option', { name: 'Manuell zugeordnet' }).click();
     await fromMonth.fill(historicalMonth);
     await toMonth.fill(historicalMonth);
     await applyFilters.click();

@@ -25,9 +25,11 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
+import { Select } from 'primeng/select';
 import { Tag } from 'primeng/tag';
 import {
   isRecurrenceDue,
@@ -100,8 +102,10 @@ type Screen =
     RouterLink,
     ButtonModule,
     Dialog,
+    InputText,
     Menu,
     Message,
+    Select,
     Tag,
     RecurrenceDeleteComponent,
     RecurrenceDiscardComponent,
@@ -182,6 +186,22 @@ export class RecurrenceDetailComponent {
   protected readonly historyToMonth = signal('');
   protected readonly historyDirection = signal('desc');
   protected readonly historyFilterError = signal(false);
+  protected readonly historyStatusOptions = [
+    { label: 'Alle', value: '' },
+    { label: 'Offen', value: 'pending' },
+    { label: 'Gebucht', value: 'booked' },
+    { label: 'Ausgesetzt', value: 'skipped' },
+    { label: 'Freigegeben', value: 'released' },
+  ];
+  protected readonly historySourceOptions = [
+    { label: 'Alle', value: '' },
+    { label: 'Automatisch erzeugt', value: 'generated' },
+    { label: 'Manuell zugeordnet', value: 'manualLinked' },
+  ];
+  protected readonly historyDirectionOptions = [
+    { label: 'Neueste zuerst', value: 'desc' },
+    { label: 'Älteste zuerst', value: 'asc' },
+  ];
   protected readonly detail = computed(() => {
     const value = this.screen();
     return value?.kind === 'detail' ? value.data : null;
@@ -780,6 +800,15 @@ export class RecurrenceDetailComponent {
     const next = this.history()?.nextCursor;
     if (!next) return;
     void this.navigateQuery({ historyCursor: next });
+  }
+
+  protected resetHistoryFilters(): void {
+    this.historyStatus.set('');
+    this.historySource.set('');
+    this.historyFromMonth.set('');
+    this.historyToMonth.set('');
+    this.historyDirection.set('desc');
+    this.applyHistoryFilters();
   }
 
   protected previousHistoryPage(): void {

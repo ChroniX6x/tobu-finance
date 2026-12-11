@@ -3,6 +3,8 @@ import localeDe from '@angular/common/locales/de';
 import { provideHttpClient } from '@angular/common/http';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { NgModel } from '@angular/forms';
+import { By } from '@angular/platform-browser';
 import { provideRouter, Router } from '@angular/router';
 import { RecurrenceHistorySchema } from '@tobu/contracts/recurrences';
 import { of } from 'rxjs';
@@ -126,11 +128,10 @@ describe('V16 recurrence execution history', () => {
     expect(root.textContent).toContain('Keine passenden Verlaufseinträge.');
     const router = TestBed.inject(Router);
     const navigate = spyOn(router, 'navigate').and.resolveTo(true);
-    const sort = root.querySelector<HTMLSelectElement>(
-      'select[name=historyDirection]',
-    )!;
-    sort.value = 'asc';
-    sort.dispatchEvent(new Event('change'));
+    const sort = fixture.debugElement.query(
+      By.css('p-select[name="historyDirection"]'),
+    );
+    sort.injector.get(NgModel).viewToModelUpdate('asc');
     await fixture.whenStable();
     root.querySelector<HTMLFormElement>('.history-filters')!.requestSubmit();
     expect(navigate).toHaveBeenCalledWith(

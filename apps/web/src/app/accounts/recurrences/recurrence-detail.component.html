@@ -494,10 +494,7 @@
         @if (value.recent.length === 0) {
           <p>Für diese Vorlage gibt es noch keinen Verlauf.</p>
         } @else {
-          <ng-container
-            [ngTemplateOutlet]="historyRowsTemplate"
-            [ngTemplateOutletContext]="{ overview: true }"
-          />
+          <ng-container [ngTemplateOutlet]="historyRowsTemplate" />
         }
       </section>
 
@@ -540,67 +537,86 @@
         >
       }
       <form class="history-filters" (ngSubmit)="applyHistoryFilters()">
-        <label>
-          <span>Status</span>
-          <select
+        <div class="history-filter">
+          <label id="history-status-label">Status</label>
+          <p-select
+            ariaLabelledBy="history-status-label"
+            appendTo="body"
             name="historyStatus"
+            [options]="historyStatusOptions"
+            optionLabel="label"
+            optionValue="value"
             [ngModel]="historyStatus()"
             (ngModelChange)="historyStatus.set($event)"
-          >
-            <option value="">Alle</option>
-            <option value="pending">Offen</option>
-            <option value="booked">Gebucht</option>
-            <option value="skipped">Ausgesetzt</option>
-            <option value="released">Freigegeben</option>
-          </select>
-        </label>
-        <label>
-          <span>Quelle</span>
-          <select
+            fluid
+          />
+        </div>
+        <div class="history-filter">
+          <label id="history-source-label">Quelle</label>
+          <p-select
+            ariaLabelledBy="history-source-label"
+            appendTo="body"
             name="historySource"
+            [options]="historySourceOptions"
+            optionLabel="label"
+            optionValue="value"
             [ngModel]="historySource()"
             (ngModelChange)="historySource.set($event)"
-          >
-            <option value="">Alle</option>
-            <option value="generated">Automatisch erzeugt</option>
-            <option value="manualLinked">Manuell zugeordnet</option>
-          </select>
-        </label>
-        <label>
+            fluid
+          />
+        </div>
+        <label class="history-filter">
           <span>Von Monat</span>
           <input
+            pInputText
             name="fromMonth"
             type="month"
             [ngModel]="historyFromMonth()"
             (ngModelChange)="historyFromMonth.set($event)"
           />
         </label>
-        <label>
+        <label class="history-filter">
           <span>Bis Monat</span>
           <input
+            pInputText
             name="toMonth"
             type="month"
             [ngModel]="historyToMonth()"
             (ngModelChange)="historyToMonth.set($event)"
           />
         </label>
-        <label>
-          <span>Sortierung</span>
-          <select
+        <div class="history-filter">
+          <label id="history-direction-label">Sortierung</label>
+          <p-select
+            ariaLabelledBy="history-direction-label"
+            appendTo="body"
             name="historyDirection"
+            [options]="historyDirectionOptions"
+            optionLabel="label"
+            optionValue="value"
             [ngModel]="historyDirection()"
             (ngModelChange)="historyDirection.set($event)"
+            fluid
+          />
+        </div>
+        <div class="history-filter-actions">
+          <button pButton size="small" type="submit">Filter anwenden</button>
+          <button
+            pButton
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            (click)="resetHistoryFilters()"
           >
-            <option value="desc">Neueste zuerst</option>
-            <option value="asc">Älteste zuerst</option>
-          </select>
-        </label>
-        <button type="submit">Filter anwenden</button>
+            Filter zurücksetzen
+          </button>
+        </div>
         @if (historyFilterError()) {
-          <p role="alert">
+          <p-message severity="error" class="history-filter-feedback">
             Bitte einen gültigen Zeitraum wählen. Der Endmonat muss dem
             Startmonat entsprechen oder danach liegen.
-          </p>
+          </p-message>
         }
       </form>
       @if (value.items.length === 0) {
@@ -624,6 +640,10 @@
       }
       <nav class="page-controls" aria-label="Verlaufsseiten">
         <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
           type="button"
           [disabled]="!hasPreviousHistoryPage()"
           (click)="previousHistoryPage()"
@@ -631,6 +651,10 @@
           Zurück
         </button>
         <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
           type="button"
           [disabled]="!value.nextCursor"
           (click)="nextHistoryPage()"
@@ -646,18 +670,26 @@
     >
       <h3 id="revisions-title">Versionshistorie</h3>
       @if (value.items.length === 0 && !value.selection) {
-        <p>Keine Versionen gefunden.</p>
+        <p-message severity="secondary">Keine Versionen gefunden.</p-message>
       }
       @for (group of revisionGroups(); track group.title) {
         <h4>{{ group.title }}</h4>
-        <ol class="revision-list">
+        <ol class="revision-list" [attr.aria-label]="group.title">
           @for (revision of group.items; track revision.id) {
-            <li>
+            <li
+              [class.selected-revision]="
+                value.selection?.revision?.id === revision.id
+              "
+            >
               <button
                 type="button"
                 [attr.aria-current]="
                   value.selection?.revision?.id === revision.id ? 'true' : null
                 "
+                pButton
+                size="small"
+                severity="secondary"
+                [outlined]="value.selection?.revision?.id !== revision.id"
                 (click)="selectRevision(revision.id)"
               >
                 Version {{ revision.ordinal }}
@@ -666,10 +698,10 @@
                 revisionDate(revision.createdAt)
               }}</time>
               @if (revision.id === value.currentRevisionId) {
-                <span class="occurrence-state">Aktuell</span>
+                <p-tag severity="success" value="Aktuell" />
               }
               @if (revision.discardedAt) {
-                <span class="occurrence-state skipped">Verworfen</span>
+                <p-tag severity="warn" value="Verworfen" />
               }
             </li>
           }
@@ -677,18 +709,21 @@
       }
       @if (value.selection; as selection) {
         <section
-          class="revision-snapshot"
+          class="detail-card revision-snapshot"
           aria-labelledby="revision-selection-title"
         >
           <h4 id="revision-selection-title">
             Konfiguration der Version {{ selection.revision.ordinal }}
           </h4>
           @if (selection.revision.id === value.currentRevisionId) {
-            <span class="occurrence-state">Aktuelle Fassung</span>
+            <p-tag severity="success" value="Aktuelle Fassung" />
             @if (value.discardAvailable && selection.previousRevision) {
               <button
                 type="button"
-                class="revision-link"
+                pButton
+                size="small"
+                severity="danger"
+                [outlined]="true"
                 #discardTrigger
                 (click)="openDiscard(selection.revision.id)"
               >
@@ -746,6 +781,10 @@
       }
       <nav class="page-controls" aria-label="Versionsseiten">
         <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
           type="button"
           [disabled]="!routeHasRevisionsCursor()"
           (click)="previousRevisionPage()"
@@ -753,6 +792,10 @@
           Zurück
         </button>
         <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
           type="button"
           [disabled]="!value.nextCursor"
           (click)="nextRevisionPage()"
@@ -764,7 +807,7 @@
   }
 </section>
 
-<ng-template #historyRowsTemplate let-overview="overview">
+<ng-template #historyRowsTemplate>
   @if (historyRows(); as rows) {
     <ul class="occurrence-list history-list">
       @for (item of rows.items; track item.id) {
@@ -808,24 +851,16 @@
             }
           </div>
           <div class="history-row-values">
-            @if (overview) {
-              <p-tag
-                [severity]="
-                  item.resolution === 'skipped'
-                    ? 'warn'
-                    : item.parent?.status === 'booked'
-                      ? 'success'
-                      : 'secondary'
-                "
-                [value]="actualStatus(item)"
-              />
-            } @else {
-              <span
-                class="occurrence-state"
-                [class.skipped]="item.resolution === 'skipped'"
-                >{{ actualStatus(item) }}</span
-              >
-            }
+            <p-tag
+              [severity]="
+                item.resolution === 'skipped'
+                  ? 'warn'
+                  : item.parent?.status === 'booked'
+                    ? 'success'
+                    : 'secondary'
+              "
+              [value]="actualStatus(item)"
+            />
             @if (
               item.resolution === "generated" ||
               item.resolution === "manualLinked"
@@ -958,7 +993,10 @@
               @if (occurrenceAction(item); as action) {
                 <button
                   type="button"
-                  class="text-button"
+                  pButton
+                  size="small"
+                  [text]="true"
+                  class="history-action-button"
                   [disabled]="occurrenceBusy()"
                   (click)="
                     openOccurrenceAction(item.occurrenceKey, action, item)

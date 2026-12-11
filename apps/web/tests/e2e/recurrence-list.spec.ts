@@ -601,6 +601,56 @@ test('detail overview keeps data aligned in both themes and viewport sizes', asy
   await capture('hell');
 });
 
+for (const view of [
+  { route: 'history', heading: 'Vorlagenverlauf' },
+  { route: 'revisions', heading: 'Versionshistorie' },
+] as const) {
+  test(`V11 mock browser: ${view.route} layout in both themes`, async ({
+    page,
+  }, testInfo) => {
+    await mockRecurrenceList(page);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(
+      `${templatesPath}/recurrences/${recurrenceId}/${view.route}?${templateFilters}`,
+    );
+    const detail = page
+      .getByRole('complementary', { name: 'Vorlagendetails' })
+      .locator('.recurrence-detail');
+    await expect(
+      detail.getByRole('heading', { name: view.heading }),
+    ).toBeVisible();
+    const capture = async (theme: string) => {
+      for (const [size, width] of [
+        ['desktop', 1440],
+        ['mobil', 390],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect
+          .poll(() =>
+            detail.evaluate(
+              (element) => element.scrollWidth - element.clientWidth,
+            ),
+          )
+          .toBeLessThanOrEqual(1);
+        await page.screenshot({
+          path: testInfo.outputPath(`${view.route}-${size}-${theme}.png`),
+          animations: 'disabled',
+        });
+      }
+    };
+    await expect(page.locator('html')).toHaveClass(/app-dark/);
+    await capture('dunkel');
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.locator('.config-button').click();
+    const settings = page.locator('.layout-config-sidebar');
+    await settings.getByRole('button', { name: 'Light', exact: true }).click();
+    await settings.locator('.p-drawer-close-button').click();
+    await expect(settings).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+    await capture('hell');
+  });
+}
+
 test('V11 mock browser: list opens the detail and pages through occurrence history', async ({
   page,
 }) => {
@@ -648,6 +698,15 @@ test('V11 mock browser: list opens the detail and pages through occurrence histo
   await expect(page.getByText(historyItems[20]!.occurrenceKey)).toBeVisible();
   await historyPages.getByRole('button', { name: 'Zurück' }).click();
   await expect(page.getByText(historyItems[0]!.occurrenceKey)).toBeVisible();
+  const history = page.getByRole('region', { name: 'Vorlagenverlauf' });
+  await history.getByLabel('Von Monat').fill('2026-11');
+  await history.getByLabel('Bis Monat').fill('2026-10');
+  await history.getByRole('button', { name: 'Filter anwenden' }).click();
+  await expect(history.getByRole('alert')).toContainText('gültigen Zeitraum');
+  await history.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+  await expect(history.getByLabel('Von Monat')).toHaveValue('');
+  await expect(history.getByLabel('Bis Monat')).toHaveValue('');
+  await expect(history.getByRole('alert')).toHaveCount(0);
 });
 
 test('V11 mock browser: version pages, overview and list preserve navigation state', async ({
@@ -682,6 +741,9 @@ test('V11 mock browser: version pages, overview and list preserve navigation sta
   ).toBeVisible();
   await page.getByRole('button', { name: 'Schließen' }).click();
   await expect(page).toHaveURL(/transactions\/recurrences(?:\?|$)/);
-  await expect(page.getByLabel('Titel suchen')).toHaveValue('Miete');
+  await expect(detailPanel).toHaveCount(0);
+  const search = page.getByRole('searchbox', { name: 'Titel suchen' });
+  await expect(search).toHaveCount(1);
+  await expect(search).toHaveValue('Miete');
   await expect(page.getByRole('heading', { name: 'Miete' })).toBeVisible();
 });
