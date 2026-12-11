@@ -165,13 +165,23 @@ for (const timezoneId of ZONES) {
 
       await page.goto(`/accounts/${ACCOUNT_ID}/transactions`);
       await page.getByText(boundaryTx.title).click();
-      await page.locator('#bookDate').click();
-      await page.locator('.p-datepicker-prev-button').click();
-      await page
-        .locator('.p-datepicker-day-view')
+      const bookingDate = page.getByRole('combobox', {
+        name: 'Datum',
+        exact: true,
+      });
+      await bookingDate.click();
+      await expect(bookingDate).toHaveAttribute('aria-controls', /\S+/);
+      const picker = page.locator(
+        `[id="${await bookingDate.getAttribute('aria-controls')}"]`,
+      );
+      await picker
+        .getByRole('button', { name: 'Previous Month', exact: true })
+        .click();
+      await picker
+        .locator('.p-datepicker-day-view td:not(.p-datepicker-other-month)')
         .getByText('31', { exact: true })
         .click();
-      await expect(page.locator('#bookDate')).toHaveValue('31.10.2026');
+      await expect(bookingDate).toHaveValue('31.10.2026');
 
       const [response] = await Promise.all([
         page.waitForResponse(

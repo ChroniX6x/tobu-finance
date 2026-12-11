@@ -704,6 +704,7 @@ test('V11 mock browser: list opens the detail and pages through occurrence histo
   await history.getByRole('button', { name: 'Filter anwenden' }).click();
   await expect(history.getByRole('alert')).toContainText('gültigen Zeitraum');
   await history.getByRole('button', { name: 'Filter zurücksetzen' }).click();
+  await expect(history).toHaveCount(1);
   await expect(history.getByLabel('Von Monat')).toHaveValue('');
   await expect(history.getByLabel('Bis Monat')).toHaveValue('');
   await expect(history.getByRole('alert')).toHaveCount(0);
