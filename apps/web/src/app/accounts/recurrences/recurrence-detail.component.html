@@ -80,7 +80,7 @@
     <tbf-recurrence-delete
       [accountId]="accountId()"
       [recurrenceId]="recurrenceId()"
-      (cancelled)="deleteTarget.set('')"
+      (cancelled)="cancelDelete()"
       (deleted)="completeDelete()"
       (deactivate)="deleteTarget.set(''); changeLifecycle()"
     />
@@ -99,7 +99,7 @@
         [accountId]="target.accountId"
         [recurrenceId]="target.recurrenceId"
         [revisionId]="target.revisionId"
-        (cancelled)="discardTarget.set(null)"
+        (cancelled)="cancelDiscard()"
         (discarded)="completeDiscard($event)"
       />
     }
@@ -296,6 +296,7 @@
       [text]="section() !== 'revisions'"
       type="button"
       [attr.aria-current]="section() === 'revisions' ? 'page' : null"
+      #revisionsTab
       (click)="openSection('revisions')"
     >
       Versionen
@@ -688,6 +689,7 @@
               <button
                 type="button"
                 class="revision-link"
+                #discardTrigger
                 (click)="openDiscard(selection.revision.id)"
               >
                 Letzte Version verwerfen

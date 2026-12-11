@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  type AfterViewInit,
+  type OnInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -12,6 +12,10 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ButtonModule } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { InputText } from 'primeng/inputtext';
+import { Message } from 'primeng/message';
 import type { RecurrenceDeletePreviewSchema } from '@tobu/contracts/recurrences';
 import { RecurrenceDetailService } from './recurrence-detail.service';
 
@@ -19,68 +23,9 @@ import { RecurrenceDetailService } from './recurrence-detail.service';
   selector: 'tbf-recurrence-delete',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recurrence-delete.component.html',
-  styles: `
-    dialog {
-      position: fixed;
-      inset: 0;
-      margin: auto;
-      box-sizing: border-box;
-      inline-size: min(30rem, calc(100vw - 2rem));
-      block-size: fit-content;
-      max-block-size: calc(100dvh - 2rem);
-      padding: 1.25rem;
-      border: 1px solid var(--surface-border);
-      border-radius: 0.75rem;
-      background: var(--surface-card);
-      color: var(--text-color);
-      overflow-wrap: anywhere;
-      overflow: auto;
-      line-height: 1.45;
-    }
-
-    dialog::backdrop {
-      background: rgb(0 0 0 / 40%);
-    }
-
-    h3 {
-      margin-block: 0 0.75rem;
-      font-weight: 600;
-    }
-
-    ul {
-      margin-block: 0.65rem;
-      padding-inline-start: 1.15rem;
-      list-style: disc;
-    }
-
-    form {
-      display: grid;
-      gap: 0.5rem;
-      margin-block: 1rem;
-    }
-
-    input,
-    button {
-      min-block-size: 2.5rem;
-      border: 1px solid var(--surface-border);
-      border-radius: 0.375rem;
-      padding: 0.4rem 0.7rem;
-      background: var(--surface-card);
-      color: var(--text-color);
-      font: inherit;
-    }
-
-    button[type='submit']:enabled {
-      background: var(--red-700, #b91c1c);
-      color: white;
-    }
-
-    button:disabled {
-      opacity: 0.65;
-    }
-  `,
+  imports: [ButtonModule, Dialog, InputText, Message],
 })
-export class RecurrenceDeleteComponent implements AfterViewInit {
+export class RecurrenceDeleteComponent implements OnInit {
   readonly accountId = input.required<string>();
   readonly recurrenceId = input.required<string>();
   readonly cancelled = output<void>();
@@ -89,8 +34,8 @@ export class RecurrenceDeleteComponent implements AfterViewInit {
 
   private readonly service = inject(RecurrenceDetailService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  protected readonly dialogHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('dialogHeading');
   protected readonly preview = signal<ReturnType<
     typeof RecurrenceDeletePreviewSchema.parse
   > | null>(null);
@@ -99,24 +44,28 @@ export class RecurrenceDeleteComponent implements AfterViewInit {
   protected readonly error = signal('');
   protected readonly pendingProof = signal('');
 
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
+  ngOnInit(): void {
     this.load();
   }
 
-  protected cancel(event?: Event): void {
-    event?.preventDefault();
+  protected cancel(): void {
     if (this.busy()) return;
-    this.dialog().nativeElement.close();
     this.cancelled.emit();
   }
 
   protected offerDeactivation(): void {
-    this.dialog().nativeElement.close();
     this.deactivate.emit();
   }
 
+  protected readonly dialogKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancel();
+  };
+
   protected load(message = ''): void {
+    this.dialogHeading()?.nativeElement.focus();
     this.busy.set(true);
     this.preview.set(null);
     this.title.set('');
@@ -145,6 +94,7 @@ export class RecurrenceDeleteComponent implements AfterViewInit {
       this.title() !== preview.title
     )
       return;
+    this.dialogHeading()?.nativeElement.focus();
     this.busy.set(true);
     this.error.set('');
     this.service
@@ -177,6 +127,7 @@ export class RecurrenceDeleteComponent implements AfterViewInit {
   }
 
   protected verify(): void {
+    this.dialogHeading()?.nativeElement.focus();
     this.busy.set(true);
     this.error.set('');
     this.service
@@ -204,7 +155,6 @@ export class RecurrenceDeleteComponent implements AfterViewInit {
   }
 
   private complete(): void {
-    this.dialog().nativeElement.close();
     this.deleted.emit();
   }
 }

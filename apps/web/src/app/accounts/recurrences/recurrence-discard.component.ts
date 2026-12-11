@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
-  type AfterViewInit,
+  type OnInit,
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
@@ -12,6 +12,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Checkbox } from 'primeng/checkbox';
+import { RadioButton } from 'primeng/radiobutton';
+import { ButtonModule } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
+import { Message } from 'primeng/message';
 import type {
   RecurrenceDiscardPreviewSchema,
   RecurrenceDiscardSchema,
@@ -24,54 +30,9 @@ type Request = ReturnType<typeof RecurrenceDiscardSchema.parse>;
   selector: 'tbf-recurrence-discard',
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './recurrence-discard.component.html',
-  styles: `
-    dialog {
-      position: fixed;
-      inset: 0;
-      margin: auto;
-      box-sizing: border-box;
-      inline-size: min(32rem, calc(100vw - 2rem));
-      block-size: fit-content;
-      max-block-size: calc(100dvh - 2rem);
-      overflow: auto;
-      padding: 1.25rem;
-      border: 1px solid var(--surface-border);
-      border-radius: 0.75rem;
-      background: var(--surface-card);
-      color: var(--text-color);
-      line-height: 1.45;
-      overflow-wrap: anywhere;
-    }
-
-    dialog::backdrop {
-      background: rgb(0 0 0 / 40%);
-    }
-    h3 {
-      margin: 0;
-      font-weight: 600;
-    }
-    ul {
-      list-style: disc;
-      padding-inline-start: 1.15rem;
-    }
-    label {
-      display: block;
-      margin-block: 0.45rem;
-    }
-    button {
-      margin: 0.5rem 0.5rem 0 0;
-      min-block-size: 2.5rem;
-      padding: 0.4rem 0.75rem;
-      border: 1px solid var(--surface-border);
-      border-radius: 0.375rem;
-      color: var(--text-color);
-    }
-    button:disabled {
-      opacity: 0.65;
-    }
-  `,
+  imports: [ButtonModule, Checkbox, Dialog, FormsModule, Message, RadioButton],
 })
-export class RecurrenceDiscardComponent implements AfterViewInit {
+export class RecurrenceDiscardComponent implements OnInit {
   readonly accountId = input.required<string>();
   readonly recurrenceId = input.required<string>();
   readonly revisionId = input.required<string>();
@@ -79,8 +40,8 @@ export class RecurrenceDiscardComponent implements AfterViewInit {
   readonly discarded = output<string>();
   private readonly service = inject(RecurrenceDetailService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly dialog =
-    viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  protected readonly dialogHeading =
+    viewChild<ElementRef<HTMLHeadingElement>>('dialogHeading');
   protected readonly preview = signal<ReturnType<
     typeof RecurrenceDiscardPreviewSchema.parse
   > | null>(null);
@@ -90,19 +51,24 @@ export class RecurrenceDiscardComponent implements AfterViewInit {
   protected readonly message = signal('');
   protected readonly unresolved = signal<Request | null>(null);
 
-  ngAfterViewInit(): void {
-    this.dialog().nativeElement.showModal();
+  ngOnInit(): void {
     this.load();
   }
 
-  protected cancel(event?: Event): void {
-    event?.preventDefault();
+  protected cancel(): void {
     if (this.busy()) return;
-    this.dialog().nativeElement.close();
     this.cancelled.emit();
   }
 
+  protected readonly dialogKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancel();
+  };
+
   protected load(message = ''): void {
+    this.dialogHeading()?.nativeElement.focus();
     this.busy.set(true);
     this.message.set(message);
     this.preview.set(null);
@@ -158,6 +124,7 @@ export class RecurrenceDiscardComponent implements AfterViewInit {
   }
 
   private submit(request: Request): void {
+    this.dialogHeading()?.nativeElement.focus();
     this.busy.set(true);
     this.message.set('');
     this.service
@@ -165,7 +132,6 @@ export class RecurrenceDiscardComponent implements AfterViewInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: ({ recurrence }) => {
-          this.dialog().nativeElement.close();
           this.discarded.emit(recurrence.currentRevision.id);
         },
         error: (error: unknown) => {

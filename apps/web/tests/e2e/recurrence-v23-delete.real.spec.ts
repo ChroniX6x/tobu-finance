@@ -90,6 +90,8 @@ function deleteDialogControls(page: Page) {
   const actionMenu = page.getByRole('menu', { name: 'Vorlagenaktionen' });
   const open = async () => {
     await actions.press('Enter');
+    await expect(actions).toHaveAttribute('aria-expanded', 'true');
+    await expect(actionMenu).toBeFocused();
     await actionMenu.press('Home');
     await actionMenu.press('Enter');
     await expect(dialog).toBeVisible();
@@ -206,8 +208,10 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
   });
   await actionMenu.press('Escape');
   await expect(actions).toBeFocused();
+  await expect(actionMenu).toBeHidden();
   const mobileViewport = { width: 390, height: 844 };
   await page.setViewportSize(mobileViewport);
+  await expect(page.locator('.master-panel')).toBeHidden();
   await open();
   await expect(dialog).toContainText(
     'Offene automatisch erzeugte Buchungen: 2',
@@ -215,6 +219,7 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
   await expect(dialog).toContainText('Teilbuchungen: 1');
   await expect(dialog).toContainText('Ausgesetzte Termine: 1');
   await expect(dialog).toContainText('V23 Bearbeiteter Abschlag');
+  await expect(dialog.locator('form')).toHaveCSS('flex-direction', 'column');
   const modal = await dialog.boundingBox();
   if (!modal) throw new Error('Löschdialog fehlt im mobilen Viewport.');
   expect(
@@ -225,9 +230,14 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
   ).toBeLessThan(3);
   await page.screenshot({
     path: testInfo.outputPath('v23-mobile-preview.png'),
+    animations: 'disabled',
   });
+  await expect(
+    dialog.getByRole('heading', { name: 'Vorlage vollständig löschen' }),
+  ).toBeFocused();
   await dialog.getByRole('button', { name: 'Schließen' }).press('Escape');
   await expect(dialog).toBeHidden();
+  await expect(actions).toBeFocused();
   expect(await preview()).toEqual(before);
   await open();
   const input = dialog.getByLabel('Vorlagennamen eingeben');
@@ -250,6 +260,10 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
   await expect(input).toHaveValue('');
   await expect(confirm).toBeDisabled();
 
+  let releaseDeleteResponse: () => void = () => undefined;
+  const holdDeleteResponse = new Promise<void>((resolve) => {
+    releaseDeleteResponse = resolve;
+  });
   await page.route(
     (url) => url.pathname === root,
     async (intercepted) => {
@@ -263,6 +277,7 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
       }
       const result = await intercepted.fetch();
       expect(result.status()).toBe(204);
+      await holdDeleteResponse;
       await intercepted.abort();
     },
   );
@@ -272,7 +287,14 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
   );
   await input.fill(title);
   await expect(confirm).toBeEnabled();
-  await confirm.press('Enter');
+  try {
+    await confirm.press('Enter');
+    await expect(dialog.getByRole('status')).toContainText('Bitte warten');
+    await dialog.getByRole('heading').press('Escape');
+    await expect(dialog).toBeVisible();
+  } finally {
+    releaseDeleteResponse();
+  }
   expect(await capturedApiJson(await verified)).toEqual({ state: 'deleted' });
   await expect(panel).toBeHidden();
   const list = page.getByRole('list', { name: 'Buchungsvorlagen' });
@@ -307,7 +329,7 @@ test('V23 owner confirms deletion by name and recovers a lost reply', async ({
 
 test('V23 owner can open deactivation from a blocked deletion', async ({
   page,
-}) => {
+}, testInfo) => {
   const {
     route,
     current,
@@ -318,16 +340,26 @@ test('V23 owner can open deactivation from a blocked deletion', async ({
     status: 'booked',
     bookDate: `${current}-14T00:00:00.000Z`,
   });
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 1440, height: 920 });
   await page.goto(
     `${route}/recurrences/${blocked.recurrence.id}?view=templates`,
   );
+  await page.locator('.config-button').click();
+  const settings = page.locator('.layout-config-sidebar');
+  await settings.getByRole('button', { name: 'Light', exact: true }).click();
+  await settings.locator('.p-drawer-close-button').click();
+  await expect(settings).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/app-dark/);
   const { dialog, open } = deleteDialogControls(page);
   await open();
   await expect(dialog).toContainText('Gebuchte Buchungen: 1');
   await expect(
     dialog.getByRole('button', { name: 'Endgültig löschen' }),
   ).toHaveCount(0);
+  await dialog.screenshot({
+    path: testInfo.outputPath('v23-desktop-hell.png'),
+    animations: 'disabled',
+  });
   await dialog
     .getByRole('button', { name: 'Deaktivieren', exact: true })
     .click();

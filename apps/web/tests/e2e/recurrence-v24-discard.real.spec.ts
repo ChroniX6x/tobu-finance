@@ -154,12 +154,21 @@ test('V24 confirms the latest revision, verifies a lost reply and shows the prev
   await open.press('Enter');
   await expect(dialog).toContainText('Version 1 „V24 ursprüngliche Miete“');
   await expect(dialog).toContainText('V24 bearbeitete offene Buchung');
+  await expect(dialog.locator('form')).toHaveCSS('flex-direction', 'column');
   await expect(confirm).toBeDisabled();
   await page.screenshot({
     path: testInfo.outputPath('v24-mobile-preview.png'),
+    animations: 'disabled',
   });
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await dialog.screenshot({
+    path: testInfo.outputPath('v24-desktop-dunkel.png'),
+    animations: 'disabled',
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
   await dialog.getByRole('button', { name: 'Schließen' }).press('Escape');
   await expect(dialog).toBeHidden();
+  await expect(open).toBeFocused();
   await expect(
     history.getByRole('heading', { name: 'Konfiguration der Version 2' }),
   ).toBeVisible();
@@ -214,10 +223,26 @@ test('V24 confirms the latest revision, verifies a lost reply and shows the prev
     status: 'booked',
     bookDate: `${current}-10T00:00:00.000Z`,
   });
+  await page.setViewportSize({ width: 1440, height: 920 });
   await page.goto(revisionsPath(blocked));
+  await page.locator('.config-button').click();
+  const settings = page.locator('.layout-config-sidebar');
+  await settings.getByRole('button', { name: 'Light', exact: true }).click();
+  await settings.locator('.p-drawer-close-button').click();
+  await expect(settings).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/app-dark/);
   await open.press('Enter');
   await expect(dialog).toContainText(
     'Gebuchte Buchungen sperren die Rücknahme',
   );
   await expect(confirm).toHaveCount(0);
+  await dialog.screenshot({
+    path: testInfo.outputPath('v24-desktop-hell.png'),
+    animations: 'disabled',
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await dialog.screenshot({
+    path: testInfo.outputPath('v24-mobil-hell.png'),
+    animations: 'disabled',
+  });
 });

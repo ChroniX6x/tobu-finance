@@ -1,10 +1,33 @@
-<dialog #dialog aria-labelledby="discard-title" (cancel)="cancel($event)">
-  <h3 id="discard-title">Letzte Version verwerfen</h3>
+<p-dialog
+  appendTo="body"
+  [visible]="true"
+  [modal]="true"
+  [blockScroll]="true"
+  [closable]="false"
+  [closeOnEscape]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [focusOnShow]="false"
+  [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+  [contentStyle]="{ 'overflow-wrap': 'anywhere' }"
+  [pt]="{ root: { onKeydown: dialogKeydown } }"
+  (onShow)="dialogHeading()?.nativeElement?.focus()"
+>
+  <ng-template #header let-titleId="ariaLabelledBy">
+    <h3
+      #dialogHeading
+      [id]="titleId"
+      [attr.tabindex]="busy() ? 0 : -1"
+      class="m-0"
+    >
+      Letzte Version verwerfen
+    </h3>
+  </ng-template>
   @if (message()) {
-    <p role="alert">{{ message() }}</p>
+    <p-message severity="error">{{ message() }}</p-message>
   }
   @if (unresolved()) {
-    <button type="button" [disabled]="busy()" (click)="verify()">
+    <button pButton type="button" [disabled]="busy()" (click)="verify()">
       Ergebnis prüfen
     </button>
   } @else if (preview(); as value) {
@@ -16,7 +39,7 @@
     } @else {
       <p>Es gibt keine frühere gültige Version.</p>
     }
-    <ul>
+    <ul class="list-disc pl-4 my-3">
       <li>
         Betroffene offene automatisch erzeugte Buchungen:
         {{ value.generatedPendingCount }}
@@ -26,52 +49,68 @@
     </ul>
     @if (value.editedPending.length) {
       <p>Bearbeitete offene Buchungen:</p>
-      <ul>
+      <ul class="list-disc pl-4 my-2">
         @for (item of value.editedPending; track item.id) {
           <li>{{ item.title }}</li>
         }
       </ul>
     }
     @if (value.canDiscard) {
-      <form (submit)="$event.preventDefault(); confirm()">
+      <form
+        class="flex flex-col items-start gap-3 my-3"
+        (submit)="$event.preventDefault(); confirm()"
+      >
         @if (value.generatedPendingCount) {
-          <label
-            ><input
-              #confirmation
-              type="checkbox"
-              [checked]="confirmedPending()"
-              (change)="confirmedPending.set(confirmation.checked)"
+          <div class="flex items-start gap-2">
+            <p-checkbox
+              inputId="discard-confirm-pending"
+              [binary]="true"
+              [ngModel]="confirmedPending()"
+              (ngModelChange)="confirmedPending.set($event)"
+              [ngModelOptions]="{ standalone: true }"
               [disabled]="busy()"
             />
-            Offene Buchungen und Teilbuchungen entfernen</label
-          >
+            <label for="discard-confirm-pending"
+              >Offene Buchungen und Teilbuchungen entfernen</label
+            >
+          </div>
         }
         @if (value.requiresCurrentChoice) {
-          <fieldset [disabled]="busy()">
+          <fieldset class="border-0 p-0 m-0" [disabled]="busy()">
             <legend>
               Termin im aktuellen Kontomonat {{ value.currentMonth }}
             </legend>
-            <label
-              ><input
-                type="radio"
+            <div class="flex items-start gap-2 py-1">
+              <p-radiobutton
+                inputId="discard-month-create"
                 name="discard-month"
-                [checked]="choice() === 'create'"
-                (change)="choice.set('create')"
+                value="create"
+                [ngModel]="choice()"
+                (ngModelChange)="choice.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="busy()"
               />
-              Jetzt offene Buchung erzeugen</label
-            >
-            <label
-              ><input
-                type="radio"
+              <label for="discard-month-create"
+                >Jetzt offene Buchung erzeugen</label
+              >
+            </div>
+            <div class="flex items-start gap-2 py-1">
+              <p-radiobutton
+                inputId="discard-month-skip"
                 name="discard-month"
-                [checked]="choice() === 'skip'"
-                (change)="choice.set('skip')"
+                value="skip"
+                [ngModel]="choice()"
+                (ngModelChange)="choice.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="busy()"
               />
-              Diesen Monat aussetzen</label
-            >
+              <label for="discard-month-skip">Diesen Monat aussetzen</label>
+            </div>
           </fieldset>
         }
         <button
+          pButton
+          severity="danger"
           type="submit"
           [disabled]="
             busy() ||
@@ -107,7 +146,16 @@
   @if (busy()) {
     <p role="status">Bitte warten …</p>
   }
-  <button type="button" [disabled]="busy()" (click)="cancel()">
-    Schließen
-  </button>
-</dialog>
+  <ng-template #footer>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      Schließen
+    </button>
+  </ng-template>
+</p-dialog>

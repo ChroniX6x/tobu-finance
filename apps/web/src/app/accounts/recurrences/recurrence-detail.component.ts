@@ -13,6 +13,7 @@ import {
   computed,
   DestroyRef,
   ElementRef,
+  Injector,
   inject,
   input,
   output,
@@ -120,6 +121,10 @@ export class RecurrenceDetailComponent {
   protected readonly deleteTarget = signal('');
   private readonly deleteMenuTrigger =
     viewChild<ElementRef<HTMLButtonElement>>('deleteMenuTrigger');
+  private readonly discardTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('discardTrigger');
+  private readonly revisionsTab =
+    viewChild<ElementRef<HTMLButtonElement>>('revisionsTab');
   protected readonly deleteActions: MenuItem[] = [
     {
       label: 'Vorlage löschen',
@@ -145,6 +150,7 @@ export class RecurrenceDetailComponent {
   );
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   private occurrenceTrigger: HTMLElement | null = null;
   private readonly occurrenceCancel =
     viewChild<ElementRef<HTMLButtonElement>>('occurrenceCancel');
@@ -820,6 +826,26 @@ export class RecurrenceDetailComponent {
   protected completeDiscard(revisionId: string): void {
     this.discardTarget.set(null);
     void this.navigateQuery({ revisionId, revisionsCursor: null });
+    this.restoreDialogFocus(this.revisionsTab()?.nativeElement);
+  }
+
+  protected cancelDiscard(): void {
+    this.discardTarget.set(null);
+    this.restoreDialogFocus(this.discardTrigger()?.nativeElement);
+  }
+
+  protected cancelDelete(): void {
+    this.deleteTarget.set('');
+    this.restoreDialogFocus(this.deleteMenuTrigger()?.nativeElement);
+  }
+
+  private restoreDialogFocus(trigger?: HTMLButtonElement): void {
+    afterNextRender(
+      () => {
+        if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   protected revisionDate(instant: string): string {
