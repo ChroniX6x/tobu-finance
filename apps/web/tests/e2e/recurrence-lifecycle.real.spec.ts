@@ -81,10 +81,16 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     await page
       .getByRole('menuitem', { name: 'Deaktivieren', exact: true })
       .click();
-    await expect(
-      page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
-    ).toBeVisible();
-    const pendingLink = page.getByRole('link', {
+    const confirmation = page.getByRole('alertdialog', {
+      name: 'Vorlage deaktivieren?',
+    });
+    const panel = page.getByRole('complementary', { name: 'Vorlagendetails' });
+    const closeDetails = panel.getByRole('button', {
+      name: 'Schließen',
+      exact: true,
+    });
+    await expect(confirmation).toBeVisible();
+    const pendingLink = confirmation.getByRole('link', {
       name: `${currentMonth} · Lifecycle pending bill`,
     });
     await expect(pendingLink).toBeVisible();
@@ -101,10 +107,11 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     );
     await expect(page.locator('#title')).toHaveValue('Lifecycle pending bill');
     await page.goBack();
-    await expect(
-      page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation
+      .getByRole('button', { name: 'Abbrechen', exact: true })
+      .click();
+    await expect(confirmation).toBeHidden();
     expect(
       (
         await client
@@ -114,15 +121,15 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
       )?.isActive,
     ).toBe(true);
 
-    await page.getByRole('button', { name: 'Schließen' }).click();
+    await closeDetails.click();
     await page.getByRole('button', { name: /^Aktionen für / }).click();
     await page
       .getByRole('menuitem', { name: 'Deaktivieren', exact: true })
       .click();
-    await expect(
-      page.getByRole('alertdialog', { name: 'Vorlage deaktivieren?' }),
-    ).toBeVisible();
-    await page.getByRole('button', { name: 'Vorlage deaktivieren' }).click();
+    await expect(confirmation).toBeVisible();
+    await confirmation
+      .getByRole('button', { name: 'Vorlage deaktivieren', exact: true })
+      .click();
     await expect(
       page
         .getByRole('complementary', { name: 'Vorlagendetails' })
@@ -162,7 +169,8 @@ test('V13 real browser: pending links are reviewed before deactivation and remai
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(390);
-    await page.getByRole('button', { name: 'Schließen' }).click();
+    await expect(confirmation).toBeHidden();
+    await closeDetails.click();
     await expect(page).toHaveURL((url) =>
       url.pathname.endsWith('/transactions/recurrences'),
     );
@@ -583,7 +591,9 @@ test('V13 real browser: a delayed pending preview cannot cross an account switch
     await expect(confirmation).not.toContainText(
       'Account A private pending title',
     );
-    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await confirmation
+      .getByRole('button', { name: 'Abbrechen', exact: true })
+      .click();
     await expect(confirmation).not.toBeVisible();
   } finally {
     releasePending();
