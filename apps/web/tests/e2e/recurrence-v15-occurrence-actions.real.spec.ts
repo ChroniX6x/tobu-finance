@@ -103,7 +103,7 @@ test('V15 confirms a skip and releases the current month from mobile history', a
     });
     const cancel = dialog.getByRole('button', { name: 'Abbrechen' });
     await expect(cancel).toBeFocused();
-    await cancel.press('Enter');
+    await cancel.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(skip).toBeFocused();
     await expect(
@@ -153,11 +153,19 @@ test('V15 skips and restores a future occurrence in the desktop preview', async 
     .filter({ hasText: `${nextMonth}/${year}` });
   await test.step('skip the next month and verify the preview', async () => {
     await page.goto(`${detailPath}?view=templates`);
+    await page.locator('.config-button').click();
+    const settings = page.locator('.layout-config-sidebar');
+    await settings.getByRole('button', { name: 'Light', exact: true }).click();
+    await settings.locator('.p-drawer-close-button').click();
+    await expect(settings).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/app-dark/);
     await next.getByRole('button', { name: 'Diesen Termin aussetzen' }).click();
-    await page
-      .getByRole('alertdialog', { name: 'Termin aussetzen?' })
-      .getByRole('button', { name: 'Aussetzen bestätigen' })
-      .click();
+    const dialog = page.getByRole('alertdialog', { name: 'Termin aussetzen?' });
+    await dialog.screenshot({
+      path: testInfo.outputPath('skip-confirm-desktop-hell.png'),
+      animations: 'disabled',
+    });
+    await dialog.getByRole('button', { name: 'Aussetzen bestätigen' }).click();
     await expect(next.getByText('Ausgesetzt', { exact: true })).toBeVisible();
     await preview.screenshot({
       path: testInfo.outputPath('skip-preview-desktop.png'),

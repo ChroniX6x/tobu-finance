@@ -96,17 +96,10 @@
   padding: 0.85rem;
 }
 
-.lifecycle-confirmation ul {
+.lifecycle-pending-bookings {
   max-height: 15rem;
   overflow: auto;
   padding-left: 1.25rem;
-}
-
-.lifecycle-confirmation-actions {
-  display: flex;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 .detail-card h3 {
@@ -377,16 +370,4 @@ dd {
   .history-row-actions {
     grid-column: 1 / -1;
   }
-}
-.occurrence-confirmation {
-  margin: 0.75rem;
-  padding: 1rem;
-  border: 1px solid var(--surface-border);
-  border-radius: 0.5rem;
-}
-
-.occurrence-confirmation-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }

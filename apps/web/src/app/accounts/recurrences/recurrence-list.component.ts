@@ -10,6 +10,7 @@ import {
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
@@ -27,15 +28,11 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
-  EMPTY,
   map,
   of,
   switchMap,
 } from 'rxjs';
-import {
-  RecurrenceListQuerySchema,
-  RecurrenceMutationResultSchema,
-} from '@tobu/contracts/recurrences';
+import { RecurrenceListQuerySchema } from '@tobu/contracts/recurrences';
 import { MasterDataApiService } from '../account-management/master-data/services/master-data-api.service';
 import type { AccountMasterDataResponse } from '../account-management/master-data/account-master-data.models';
 import {
@@ -43,7 +40,7 @@ import {
   RecurrenceListState,
 } from './recurrence-list.state';
 import { RecurrenceDetailComponent } from './recurrence-detail.component';
-import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
+import { RecurrenceActivationDialogComponent } from './recurrence-activation-dialog.component';
 import {
   RecurrenceListReturn,
   recurrenceListParams,
@@ -102,6 +99,7 @@ function parseListQuery(raw: Record<string, string | undefined>): {
     SelectModule,
     TagModule,
     RecurrenceDetailComponent,
+    RecurrenceActivationDialogComponent,
   ],
   templateUrl: './recurrence-list.component.html',
   styleUrl: './recurrence-list.component.scss',
@@ -114,7 +112,7 @@ export class RecurrenceListComponent {
   private readonly router = inject(Router);
   private readonly store = inject(Store);
   private readonly masterData = inject(MasterDataApiService);
-  private readonly lifecycle = inject(RecurrenceLifecycleService);
+  private readonly activation = viewChild(RecurrenceActivationDialogComponent);
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly listReturn = inject(RecurrenceListReturn);
@@ -143,7 +141,9 @@ export class RecurrenceListComponent {
   protected readonly direction = signal<'asc' | 'desc'>('asc');
   protected readonly filterError = signal(false);
   protected readonly lifecycleError = signal('');
-  protected readonly lifecycleBusyId = signal<string | null>(null);
+  protected readonly lifecycleBusyId = computed(
+    () => this.activation()?.busyId() ?? null,
+  );
   protected readonly categoryOptions = computed(() => [
     { label: 'Alle Kategorien', value: '' },
     ...this.categories().map(({ categoryId, name }) => ({
@@ -492,63 +492,24 @@ export class RecurrenceListComponent {
       );
       return;
     }
-    if (
-      !window.confirm(
-        'Vorlage aktivieren? Vergangene Monate werden nicht nachgeholt.',
-      )
-    )
-      return;
     this.lifecycleError.set('');
-    this.lifecycleBusyId.set(item.recurrence.id);
-    const request = (currentChoice?: 'create' | 'skip') =>
-      this.lifecycle.change(this.accountId(), item.recurrence.id, activate, {
-        expectedVersion: item.recurrence.mutationVersion,
-        commandId: crypto.randomUUID(),
-        ...(currentChoice ? { currentChoice } : {}),
-      });
-    request()
-      .pipe(
-        catchError((error: unknown) => {
-          const body = error as { error?: { code?: string } };
-          if (activate && body.error?.code === 'CURRENT_CHOICE_REQUIRED') {
-            const answer = window.prompt(
-              'Der aktuelle Monat ist fällig. Gib „erzeugen“ oder „auslassen“ ein. Abbrechen beendet die Aktivierung.',
-            );
-            if (answer === null) return EMPTY;
-            const choice =
-              answer.trim().toLowerCase() === 'erzeugen'
-                ? 'create'
-                : answer.trim().toLowerCase() === 'auslassen'
-                  ? 'skip'
-                  : null;
-            if (!choice) throw new Error('Ungültige Auswahl');
-            return request(choice);
-          }
-          throw error;
-        }),
-      )
-      .subscribe({
-        next: (value) => {
-          RecurrenceMutationResultSchema.parse(value);
-          this.lifecycleError.set('');
-          this.lifecycleBusyId.set(null);
-          this.retry();
-        },
-        error: (error: unknown) => {
-          const body = error as { error?: { code?: string } };
-          this.lifecycleBusyId.set(null);
-          this.lifecycleError.set(
-            body.error?.code === 'VERSION_STALE'
-              ? 'Die Vorlage wurde zwischenzeitlich geändert. Die Liste wurde aktualisiert; bitte prüfe den aktuellen Status.'
-              : 'Die Vorlage konnte nicht aktiviert werden. Bitte prüfe den Status und versuche es erneut.',
-          );
-          this.retry();
-        },
-        complete: () => {
-          if (this.lifecycleBusyId() === item.recurrence.id)
-            this.lifecycleBusyId.set(null);
-        },
-      });
+    this.activation()?.open({
+      accountId: this.accountId(),
+      recurrenceId: item.recurrence.id,
+      expectedVersion: item.recurrence.mutationVersion,
+      trigger: this.host.nativeElement.querySelector<HTMLElement>(
+        `[aria-controls="recurrence-menu-${item.recurrence.id}"]`,
+      ),
+    });
+  }
+
+  protected activationFailed(stale: boolean): void {
+    this.lifecycleError.set(
+      stale
+        ? 'Die Vorlage wurde zwischenzeitlich geändert. Die Liste wurde aktualisiert; bitte prüfe den aktuellen Status.'
+        : 'Die Vorlage konnte nicht aktiviert werden. Bitte prüfe den Status und versuche es erneut.',
+    );
+    this.retry();
   }
 
   protected categoryName(item: {

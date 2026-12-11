@@ -14,7 +14,6 @@ import {
   DestroyRef,
   ElementRef,
   inject,
-  Injector,
   input,
   output,
   signal,
@@ -24,6 +23,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { Dialog } from 'primeng/dialog';
 import type { MenuItem } from 'primeng/api';
 import { Menu } from 'primeng/menu';
 import { Message } from 'primeng/message';
@@ -45,7 +45,6 @@ import {
   catchError,
   combineLatest,
   distinctUntilChanged,
-  EMPTY,
   map,
   type Observable,
   of,
@@ -56,6 +55,7 @@ import { RecurrenceDetailService } from './recurrence-detail.service';
 import { RecurrenceDeleteComponent } from './recurrence-delete.component';
 import { RecurrenceDiscardComponent } from './recurrence-discard.component';
 import { RecurrenceLifecycleService } from './recurrence-lifecycle.service';
+import { RecurrenceActivationDialogComponent } from './recurrence-activation-dialog.component';
 import { RecurrenceOccurrenceActionsService } from './recurrence-occurrence-actions.service';
 import { recurrenceListParams } from './recurrence-navigation';
 import {
@@ -74,6 +74,7 @@ type Occurrence = History['items'][number];
 type OccurrenceAction = {
   accountId: string;
   recurrenceId: string;
+  section: Section;
   month: string;
   action: 'skip' | 'unskip';
   version: number;
@@ -97,11 +98,13 @@ type Screen =
     NgTemplateOutlet,
     RouterLink,
     ButtonModule,
+    Dialog,
     Menu,
     Message,
     Tag,
     RecurrenceDeleteComponent,
     RecurrenceDiscardComponent,
+    RecurrenceActivationDialogComponent,
   ],
   templateUrl: './recurrence-detail.component.html',
   styleUrl: './recurrence-detail.component.scss',
@@ -142,10 +145,15 @@ export class RecurrenceDetailComponent {
   );
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
   private occurrenceTrigger: HTMLElement | null = null;
-  private lifecyclePreviewAccountId: string | null = null;
-  private lifecyclePreviewRecurrenceId: string | null = null;
+  private readonly occurrenceCancel =
+    viewChild<ElementRef<HTMLButtonElement>>('occurrenceCancel');
+  private readonly deactivationCancel =
+    viewChild<ElementRef<HTMLButtonElement>>('deactivationCancel');
+  private readonly lifecycleTrigger =
+    viewChild<ElementRef<HTMLButtonElement>>('lifecycleTrigger');
+  private readonly activation = viewChild(RecurrenceActivationDialogComponent);
+  private dialogScope = '';
   private lifecyclePreviewRequest = 0;
   private occurrenceRequest = 0;
   private readonly occurrenceReload = signal(0);
@@ -154,7 +162,10 @@ export class RecurrenceDetailComponent {
   protected readonly occurrenceError = signal('');
 
   protected readonly loading = signal(true);
-  protected readonly lifecycleBusy = signal(false);
+  private readonly deactivating = signal(false);
+  protected readonly lifecycleBusy = computed(
+    () => this.deactivating() || this.activation()?.busyId() != null,
+  );
   protected readonly lifecycleError = signal('');
   protected readonly pendingPreview = signal<History['items'] | null>(null);
   protected readonly pendingLoading = signal(false);
@@ -243,16 +254,14 @@ export class RecurrenceDetailComponent {
           (left, right) => JSON.stringify(left) === JSON.stringify(right),
         ),
         tap((value) => {
-          if (
-            value.accountId !== this.lifecyclePreviewAccountId ||
-            value.recurrenceId !== this.lifecyclePreviewRecurrenceId
-          ) {
-            this.lifecyclePreviewAccountId = value.accountId;
-            this.lifecyclePreviewRecurrenceId = value.recurrenceId;
+          const scope = `${value.accountId}/${value.recurrenceId}/${value.section}`;
+          if (scope !== this.dialogScope) {
+            this.dialogScope = scope;
             this.lifecyclePreviewRequest += 1;
             this.occurrenceRequest += 1;
             this.pendingPreview.set(null);
             this.pendingLoading.set(false);
+            this.deactivating.set(false);
             this.lifecycleError.set('');
             this.occurrenceDialog.set(null);
             this.occurrenceTrigger = null;
@@ -343,6 +352,7 @@ export class RecurrenceDetailComponent {
     this.occurrenceTrigger = focused instanceof HTMLElement ? focused : null;
     const accountId = this.accountId();
     const recurrenceId = this.recurrenceId();
+    const section = this.section();
     const parent = item?.parent;
     const displayedVersion =
       this.detail()?.recurrence.mutationVersion ??
@@ -357,7 +367,7 @@ export class RecurrenceDetailComponent {
         next: (detail) => {
           if (
             generation !== this.occurrenceRequest ||
-            !this.sameOccurrenceTarget(accountId, recurrenceId)
+            !this.sameDetailTarget(accountId, recurrenceId, section)
           )
             return;
           this.occurrenceBusy.set(false);
@@ -384,6 +394,7 @@ export class RecurrenceDetailComponent {
           this.occurrenceDialog.set({
             accountId,
             recurrenceId,
+            section,
             month,
             action,
             version: detail.recurrence.mutationVersion,
@@ -400,18 +411,11 @@ export class RecurrenceDetailComponent {
                 }
               : {}),
           });
-          afterNextRender(
-            () =>
-              this.host.nativeElement
-                .querySelector<HTMLElement>('[data-occurrence-cancel]')
-                ?.focus(),
-            { injector: this.injector },
-          );
         },
         error: () => {
           if (
             generation !== this.occurrenceRequest ||
-            !this.sameOccurrenceTarget(accountId, recurrenceId)
+            !this.sameDetailTarget(accountId, recurrenceId, section)
           )
             return;
           this.occurrenceBusy.set(false);
@@ -427,7 +431,11 @@ export class RecurrenceDetailComponent {
     if (
       !dialog ||
       this.occurrenceBusy() ||
-      !this.sameOccurrenceTarget(dialog.accountId, dialog.recurrenceId)
+      !this.sameDetailTarget(
+        dialog.accountId,
+        dialog.recurrenceId,
+        dialog.section,
+      )
     )
       return;
     const command = {
@@ -463,28 +471,54 @@ export class RecurrenceDetailComponent {
   }
 
   protected cancelOccurrenceAction(): void {
+    if (this.occurrenceBusy()) return;
     this.occurrenceDialog.set(null);
-    this.occurrenceTrigger?.focus();
-    this.occurrenceTrigger = null;
   }
 
-  private sameOccurrenceTarget(
+  protected readonly occurrenceKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelOccurrenceAction();
+  };
+
+  protected focusOccurrenceCancel(): void {
+    this.occurrenceCancel()?.nativeElement.focus();
+  }
+
+  protected restoreOccurrenceFocus(): void {
+    const trigger = this.occurrenceTrigger;
+    this.occurrenceTrigger = null;
+    if (trigger?.isConnected && !trigger.matches(':disabled')) trigger.focus();
+    else if (trigger)
+      this.host.nativeElement
+        .querySelector<HTMLElement>('.back-button')
+        ?.focus();
+  }
+
+  private sameDetailTarget(
     accountId: string,
     recurrenceId: string,
+    section: Section,
   ): boolean {
     return (
-      this.accountId() === accountId && this.recurrenceId() === recurrenceId
+      this.accountId() === accountId &&
+      this.recurrenceId() === recurrenceId &&
+      this.section() === section
     );
   }
 
   private finishOccurrenceAction(dialog: OccurrenceAction, message = ''): void {
     if (
-      !this.sameOccurrenceTarget(dialog.accountId, dialog.recurrenceId) ||
+      !this.sameDetailTarget(
+        dialog.accountId,
+        dialog.recurrenceId,
+        dialog.section,
+      ) ||
       this.occurrenceDialog() !== dialog
     )
       return;
     this.occurrenceDialog.set(null);
-    this.occurrenceTrigger = null;
     this.occurrenceBusy.set(false);
     this.occurrenceError.set(message);
     this.occurrenceReload.update((value) => value + 1);
@@ -562,27 +596,44 @@ export class RecurrenceDetailComponent {
     if (!detail || this.lifecycleBusy()) return;
     const activate = !detail.recurrence.isActive;
     if (!activate) {
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { lifecycle: 'deactivate' },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
       this.openDeactivationPreview();
       return;
     }
-    if (
-      !window.confirm(
-        'Diese Vorlage wird wieder aktiviert. Vergangene Monate werden nicht nachgeholt. Möchtest du fortfahren?',
-      )
-    )
-      return;
-    this.submitLifecycle(true);
+    this.lifecycleError.set('');
+    this.activation()?.open({
+      accountId: this.accountId(),
+      recurrenceId: detail.recurrence.id,
+      expectedVersion: detail.recurrence.mutationVersion,
+      trigger: this.lifecycleTrigger()?.nativeElement ?? null,
+    });
   }
 
   protected cancelDeactivation(): void {
+    if (this.deactivating()) return;
     this.pendingPreview.set(null);
     this.clearLifecycleIntent();
   }
 
-  protected confirmDeactivation(): void {
-    this.pendingPreview.set(null);
-    this.clearLifecycleIntent();
-    this.submitLifecycle(false);
+  protected readonly deactivationKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.cancelDeactivation();
+  };
+
+  protected focusDeactivationCancel(): void {
+    this.deactivationCancel()?.nativeElement.focus();
+  }
+
+  protected restoreDeactivationFocus(): void {
+    if (!this.pendingPreview() && !this.pendingLoading())
+      this.lifecycleTrigger()?.nativeElement.focus();
   }
 
   private clearLifecycleIntent(): void {
@@ -600,11 +651,11 @@ export class RecurrenceDetailComponent {
     if (!detail || this.pendingLoading() || this.pendingPreview()) return;
     const accountId = this.accountId();
     const recurrenceId = detail.recurrence.id;
+    const section = this.section();
     const requestId = ++this.lifecyclePreviewRequest;
     const isCurrentRequest = () =>
       this.lifecyclePreviewRequest === requestId &&
-      this.accountId() === accountId &&
-      this.recurrenceId() === recurrenceId;
+      this.sameDetailTarget(accountId, recurrenceId, section);
     this.pendingLoading.set(true);
     this.lifecycleError.set('');
     this.service
@@ -629,75 +680,58 @@ export class RecurrenceDetailComponent {
       });
   }
 
-  private submitLifecycle(
-    activate: boolean,
-    currentChoice?: 'create' | 'skip',
-  ): void {
+  protected confirmDeactivation(): void {
     const detail = this.detail();
-    if (!detail || this.lifecycleBusy()) return;
+    if (
+      !detail?.recurrence.isActive ||
+      !this.pendingPreview() ||
+      this.lifecycleBusy()
+    )
+      return;
     const accountId = this.accountId();
     const recurrenceId = detail.recurrence.id;
-    const isCurrentResource = () =>
-      this.accountId() === accountId && this.recurrenceId() === recurrenceId;
-    this.lifecycleBusy.set(true);
+    const section = this.section();
+    const generation = this.lifecyclePreviewRequest;
+    const current = () =>
+      generation === this.lifecyclePreviewRequest &&
+      this.sameDetailTarget(accountId, recurrenceId, section);
+    this.deactivating.set(true);
+    this.clearLifecycleIntent();
     this.lifecycleError.set('');
-    const run = (choice?: 'create' | 'skip') =>
-      this.lifecycle.change(accountId, recurrenceId, activate, {
+    this.lifecycle
+      .change(accountId, recurrenceId, false, {
         expectedVersion: detail.recurrence.mutationVersion,
         commandId: crypto.randomUUID(),
-        ...(choice ? { currentChoice: choice } : {}),
-      });
-    run(currentChoice)
-      .pipe(
-        catchError((error: unknown) => {
-          const body = error as { error?: { code?: string } };
-          if (activate && body.error?.code === 'CURRENT_CHOICE_REQUIRED') {
-            const answer = window.prompt(
-              'Der aktuelle Monat ist fällig. Gib „erzeugen“ oder „auslassen“ ein. Abbrechen beendet die Aktivierung.',
-            );
-            if (answer === null) return EMPTY;
-            const choice =
-              answer.trim().toLowerCase() === 'erzeugen'
-                ? 'create'
-                : answer.trim().toLowerCase() === 'auslassen'
-                  ? 'skip'
-                  : null;
-            if (!choice) throw new Error('Ungültige Auswahl');
-            return run(choice);
-          }
-          throw error;
-        }),
-        switchMap(() => this.service.loadDetail(accountId, recurrenceId)),
-      )
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (value) => {
-          if (isCurrentResource())
-            this.screen.set({ kind: 'detail', data: value });
-          this.lifecycleBusy.set(false);
+        next: () => {
+          if (!current()) return;
+          this.pendingPreview.set(null);
+          this.deactivating.set(false);
+          this.reloadLifecycle();
         },
         error: (error: unknown) => {
+          if (!current()) return;
           const body = error as { error?: { code?: string } };
-          this.lifecycleBusy.set(false);
-          if (!isCurrentResource()) return;
-          const stale = body.error?.code === 'VERSION_STALE';
-          this.lifecycleError.set(
-            stale
-              ? 'Die Vorlage wurde geändert. Der aktuelle Status wurde neu geladen.'
-              : 'Der Status konnte nicht geändert werden.',
-          );
-          if (stale) {
-            this.service.loadDetail(accountId, recurrenceId).subscribe({
-              next: (value) => {
-                if (isCurrentResource())
-                  this.screen.set({ kind: 'detail', data: value });
-              },
-            });
-          }
-        },
-        complete: () => {
-          this.lifecycleBusy.set(false);
+          this.pendingPreview.set(null);
+          this.deactivating.set(false);
+          this.lifecycleFailed(body.error?.code === 'VERSION_STALE');
         },
       });
+  }
+
+  protected reloadLifecycle(): void {
+    this.occurrenceReload.update((value) => value + 1);
+  }
+
+  protected lifecycleFailed(stale: boolean): void {
+    this.lifecycleError.set(
+      stale
+        ? 'Die Vorlage wurde geändert. Der aktuelle Status wurde neu geladen.'
+        : 'Der Status konnte nicht geändert werden.',
+    );
+    if (stale) this.reloadLifecycle();
   }
 
   protected allIntervalMonths(intervalMonths: number): string {
@@ -845,9 +879,13 @@ export class RecurrenceDetailComponent {
         this.recurrenceId(),
         ...suffix,
       ],
-      section === 'revisions'
-        ? { queryParamsHandling: 'preserve' }
-        : { queryParamsHandling: 'merge', queryParams: { revisionId: null } },
+      {
+        queryParamsHandling: 'merge',
+        queryParams: {
+          ...(section === 'revisions' ? {} : { revisionId: null }),
+          ...(section === this.section() ? {} : { lifecycle: null }),
+        },
+      },
     );
   }
 

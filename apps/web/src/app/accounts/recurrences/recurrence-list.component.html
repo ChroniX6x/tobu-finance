@@ -415,3 +415,11 @@
     </aside>
   }
 </main>
+<tbf-recurrence-activation-dialog
+  [scope]="
+    accountId() + '/' + (selectedRecurrenceId() ?? '') + '/' + detailSection()
+  "
+  idPrefix="recurrence-list-activation"
+  (activated)="retry()"
+  (failed)="activationFailed($event.stale)"
+/>

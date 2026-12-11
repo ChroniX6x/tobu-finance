@@ -31,6 +31,7 @@
           [outlined]="true"
           type="button"
           [disabled]="lifecycleBusy()"
+          #lifecycleTrigger
           (click)="changeLifecycle()"
         >
           {{
@@ -103,19 +104,33 @@
       />
     }
   }
-  @if (occurrenceDialog(); as dialog) {
-    <section
-      class="occurrence-confirmation"
-      role="alertdialog"
-      aria-labelledby="occurrence-confirm-title"
-    >
-      <h3 id="occurrence-confirm-title">
+  <p-dialog
+    [role]="'alertdialog'"
+    appendTo="body"
+    [modal]="true"
+    [visible]="!!occurrenceDialog()"
+    [closable]="!occurrenceBusy()"
+    closeAriaLabel="Terminbestätigung schließen"
+    [draggable]="false"
+    [resizable]="false"
+    [focusOnShow]="false"
+    [closeOnEscape]="false"
+    [pt]="{ root: { onKeydown: occurrenceKeydown } }"
+    [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+    (visibleChange)="!$event && cancelOccurrenceAction()"
+    (onShow)="focusOccurrenceCancel()"
+    (onHide)="restoreOccurrenceFocus()"
+  >
+    <ng-template #header let-titleId="ariaLabelledBy">
+      <h3 [id]="titleId" class="m-0">
         {{
-          dialog.action === "skip"
+          occurrenceDialog()?.action === "skip"
             ? "Termin aussetzen?"
             : "Aussetzung aufheben?"
         }}
       </h3>
+    </ng-template>
+    @if (occurrenceDialog(); as dialog) {
       <p>Termin: {{ dialog.month }}. Andere Monate bleiben regulär.</p>
       @if (dialog.pending) {
         <p>Die offene Buchung samt Teilbuchungen wird entfernt.</p>
@@ -126,10 +141,15 @@
           </p>
         }
       }
-      <div class="occurrence-confirmation-actions">
+    }
+    <ng-template #footer>
+      @if (occurrenceDialog(); as dialog) {
         <button
+          pButton
           type="button"
-          data-occurrence-cancel
+          #occurrenceCancel
+          severity="secondary"
+          [outlined]="true"
           [disabled]="occurrenceBusy()"
           (click)="cancelOccurrenceAction()"
         >
@@ -138,6 +158,7 @@
         @if (dialog.action === "unskip" && dialog.current) {
           @if (dialog.canGenerate) {
             <button
+              pButton
               type="button"
               [disabled]="occurrenceBusy()"
               (click)="confirmOccurrenceAction('generate')"
@@ -146,6 +167,7 @@
             </button>
           }
           <button
+            pButton
             type="button"
             [disabled]="occurrenceBusy()"
             (click)="confirmOccurrenceAction('release')"
@@ -154,6 +176,7 @@
           </button>
         } @else {
           <button
+            pButton
             type="button"
             [disabled]="occurrenceBusy()"
             (click)="confirmOccurrenceAction()"
@@ -165,20 +188,34 @@
             }}
           </button>
         }
-      </div>
-    </section>
-  }
+      }
+    </ng-template>
+  </p-dialog>
 
   @if (pendingLoading()) {
     <p role="status">Offene Buchungen werden geladen …</p>
   }
-  @if (pendingPreview(); as pending) {
-    <section
-      class="detail-card lifecycle-confirmation"
-      role="alertdialog"
-      aria-labelledby="deactivate-title"
-    >
-      <h3 id="deactivate-title">Vorlage deaktivieren?</h3>
+  <p-dialog
+    [role]="'alertdialog'"
+    appendTo="body"
+    [modal]="true"
+    [visible]="pendingPreview() !== null"
+    [closable]="!lifecycleBusy()"
+    closeAriaLabel="Deaktivierungsbestätigung schließen"
+    [draggable]="false"
+    [resizable]="false"
+    [focusOnShow]="false"
+    [closeOnEscape]="false"
+    [pt]="{ root: { onKeydown: deactivationKeydown } }"
+    [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+    (visibleChange)="!$event && cancelDeactivation()"
+    (onShow)="focusDeactivationCancel()"
+    (onHide)="restoreDeactivationFocus()"
+  >
+    <ng-template #header let-titleId="ariaLabelledBy">
+      <h3 [id]="titleId" class="m-0">Vorlage deaktivieren?</h3>
+    </ng-template>
+    @if (pendingPreview(); as pending) {
       <p>
         Es werden keine weiteren automatischen Buchungen erzeugt. Bestehende
         vorgemerkte und gebuchte Buchungen bleiben unverändert.
@@ -189,7 +226,7 @@
         <p>
           Diese offenen Buchungen bleiben bestehen. Öffne sie bei Bedarf direkt:
         </p>
-        <ul>
+        <ul class="lifecycle-pending-bookings">
           @for (item of pending; track item.id) {
             @if (item.parent; as transaction) {
               <li>
@@ -204,25 +241,30 @@
           }
         </ul>
       }
-      <div class="lifecycle-confirmation-actions">
-        <button
-          type="button"
-          class="back-button"
-          (click)="cancelDeactivation()"
-        >
-          Abbrechen
-        </button>
-        <button
-          type="button"
-          class="revision-link"
-          [disabled]="lifecycleBusy()"
-          (click)="confirmDeactivation()"
-        >
-          Vorlage deaktivieren
-        </button>
-      </div>
-    </section>
-  }
+    }
+    <ng-template #footer>
+      <button
+        #deactivationCancel
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="lifecycleBusy()"
+        (click)="cancelDeactivation()"
+      >
+        Abbrechen
+      </button>
+      <button
+        pButton
+        type="button"
+        severity="warn"
+        [disabled]="lifecycleBusy()"
+        (click)="confirmDeactivation()"
+      >
+        Vorlage deaktivieren
+      </button>
+    </ng-template>
+  </p-dialog>
 
   <nav class="detail-tabs" aria-label="Vorlagendetails">
     <button
@@ -934,3 +976,10 @@
     </ul>
   }
 </ng-template>
+
+<tbf-recurrence-activation-dialog
+  [scope]="accountId() + '/' + recurrenceId() + '/' + section()"
+  idPrefix="recurrence-detail-activation"
+  (activated)="reloadLifecycle()"
+  (failed)="lifecycleFailed($event.stale)"
+/>

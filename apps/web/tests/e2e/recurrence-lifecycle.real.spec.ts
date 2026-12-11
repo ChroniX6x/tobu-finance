@@ -8,6 +8,7 @@ import {
   registerRealUser,
 } from './helpers/real-api';
 import { AccountMasterDataResponseSchema } from '@tobu/contracts/master-data';
+import { addMonthsToMonthKey } from '@tobu/contracts/calendar';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
@@ -249,9 +250,12 @@ test('V13 real browser: stale activation stays disabled in flight and reports th
       await route.fallback();
     });
     try {
-      page.once('dialog', (dialog) => dialog.accept());
       await page
         .getByRole('menuitem', { name: 'Aktivieren', exact: true })
+        .click();
+      await page
+        .getByRole('alertdialog', { name: 'Vorlage aktivieren?' })
+        .getByRole('button', { name: 'Aktivieren', exact: true })
         .click();
       await page.getByRole('button', { name: /^Aktionen für / }).click();
       await expect(
@@ -287,6 +291,160 @@ test('V13 real browser: stale activation stays disabled in flight and reports th
   } finally {
     await client.close();
   }
+});
+
+test('V13 real browser: activation requires an explicit current-month choice', async ({
+  page,
+}, testInfo) => {
+  const user = await registerRealUser(page, 'V13 activation choice owner');
+  const { account } = await createRealAccount(
+    page,
+    user,
+    'V13 activation choice account',
+  );
+  const base = `/api/accounts/${account._id}`;
+  const category = await postJson<{ _id: string }>(
+    page,
+    user,
+    '/api/categories',
+    {
+      accountId: account._id,
+      name: 'V13 activation choice category',
+    },
+  );
+  const current = AccountMasterDataResponseSchema.parse(
+    await getJson(page, user, `${base}/master-data`),
+  ).account.calendar.currentMonth;
+  const created = await postJson<{
+    recurrence: {
+      id: string;
+      mutationVersion: number;
+      currentRevision: { id: string };
+    };
+  }>(page, user, `${base}/recurrences`, {
+    config: {
+      title: 'V13 activation choice template',
+      type: 'expense',
+      expectedAmountMinor: 1200,
+      categoryId: category._id,
+      source: 'shared',
+      paidByMemberId: null,
+      startMonth: addMonthsToMonthKey(current, 1),
+      intervalMonths: 1,
+      dayOfMonth: 12,
+      notes: null,
+    },
+    commandId: randomUUID(),
+  });
+  const recurrence = created.recurrence;
+  const root = `${base}/recurrences/${recurrence.id}`;
+  await postJson(
+    page,
+    user,
+    `${root}/deactivate`,
+    {
+      expectedVersion: recurrence.mutationVersion,
+      commandId: randomUUID(),
+    },
+    200,
+  );
+
+  // Model an inactive template whose first due month has now arrived.
+  const uri = new URL(process.env['TEST_MONGODB_URI']!);
+  expect(['localhost', '127.0.0.1', '[::1]']).toContain(uri.hostname);
+  expect(uri.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
+  const client = await new MongoClient(uri.toString()).connect();
+  try {
+    const updated = await client
+      .db()
+      .collection('recurrence_revisions')
+      .updateOne(
+        {
+          _id: new ObjectId(recurrence.currentRevision.id),
+          accountId: new ObjectId(account._id),
+          recurrenceId: new ObjectId(recurrence.id),
+        },
+        { $set: { 'config.startMonth': current } },
+      );
+    expect(updated.modifiedCount).toBe(1);
+  } finally {
+    await client.close();
+  }
+
+  const commands: { commandId: string; currentChoice?: string }[] = [];
+  page.on('request', (request) => {
+    if (
+      request.method() === 'POST' &&
+      new URL(request.url()).pathname === `${root}/activate`
+    )
+      commands.push(request.postDataJSON());
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    `/accounts/${account._id}/transactions/recurrences/${recurrence.id}?view=templates`,
+  );
+  const panel = page.getByRole('complementary', { name: 'Vorlagendetails' });
+  const activate = panel.getByRole('button', {
+    name: 'Aktivieren',
+    exact: true,
+  });
+  const confirm = page.getByRole('alertdialog', {
+    name: 'Vorlage aktivieren?',
+  });
+  await activate.click();
+  const cancel = confirm.getByRole('button', { name: 'Abbrechen' });
+  await expect(cancel).toBeFocused();
+  await cancel.press('Escape');
+  await expect(confirm).toBeHidden();
+  await expect(activate).toBeFocused();
+  expect(commands).toHaveLength(0);
+
+  await activate.click();
+  await confirm.getByRole('button', { name: 'Aktivieren' }).click();
+  const choice = page.getByRole('dialog', {
+    name: 'Buchung für den aktuellen Monat',
+  });
+  const submit = choice.getByRole('button', { name: 'Vorlage aktivieren' });
+  await expect(choice).toBeVisible();
+  await expect(submit).toBeDisabled();
+  await page.screenshot({
+    path: testInfo.outputPath('aktivierung-mobil.png'),
+    animations: 'disabled',
+  });
+  await choice.getByRole('radio', { name: 'Diesen Monat aussetzen' }).check();
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/activate$/, async (route) => {
+    await held;
+    await route.fallback();
+  });
+  try {
+    await submit.click();
+    await expect(submit).toBeDisabled();
+    await choice.press('Escape');
+    await expect(choice).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(choice).toBeHidden();
+  await expect(panel.getByText('Aktiv', { exact: true })).toBeVisible();
+  await expect(
+    panel.getByRole('button', { name: 'Deaktivieren', exact: true }),
+  ).toBeFocused();
+  expect(commands).toHaveLength(2);
+  expect(commands[0]?.currentChoice).toBeUndefined();
+  expect(commands[1]).toMatchObject({
+    commandId: commands[0]?.commandId,
+    currentChoice: 'skip',
+  });
+  const history = await getJson<{
+    items: { occurrenceKey: string; resolution: string }[];
+  }>(page, user, `${root}/history`);
+  expect(history.items).toContainEqual(
+    expect.objectContaining({ occurrenceKey: current, resolution: 'skipped' }),
+  );
 });
 
 test('V13 real browser: a delayed pending preview cannot cross an account switch', async ({
