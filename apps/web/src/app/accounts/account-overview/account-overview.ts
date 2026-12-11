@@ -1,11 +1,14 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
 import { ChartModule } from 'primeng/chart';
 import { AvatarModule } from 'primeng/avatar';
 import { TooltipModule } from 'primeng/tooltip';
-import { TimelineModule } from 'primeng/timeline';
+import {
+  TimelineModule,
+  type TimelinePassThroughOptions,
+} from 'primeng/timeline';
 import { MessageModule } from 'primeng/message';
 import { select, Store } from '@ngxs/store';
 import { AccountOverviewState } from '../state/account-overview.state';
@@ -35,12 +38,11 @@ import type { RecurrenceAttention } from '@tobu/contracts/views';
 })
 export class AccountOverview {
   protected readonly activityDate = formatActivityInstant;
-  protected timelinePt = {
-    eventOpposite: { class: '!p-0 !flex-none' },
+  protected readonly timelinePt: TimelinePassThroughOptions = {
+    event: { class: '!flex-[1_0_13rem]' },
+    eventOpposite: { class: '!flex-none !pb-2 !pl-0 !pr-4 !pt-0' },
     eventSeparator: { class: 'items-center' },
-    eventMarker: { class: '!m-0' },
-    eventConnector: { class: 'h-[2px] mx-1.5 bg-surface-border' },
-    eventContent: { class: 'pt-3.5' },
+    eventContent: { class: 'flex flex-col !pb-2 !pl-0 !pr-4 !pt-2' },
   };
 
   private store = inject(Store);

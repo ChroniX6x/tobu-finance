@@ -43,9 +43,12 @@ for (const c of CASES) {
         }),
       );
       await page.goto(`/accounts/${ACCOUNT_ID}`);
-      const row = page.getByText('Instant-Ereignis');
-      await expect(row).toBeVisible();
-      await expect(row.locator('xpath=..')).toContainText(c.label);
+      const event = page
+        .getByRole('region', { name: 'Zeitachse' })
+        .locator('.p-timeline-event')
+        .filter({ hasText: 'Instant-Ereignis' });
+      await expect(event.getByText('Instant-Ereignis')).toBeVisible();
+      await expect(event.locator('time')).toContainText(c.label);
     });
   });
 }

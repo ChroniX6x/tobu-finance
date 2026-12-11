@@ -274,6 +274,21 @@ test('V25 opens the authorized revision from its Activity group', async ({
       },
     }),
   );
+  await page.goto(route);
+  const preview = page.getByRole('region', { name: 'Letzte Aktivitäten' });
+  const previewTarget = preview.getByRole('link', {
+    name: 'Vorlagenbezug öffnen',
+  });
+  await expect(
+    preview.getByRole('link', { name: 'Alle Aktivitäten' }),
+  ).toHaveAttribute('href', `${route}/activity`);
+  await previewTarget.press('Enter');
+  await expect(page).toHaveURL(
+    new RegExp(`revisionId=${root.recurrence.currentRevision.id}`),
+  );
+  await expect(
+    page.getByRole('heading', { name: 'Konfiguration der Version 1' }),
+  ).toBeVisible();
   await page.goto(`${route}/activity?code=recurrence.created`);
   await page
     .locator('summary')

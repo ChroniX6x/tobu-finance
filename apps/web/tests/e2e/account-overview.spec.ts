@@ -1,4 +1,4 @@
-import { expect, test } from './helpers/test-fixture';
+import { expect, fulfillMockJson, test } from './helpers/test-fixture';
 import {
   ACCOUNT_ID,
   mockAccountOverview,
@@ -8,6 +8,79 @@ import {
 } from './helpers/mocks';
 
 const url = `/accounts/${ACCOUNT_ID}`;
+
+test('activity preview aligns events and scrolls inside its card', async ({
+  page,
+  useMocks,
+}, testInfo) => {
+  const first = mockAccountOverview.timeline[0];
+  const timeline = Array.from({ length: 7 }, (_, index) => ({
+    ...first,
+    id: `event-${index}`,
+    user: index % 2 ? 'System' : 'Caro',
+    trigger: index % 2 ? 'Automatisch' : 'Benutzeraktion',
+    text: `Ereignis ${index + 1} – Vorlage für die nächste Zahlung aktualisiert`,
+  }));
+  await mockAccountOverviewRoutes(page, useMocks);
+  await page.route(`**/api/accounts/${ACCOUNT_ID}/overview`, (route) =>
+    fulfillMockJson(route, { json: { ...mockAccountOverview, timeline } }),
+  );
+  await page.setViewportSize({ width: 1440, height: 920 });
+  await page.goto(url);
+  const preview = page.getByRole('region', { name: 'Letzte Aktivitäten' });
+  const scroll = preview.getByRole('region', { name: 'Zeitachse' });
+  const events = scroll.locator('.p-timeline-event');
+  await expect(events).toHaveCount(timeline.length);
+  await expect(events.first().locator('time')).toHaveAttribute(
+    'datetime',
+    first.date,
+  );
+  await expect(events.first()).toContainText('Benutzeraktion');
+  await expect(events.last()).toContainText(timeline.at(-1)!.text);
+  const [stamp, marker] = await Promise.all([
+    events.first().locator('time').boundingBox(),
+    events.first().locator('.p-timeline-event-marker').boundingBox(),
+  ]);
+  expect(stamp!.y).toBeLessThan(marker!.y);
+  expect(stamp!.x).toBeCloseTo(marker!.x, 0);
+
+  await page.locator('.config-button').click();
+  const settings = page.locator('.layout-config-sidebar');
+  await settings.getByRole('button', { name: 'Light', exact: true }).click();
+  await settings.locator('.p-drawer-close-button').click();
+  await expect(settings).toBeHidden();
+  await expect(page.locator('html')).not.toHaveClass(/app-dark/);
+  await preview.screenshot({
+    path: testInfo.outputPath('schritt-9-aktivitaet-desktop-hell.png'),
+    animations: 'disabled',
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.config-button').click();
+  await settings.getByRole('button', { name: 'Dark', exact: true }).click();
+  await settings.locator('.p-drawer-close-button').click();
+  await expect(settings).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/app-dark/);
+  const { scrollWidth, clientWidth } = await scroll.evaluate((element) => ({
+    scrollWidth: element.scrollWidth,
+    clientWidth: element.clientWidth,
+  }));
+  expect(scrollWidth).toBeGreaterThan(clientWidth);
+  expect(clientWidth).toBeLessThan(390);
+  await preview.getByRole('link', { name: 'Alle Aktivitäten' }).press('Tab');
+  await expect(scroll).toBeFocused();
+  await scroll.press('ArrowRight');
+  await expect
+    .poll(() => scroll.evaluate((element) => element.scrollLeft))
+    .toBeGreaterThan(0);
+  await scroll.evaluate((element) => {
+    element.scrollLeft = 0;
+  });
+  await preview.screenshot({
+    path: testInfo.outputPath('schritt-9-aktivitaet-mobil-dunkel.png'),
+    animations: 'disabled',
+  });
+});
 
 test.describe('Account overview page', () => {
   test.beforeEach(async ({ page, useMocks }) => {
