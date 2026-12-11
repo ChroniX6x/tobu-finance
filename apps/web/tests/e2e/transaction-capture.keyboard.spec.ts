@@ -1,12 +1,12 @@
-import {mockTransactionsPageRoutes} from './helpers/mocks';
-import { expect, test } from './helpers/test-fixture';
+import { mockTransactionsPageRoutes } from './helpers/mocks';
+import { fulfillMockJson, expect, test } from './helpers/test-fixture';
 
 const accountId = '100000000000000000000001';
 
 test.beforeEach(async ({ page, useMocks }) => {
   if (useMocks) {
     await page.route('**/api/auth/refresh', async (route) => {
-      await route.fulfill({
+      await fulfillMockJson(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({ accessToken: 'e2e-token' }),
@@ -52,9 +52,12 @@ test.beforeEach(async ({ page, useMocks }) => {
         ],
       };
 
-      const items = query && !parentItem.title.toLowerCase().includes(query) ? [] : [parentItem];
+      const items =
+        query && !parentItem.title.toLowerCase().includes(query)
+          ? []
+          : [parentItem];
 
-      await route.fulfill({
+      await fulfillMockJson(route, {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
@@ -73,7 +76,7 @@ test.beforeEach(async ({ page, useMocks }) => {
       }
 
       const payload = route.request().postDataJSON() as Record<string, unknown>;
-      await route.fulfill({
+      await fulfillMockJson(route, {
         status: 201,
         contentType: 'application/json',
         body: JSON.stringify({
@@ -132,11 +135,17 @@ test('supports keyboard flow for transaction capture', async ({ page }) => {
   await expect(title).toHaveValue('');
 
   await page.keyboard.press('Control+s');
-  await expect(page.locator('.queue-list .queue-item-title', { hasText: 'Brot' })).toHaveCount(0);
-  await expect(page.locator('.queue-list .queue-item-title', { hasText: 'Milch' })).toHaveCount(0);
+  await expect(
+    page.locator('.queue-list .queue-item-title', { hasText: 'Brot' }),
+  ).toHaveCount(0);
+  await expect(
+    page.locator('.queue-list .queue-item-title', { hasText: 'Milch' }),
+  ).toHaveCount(0);
 });
 
-test('tabs naturally through amount → type options → title in DOM order', async ({ page }) => {
+test('tabs naturally through amount → type options → title in DOM order', async ({
+  page,
+}) => {
   const amount = page.locator('input[id^="amount-input"]');
   const title = page.locator('#title-input');
   // PrimeNG SelectButton renders each option as a p-togglebutton[role="button"].
@@ -172,7 +181,9 @@ test('tabs naturally through amount → type options → title in DOM order', as
   await expect(amount).toBeFocused();
 });
 
-test('supports parent and member autocomplete in capture dock', async ({ page }) => {
+test('supports parent and member autocomplete in capture dock', async ({
+  page,
+}) => {
   // paid-by is a p-select which renders as a <span role="combobox"> with the inputId – not an <input>
   const paidBySelect = page.locator('[id="paid-by-select"]');
   await paidBySelect.click();
@@ -188,5 +199,7 @@ test('supports parent and member autocomplete in capture dock', async ({ page })
   await parentInput.click();
   await parentInput.fill('Aldi');
 
-  await expect(page.getByRole('option', { name: /Aldi Einkauf/i })).toBeVisible();
+  await expect(
+    page.getByRole('option', { name: /Aldi Einkauf/i }),
+  ).toBeVisible();
 });

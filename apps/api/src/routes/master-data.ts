@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import { Types } from 'mongoose';
 import Account from '../models/Account.js';
-import { requireAccountAccess } from '../auth/account-access.js';
+import { accountCalendar } from '../services/account-time-zone.js';
+import { now } from '../lib/clock.js';
+import { requireAccountContext } from '../auth/account-context.js';
 import Member from '../models/Member.js';
 import Category from '../models/Category.js';
 import Transaction from '../models/Transaction.js';
@@ -10,6 +12,7 @@ import Recurrence from '../models/Recurrence.js';
 import MemberIncome from '../models/MemberIncome.js';
 import CarryOver from '../models/CarryOver.js';
 import ContributionRule from '../models/ContributionRule.js';
+import { currentRecurrenceCategoryUsage } from '../services/recurrence-category-usage.js';
 
 const r = Router();
 
@@ -18,7 +21,8 @@ r.get('/:accountId/master-data', async (req, res) => {
     const { accountId } = req.params;
     if (!/^[a-f\d]{24}$/i.test(accountId)) return res.status(400).json({ error: 'INVALID_ID' });
 
-    if (!(await requireAccountAccess(req, res, accountId))) return;
+    const context = await requireAccountContext(req, res, accountId);
+    if (!context) return;
     const accId = new Types.ObjectId(accountId);
     const acc = await Account.findById(accId).lean();
     if (!acc) return res.sendStatus(404);
@@ -26,7 +30,7 @@ r.get('/:accountId/master-data', async (req, res) => {
     const accountMemberIds = ((acc as any).members ?? []).map((m: any) => new Types.ObjectId(m.memberId));
 
     // Parallel data fetches
-    const [memberDocs, categoryDocs, txPaidByMemberIds, contributionRules, miMemberIds, coMemberIds, txCategoryGroups, uncategorizedCount, budgetCategoryIds, recurrenceCategoryGroups] = await Promise.all([
+    const [memberDocs, categoryDocs, txPaidByMemberIds, contributionRules, miMemberIds, coMemberIds, txCategoryGroups, uncategorizedCount, budgetCategoryIds, legacyCategoryGroups, currentCategoryGroups] = await Promise.all([
         Member.find({ _id: { $in: accountMemberIds } }).lean(),
         Category.find({ accountId: accId }).lean(),
         Transaction.distinct('paidByMemberId', { accountId: accId }),
@@ -36,7 +40,8 @@ r.get('/:accountId/master-data', async (req, res) => {
         Transaction.aggregate([{ $match: { accountId: accId, categoryId: { $ne: null } } }, { $group: { _id: '$categoryId', count: { $sum: 1 } } }]),
         Transaction.countDocuments({ accountId: accId, categoryId: null }),
         CategoryBudget.distinct('categoryId', { accountId: accId }),
-        Recurrence.aggregate([{ $match: { accountId: accId, categoryId: { $ne: null } } }, { $group: { _id: '$categoryId', count: { $sum: 1 } } }])
+        Recurrence.aggregate<{ _id: Types.ObjectId; count: number }>([{ $match: { accountId: accId, categoryId: { $ne: null } } }, { $group: { _id: '$categoryId', count: { $sum: 1 } } }]),
+        currentRecurrenceCategoryUsage(accId)
     ]);
 
     // ── Member reference sets ──────────────────────────────────────────────────
@@ -106,7 +111,10 @@ r.get('/:accountId/master-data', async (req, res) => {
     for (const g of txCategoryGroups as any[]) txCountMap.set(String(g._id), g.count);
 
     const recCountMap = new Map<string, number>();
-    for (const g of recurrenceCategoryGroups as any[]) recCountMap.set(String(g._id), g.count);
+    for (const { _id, count } of [...legacyCategoryGroups, ...currentCategoryGroups]) {
+        const id = String(_id);
+        recCountMap.set(id, (recCountMap.get(id) ?? 0) + count);
+    }
 
     const budgetSet = new Set(budgetCategoryIds.map((id: any) => String(id)));
 
@@ -168,10 +176,12 @@ r.get('/:accountId/master-data', async (req, res) => {
     const alerts = settings.alerts ?? {};
 
     const accountVm = {
+        calendar: accountCalendar(acc, now()),
         _id: String((acc as any)._id),
         name: (acc as any).name ?? null,
         currency: (acc as any).currency ?? 'EUR',
         memberCount,
+        callerRole: context.account.role,
         settings: {
             dashboard: {
                 historyMonths: dashboard.historyMonths ?? 6,

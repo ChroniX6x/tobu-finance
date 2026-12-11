@@ -167,7 +167,7 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
             assert.equal((await utc.call('PATCH', `${path}/${created.json._id}`, { toMonth: null })).json.toMonth, null, 'explicit null opens the range');
             for (const bad of ['2027-04-02T00:00:00.000Z', '2027-04-01T00:00:00Z', '2027-13', '2027-04-01T01:00:00.000+01:00']) {
                 const before = await stored(collection, created.json._id);
-                assert.equal((await utc.call('PATCH', `${path}/${created.json._id}`, { fromMonth: bad })).status, 400, bad);
+                assert.equal((await utc.call('PATCH', `${path}/${created.json._id}`, { fromMonth: bad })).status, path === '/api/contribution-rules' ? 422 : 400, bad);
                 assert.deepEqual(await stored(collection, created.json._id), before, 'rejected input writes nothing');
             }
         }
@@ -267,9 +267,9 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
         assert.equal((await utc.call('GET', `/api/accounts/${staleAccountId}/month-view`)).json.account.monthIso, '2026-11');
     });
 
-    await t.test('CAL-23: month view, planning and overview use the same UTC month independent of the process zone and the local calendar', async () => {
+    await t.test('CAL-23/P04: month view, planning and overview use the same account month independent of the process zone', async () => {
         for (const [server, expected] of [
-            [tokyo, '2026-11'],
+            [tokyo, '2026-12'],
             [la, '2026-12'],
             [utc, '2026-11']
         ]) {
@@ -465,7 +465,8 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
         const values = [
             ['2026-09', 1_234_567],
             ['2026-10', 250],
-            ['2026-11', 99_999_999]
+            ['2026-11', 99_999_999],
+            ['2026-12', 456_789]
         ];
         for (const [month, closingBalanceMinor] of values) {
             const response = await utc.call('PUT', '/api/account-balances', { accountId: snapshotAccount, month, closingBalanceMinor });
@@ -484,12 +485,15 @@ test('month intervals, UTC semantics and frozen clock across server time zones (
         );
         for (const server of [utc, tokyo, la]) {
             const row = (await server.call('GET', '/api/accounts/summary?months=3')).json.find((r) => r.id === snapshotAccount);
-            assert.deepEqual([row.currentMonth, row.currentBalanceMinor], [anchor('2026-11'), 99_999_999], `${server.label} current snapshot`);
-            // the 3-month window ends at the server's UTC month: Los Angeles is frozen at Dec 1 00:00Z, so September drops out and December has no snapshot
-            assert.deepEqual(row.balanceHistoryMinor, server === la ? [250, 99_999_999] : [1_234_567, 250, 99_999_999], `${server.label} history`);
+            const expectedAccountMonth = server === utc ? '2026-11' : '2026-12';
+            const expectedSnapshot = [anchor(expectedAccountMonth), server === utc ? 99_999_999 : 456_789];
+            assert.deepEqual([row.currentMonth, row.currentBalanceMinor], expectedSnapshot, `${server.label} current snapshot`);
+            const calendar = (await server.call('GET', `/api/accounts/${snapshotAccount}`)).json.calendar;
+            assert.equal(calendar.currentMonth, expectedAccountMonth, `${server.label} Berlin-account CURRENT`);
+            assert.deepEqual(row.balanceHistoryMinor, server === utc ? [1_234_567, 250, 99_999_999] : [250, 99_999_999, 456_789], `${server.label} history`);
             assert.ok(row.balanceHistoryMinor.every(Number.isInteger));
             const overview = (await server.call('GET', `/api/accounts/${snapshotAccount}/overview`)).json;
-            assert.deepEqual([overview.account.currentMonth, overview.account.currentBalanceMinor], [anchor('2026-11'), 99_999_999], `${server.label} overview`);
+            assert.deepEqual([overview.account.currentMonth, overview.account.currentBalanceMinor], expectedSnapshot, `${server.label} overview`);
         }
     });
 

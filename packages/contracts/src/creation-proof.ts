@@ -8,9 +8,9 @@ export const CreationProofSchema = z
     .max(2048)
     .regex(/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
 export const CreationProofRequiredSchema = z.strictObject({ error: z.literal('CREATION_PROOF_REQUIRED'), creationProof: CreationProofSchema });
-export const usesCreationProof = (method: string, path: string) => method.toUpperCase() === 'POST' && /^\/api\/(accounts|members|transactions|categories|member-incomes|category-budgets|contribution-rules|recurrences)\/?$/.test(path);
+export const usesCreationProof = (method: string, path: string) => method.toUpperCase() === 'POST' && /^\/api\/(accounts|members|transactions|categories|member-incomes|category-budgets|contribution-rules)\/?$/.test(path);
 export const MUTATION_PROOF_HEADER = 'X-Tobu-Mutation';
 export const MutationProofRequiredSchema = z.strictObject({ error: z.literal('MUTATION_PROOF_REQUIRED'), mutationProof: CreationProofSchema });
 export const usesMutationProof = (method: string, path: string) =>
-    (['PATCH', 'PUT', 'DELETE'].includes(method.toUpperCase()) && /^\/api\/(accounts|members|transactions|categories|member-incomes|category-budgets|contribution-rules|carryovers|account-balances|recurrences)(\/|$)/.test(path)) ||
-    (method.toUpperCase() === 'POST' && /^\/api\/accounts\/[^/]+\/members\/?$/.test(path));
+    (['PATCH', 'PUT', 'DELETE'].includes(method.toUpperCase()) && /^\/api\/(accounts|members|transactions|categories|member-incomes|category-budgets|contribution-rules|carryovers|account-balances)(\/|$)/.test(path)) ||
+    (method.toUpperCase() === 'POST' && /^\/api\/accounts\/[^/]+\/(members|time-zone)\/?$/.test(path));

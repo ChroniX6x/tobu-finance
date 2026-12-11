@@ -24,7 +24,6 @@ import members from './routes/members.js';
 import accounts from './routes/accounts.js';
 import categories from './routes/categories.js';
 import transactions from './routes/transactions.js';
-import recurrences from './routes/recurrences.js';
 import memberIncomes from './routes/member-incomes.js';
 import rules from './routes/contribution-rules.js';
 import carryovers from './routes/carryovers.js';
@@ -37,6 +36,12 @@ import accountActivityRouter from './routes/account-activity.js';
 import monthViewRouter from './routes/month-view.js';
 import masterDataRouter from './routes/master-data.js';
 import planningRouter from './routes/planning.js';
+import recurrenceAvailabilityRouter, { recurrenceAvailabilityGate } from './routes/recurrence-availability.js';
+import recurrenceEnsureTestRouter from './routes/recurrence-ensure-test.js';
+import recurrenceEnsureRouter from './routes/recurrence-ensure.js';
+import recurrencesRouter from './routes/recurrences.js';
+import recurrenceListRouter from './routes/recurrence-list.js';
+import recurrenceDetailRouter from './routes/recurrence-detail.js';
 
 async function bootstrap() {
     const app = express();
@@ -98,9 +103,19 @@ async function bootstrap() {
 
     // --- Ab hier sind alle /api/* Routen geschützt ---
 
+    // Explicit opt-in for isolated D07 HTTP tests; never available in development or product runtimes.
+    if (process.env.NODE_ENV === 'test' && process.env.TOBU_TEST_ENABLE_D07 === '1') app.use('/api/_test/recurrences', recurrenceEnsureTestRouter);
+
+    app.use('/api/accounts/:accountId/recurrences', recurrenceEnsureRouter);
+    app.use('/api/accounts/:accountId/recurrences', recurrenceListRouter);
+    app.use('/api/accounts/:accountId/recurrences', recurrenceDetailRouter);
+
     app.use('/api/members', members);
 
     // Wichtig: Spezifische account-Routen VOR dem generischen Router!
+    app.use('/api/accounts/:accountId/recurrences', recurrenceAvailabilityGate);
+    app.use('/api/accounts/:accountId/recurrences', recurrencesRouter);
+    app.use('/api/accounts', recurrenceAvailabilityRouter);
     app.use('/api/accounts', accountsSummaryRouter);
     app.use('/api/accounts', accountOverviewRouter);
     app.use('/api/accounts', accountActivityRouter);
@@ -111,7 +126,6 @@ async function bootstrap() {
 
     app.use('/api/categories', categories);
     app.use('/api/transactions', transactions);
-    app.use('/api/recurrences', recurrences);
     app.use('/api/member-incomes', memberIncomes);
     app.use('/api/contribution-rules', rules);
     app.use('/api/carryovers', carryovers);

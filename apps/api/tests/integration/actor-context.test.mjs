@@ -255,12 +255,20 @@ test('E02 actor/account context: real JWT, HTTP and Mongo (owner, member, strang
                       ? { accountId: accountA, month: '2026-11', closingBalanceMinor: 1, ...bodyForgery }
                       : { accountId: accountA, title: 'forged', type: 'expense', amountMinor: 1, isFromSharedAccount: true, month: '2026-11', ...bodyForgery }
             );
-            assert.equal(response.status, 404, `${method} ${path} into a foreign account`);
+            assert.equal(response.status, path === '/api/transactions' ? 400 : 404, `${method} ${path} into a foreign account`);
         }
+        const rejectedOwner = await call(alice.token, 'POST', '/api/transactions', { accountId: accountA, title: 'forged', type: 'expense', amountMinor: 1, isFromSharedAccount: true, month: '2026-11', ...bodyForgery });
+        assert.equal(rejectedOwner.status, 400, 'server-owned body fields are rejected even for the account owner');
         assert.deepEqual(await snapshot(), before, 'rejected requests changed data or events');
 
-        // Accepted write by the real owner: unknown forgery fields are ignored and never stored on the document or in the event.
-        const created = await call(alice.token, 'POST', '/api/transactions', { accountId: accountA, title: 'real', type: 'expense', amountMinor: 700, isFromSharedAccount: true, month: '2026-11', ...bodyForgery, createdByMemberId: undefined });
+        // A valid owner write still derives its actor from the JWT, despite headers claiming a different user.
+        const created = await call(
+            alice.token,
+            'POST',
+            '/api/transactions',
+            { accountId: accountA, title: 'real', type: 'expense', amountMinor: 700, isFromSharedAccount: true, month: '2026-11' },
+            { ...forged, 'x-user-id': carol.userId, 'x-actor-user-id': carol.userId }
+        );
         assert.equal(created.status, 201, created.text);
         const stored = await db.collection('transactions').findOne({ _id: new ObjectId(created.json._id) });
         for (const key of ['actorUserId', 'actorKind', 'actor', 'trigger', 'subject', 'userId', 'role', 'roles']) assert.equal(key in stored, false, `forged ${key} is not persisted`);
@@ -518,7 +526,7 @@ test('E02 actor/account context: real JWT, HTTP and Mongo (owner, member, strang
         const legacyMember = new ObjectId();
         const legacy = new ObjectId();
         await db.collection('members').insertOne({ _id: legacyMember, name: 'Legacy', email: null, userId: null, createdAt: new Date(), updatedAt: new Date(), __v: 0 });
-        await db.collection('accounts').insertOne({ _id: legacy, name: 'Legacy', currency: 'EUR', members: [{ memberId: legacyMember, role: 'owner' }] });
+        await db.collection('accounts').insertOne({ _id: legacy, name: 'Legacy', currency: 'EUR', effectiveZone: 'Europe/Berlin', pendingZone: null, effectiveAtUTC: null, members: [{ memberId: legacyMember, role: 'owner' }] });
         const before = await snapshot();
         for (const who of [alice, bob, carol, admin]) {
             assert.equal((await call(who.token, 'GET', `/api/accounts/${legacy}/overview`)).status, 404, `${who.name} legacy read`);

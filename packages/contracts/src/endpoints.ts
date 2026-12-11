@@ -1,10 +1,10 @@
 import { z } from 'zod';
+import { AccountCalendarSchema, ChangeAccountTimeZoneSchema } from './account-time-zone.js';
 import { CreationProofRequiredSchema, MutationProofRequiredSchema } from './creation-proof.js';
 import * as accounts from './accounts.js';
 import * as members from './members.js';
 import * as categories from './categories.js';
 import * as transactions from './transactions.js';
-import * as recurrences from './recurrences.js';
 import * as incomes from './member-incomes.js';
 import * as budgets from './category-budgets.js';
 import * as rules from './contribution-rules.js';
@@ -18,6 +18,7 @@ import { AccountMasterDataResponseSchema } from './master-data.js';
 import { ActivityPageSchema, ActivityQuerySchema } from './activity.js';
 import { QueryAccountsSummary } from './accounts-summary.js';
 import { QueryMonthView, QueryPlanning, QueryMemberIncomes, QueryCategoryBudgets, QueryContributionRules } from './read-queries.js';
+import { RecurrenceAvailabilitySchema, recurrenceOperations, recurrenceSchemas } from './recurrences.js';
 export interface Endpoint {
     method: string;
     path: string;
@@ -43,6 +44,8 @@ const crud = (path: string, response: z.ZodType, create: z.ZodType, patch: z.Zod
     endpoint('delete', path + '/:id', undefined, undefined, undefined, 204)
 ];
 export const endpoints: Endpoint[] = [
+    endpoint('get', '/api/accounts/:accountId/recurrence-availability', RecurrenceAvailabilitySchema),
+    ...recurrenceOperations.map(({ method, path, request, query, response, status }) => endpoint(method, path, response && recurrenceSchemas[response], request && recurrenceSchemas[request], query && recurrenceSchemas[query], status)),
     endpoint('get', '/api/accounts/summary', z.array(views.ApiAccountsSummaryItemSchema), undefined, QueryAccountsSummary),
     endpoint('get', '/api/accounts/:id/overview', views.ApiAccountOverviewSchema),
     endpoint('get', '/api/accounts/:accountId/activity', ActivityPageSchema, undefined, ActivityQuerySchema),
@@ -55,14 +58,15 @@ export const endpoints: Endpoint[] = [
     endpoint('post', '/api/accounts', resources.AccountResponse, accounts.CreateAccount, undefined, 201),
     endpoint('patch', '/api/accounts/:id', resources.AccountResponse, accounts.UpdateAccount),
     endpoint('post', '/api/accounts/:id/members', resources.AccountResponse, accounts.AddMemberToAccount),
+    endpoint('post', '/api/accounts/:id/time-zone', AccountCalendarSchema, ChangeAccountTimeZoneSchema),
     endpoint('delete', '/api/accounts/:id/members/:memberId', resources.AccountResponse),
     ...crud('/api/members', resources.MemberResponse, members.CreateMember, members.UpdateMember, members.QueryMembers),
     ...crud('/api/categories', resources.CategoryResponse, categories.CreateCategory, categories.UpdateCategory, categories.QueryCategories),
     endpoint('get', '/api/transactions', transactions.TransactionsPagedResponseSchema, undefined, transactions.QueryTx),
     endpoint('post', '/api/transactions', transactions.TransactionSchema, transactions.CreateTx, undefined, 201),
     endpoint('patch', '/api/transactions/:id', transactions.TransactionSchema, transactions.PatchTx),
-    endpoint('delete', '/api/transactions/:id', undefined, undefined, undefined, 204),
-    ...crud('/api/recurrences', resources.RecurrenceResponse, recurrences.CreateRecurrence, recurrences.UpdateRecurrence, recurrences.QueryRecurrences),
+    endpoint('get', '/api/transactions/:id/linked-delete-preview', transactions.LinkedDeletePreviewSchema, undefined, transactions.QueryLinkedDeletePreviewSchema),
+    endpoint('delete', '/api/transactions/:id', undefined, undefined, transactions.QueryTransactionDeleteSchema, 204),
     ...crud('/api/member-incomes', resources.MemberIncomeResponse, incomes.CreateMemberIncome, incomes.UpdateMemberIncome, QueryMemberIncomes),
     ...crud('/api/category-budgets', resources.CategoryBudgetResponse, budgets.CreateCategoryBudget, budgets.UpdateCategoryBudget, QueryCategoryBudgets),
     ...crud('/api/contribution-rules', resources.ContributionRuleResponse, rules.CreateContributionRule, rules.UpdateContributionRule, QueryContributionRules),

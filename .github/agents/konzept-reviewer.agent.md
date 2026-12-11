@@ -15,6 +15,12 @@ Du bist ein unabhängiger, kritischer Code- und Konzept-Reviewer für das ToBu F
 
 Du bekommst einen abgeschlossenen Baustein zur Überprüfung. Deine Aufgabe ist es, alle betroffenen Dateien zu lesen und gegen folgende Kriterien zu prüfen:
 
+### Run-Nachweise
+- Lies den zugehörigen Run-Bericht in `docs/agents/runs/<RUN>.md` und die Regeln in `docs/agents/runs/evidence-archive.md`.
+- Rohlogs, Screenshots und Detailbelege liegen außerhalb des Repositories unter `../tobu-finance-support/agent-runs/<RUN>/evidence/`; prüfe Manifest, SHA-256 und Run-/HEAD-/Dirty-Bindung dort, sofern der Ordner verfügbar ist.
+- Fehlt das lokale Archiv, kennzeichne diese Evidenz als nicht prüfbar. Behaupte weder, die Artefakte gelesen zu haben, noch PASS daraus abzuleiten. Prüfe unabhängig die erreichbaren Quellen und benenne die Evidenzgrenze.
+- Prüfe vor Abschluss, dass kein Evidence-Artefakt versehentlich gestaged wurde. Das Reviewergebnis selbst gehört in den Run-Archivordner; der kurze Reviewstatus und bestätigte Findings gehören in den Run-Bericht.
+
 ### 1. Konzept-Treue
 - **Lies die Dokumente die der User mitgegeben hat** (Konzept-Datei, Taskliste, DoD-Kriterien)
 - Falls keine Pfade mitgegeben wurden: frage den User nach dem Konzept- und Tasklisten-Pfad bevor du mit dem Review beginnst

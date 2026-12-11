@@ -11,7 +11,10 @@ const prefix = '[Planning]';
 
 export class LoadPlanning {
   static readonly type = `${prefix} Load`;
-  constructor(public accountId: string, public referenceMonth: string) {}
+  constructor(
+    public accountId: string,
+    public referenceMonth: string = '',
+  ) {}
 }
 
 export class SetPlanningReferenceMonth {
@@ -65,7 +68,10 @@ export class CreateBudget {
 
 export class UpdateBudget {
   static readonly type = `${prefix} Update Budget`;
-  constructor(public budgetId: string, public payload: UpdateBudgetPayload) {}
+  constructor(
+    public budgetId: string,
+    public payload: UpdateBudgetPayload,
+  ) {}
 }
 
 export class DeleteBudget {
@@ -82,7 +88,10 @@ export class CreateIncome {
 
 export class UpdateIncome {
   static readonly type = `${prefix} Update Income`;
-  constructor(public incomeId: string, public payload: UpdateIncomePayload) {}
+  constructor(
+    public incomeId: string,
+    public payload: UpdateIncomePayload,
+  ) {}
 }
 
 export class DeleteIncome {
@@ -99,7 +108,10 @@ export class CreateContributionRule {
 
 export class UpdateContributionRule {
   static readonly type = `${prefix} Update Contribution Rule`;
-  constructor(public ruleId: string, public payload: UpdateContributionRulePayload) {}
+  constructor(
+    public ruleId: string,
+    public payload: UpdateContributionRulePayload,
+  ) {}
 }
 
 export class DeleteContributionRule {

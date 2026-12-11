@@ -7,25 +7,25 @@ import {
   input,
   output,
   signal,
-} from "@angular/core";
-import { HttpClient } from "@angular/common/http";
-import { DecimalPipe } from "@angular/common";
+} from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { DecimalPipe } from '@angular/common';
 
-import { form, FormField, required, min } from "@angular/forms/signals";
+import { form, FormField, required, min } from '@angular/forms/signals';
 
-import { ButtonModule } from "primeng/button";
-import { DrawerModule } from "primeng/drawer";
-import { InputNumberModule } from "primeng/inputnumber";
-import { InputTextModule } from "primeng/inputtext";
-import { TextareaModule } from "primeng/textarea";
-import { DatePickerModule } from "primeng/datepicker";
-import { SkeletonModule } from "primeng/skeleton";
-import { TagModule } from "primeng/tag";
-import { AvatarModule } from "primeng/avatar";
+import { ButtonModule } from 'primeng/button';
+import { DrawerModule } from 'primeng/drawer';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { InputTextModule } from 'primeng/inputtext';
+import { TextareaModule } from 'primeng/textarea';
+import { DatePickerModule } from 'primeng/datepicker';
+import { SkeletonModule } from 'primeng/skeleton';
+import { TagModule } from 'primeng/tag';
+import { AvatarModule } from 'primeng/avatar';
 
-import { bankDateLocalToCarrier } from "@/shared/utils/calendar-picker";
-import { MonthViewMemberUi } from "@/accounts/domain/month-view.ui-model";
-import { API_BASE_URL } from "@/core/api-base-url.token";
+import { bankDateLocalToCarrier } from '@/shared/utils/calendar-picker';
+import { MonthViewMemberUi } from '@/accounts/domain/month-view.ui-model';
+import { API_BASE_URL } from '@/core/api-base-url.token';
 
 // ---- Form model (UI representation, not domain payload) ----
 interface EinzahlungFormModel {
@@ -37,7 +37,7 @@ interface EinzahlungFormModel {
 }
 
 @Component({
-  selector: "tbf-einzahlung-drawer",
+  selector: 'tbf-einzahlung-drawer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
@@ -78,7 +78,7 @@ interface EinzahlungFormModel {
             <div class="text-xs text-muted-color">
               Offen:
               <strong class="text-yellow-500">
-                {{ m.openAmountMinor / 100 | number: "1.2-2" }} €
+                {{ m.openAmountMinor / 100 | number: '1.2-2' }} €
               </strong>
             </div>
           </div>
@@ -225,24 +225,24 @@ export class EinzahlungDrawer {
 
   protected readonly drawerHeader = computed(() => {
     const m = this.member();
-    return m ? `Einzahlung buchen — ${m.name}` : "Einzahlung buchen";
+    return m ? `Einzahlung buchen — ${m.name}` : 'Einzahlung buchen';
   });
 
   // ---- Signal Form ----
   private readonly formModel = signal<EinzahlungFormModel>({
     amountEur: 0,
-    title: "Einzahlung",
+    title: 'Einzahlung',
     bookDate: new Date(),
-    notes: "",
+    notes: '',
   });
 
   protected readonly paymentForm = form(
     this.formModel,
     ({ amountEur, title, bookDate }) => {
-      required(amountEur, { message: "Betrag ist erforderlich" });
-      min(amountEur, 0.01, { message: "Betrag muss größer als 0 sein" });
-      required(title, { message: "Titel ist erforderlich" });
-      required(bookDate, { message: "Datum ist erforderlich" });
+      required(amountEur, { message: 'Betrag ist erforderlich' });
+      min(amountEur, 0.01, { message: 'Betrag muss größer als 0 sein' });
+      required(title, { message: 'Titel ist erforderlich' });
+      required(bookDate, { message: 'Datum ist erforderlich' });
     },
   );
 
@@ -258,9 +258,9 @@ export class EinzahlungDrawer {
       if (m) {
         this.formModel.set({
           amountEur: parseFloat((m.openAmountMinor / 100).toFixed(2)),
-          title: "Einzahlung",
+          title: 'Einzahlung',
           bookDate: new Date(),
-          notes: "",
+          notes: '',
         });
         this.saveError.set(null);
       }
@@ -288,8 +288,8 @@ export class EinzahlungDrawer {
 
     const payload = {
       accountId: this.accountId(),
-      type: "income",
-      status: "booked",
+      type: 'income',
+      status: 'booked',
       title: v.title.trim(),
       notes: v.notes.trim() || null,
       amountMinor,
@@ -312,7 +312,7 @@ export class EinzahlungDrawer {
         const msg =
           (err as { error?: { error?: string } })?.error?.error ??
           (err as { message?: string })?.message ??
-          "Fehler beim Speichern";
+          'Fehler beim Speichern';
         this.saveError.set(msg);
       },
     });

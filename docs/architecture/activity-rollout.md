@@ -1,5 +1,7 @@
 # Activity-Rollout E05
 
+**P02-Vertragsnachtrag:** Transaction-POST/PATCH weist unbekannte bzw. serververwaltete Herkunfts-/Actorfelder strikt mit400 ab; sie werden nicht still entfernt. ContributionRule-POST/PATCH verwendet für Bodyvalidierung gezielt422 gemäß gemeinsamem Distribution-/Monatsvertrag. Die folgenden allgemeinen400-Angaben beschreiben E05; für diese beiden P02-Änderungen gilt der jüngere [Vertrag und Run](../agents/runs/P02.md). Auth-, Referenz-, Atomaritäts- und Nichtmutationsgarantien bleiben bestehen.
+
 Stand: E05 auf `29a59577988297c204c35e1a5c9c8ef19d4bab3b` plus uncommittiertem E05-Diff. Abnahme und tatsächlich ausgeführte Läufe: [E05-Bericht](../agents/runs/E05.md). Maßgeblich bleiben Eventplan E05/§22.4–22.5, §61, [E00-Inventar](../agents/runs/E00.md), [E01-Codekatalog](event-platform-adr.md) und [Writer-Handbuch](activity-writer.md).
 
 ## Verbindliche Aufrufregeln

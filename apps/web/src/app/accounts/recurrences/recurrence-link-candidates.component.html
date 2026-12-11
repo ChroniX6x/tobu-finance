@@ -1,0 +1,422 @@
+<main class="mx-auto max-w-6xl space-y-4 p-4">
+  @if (sourceTransactionId(); as transactionId) {
+    <a
+      [routerLink]="[
+        '/accounts',
+        scope().accountId,
+        'transactions',
+        'link-occurrence',
+        transactionId,
+      ]"
+      [queryParams]="{ month: scope().month }"
+      >Anderes Vorkommen wählen</a
+    >
+    <a
+      class="ml-3"
+      [routerLink]="['/accounts', scope().accountId, 'transactions']"
+      [queryParams]="{ transactionId }"
+      >Zurück zur Buchung</a
+    >
+  } @else {
+    <a [routerLink]="historyLink()" queryParamsHandling="preserve"
+      >Zurück zum Verlauf</a
+    >
+  }
+  <h2 class="text-xl font-semibold break-words">Vorhandene Buchung suchen</h2>
+  <form
+    class="flex flex-wrap items-end gap-3"
+    [hidden]="!!sourceTransactionId()"
+    [inert]="linkBusy() || !!retryLink() || linked()"
+    (ngSubmit)="chooseMonth()"
+  >
+    <label class="flex flex-col gap-1">
+      Vorkommensmonat
+      <input
+        pInputText
+        type="month"
+        name="targetMonth"
+        [(ngModel)]="targetMonth"
+        required
+      />
+    </label>
+    <button pButton size="small" type="submit">Vorkommen anzeigen</button>
+  </form>
+
+  <form
+    class="card grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4"
+    [hidden]="!!sourceTransactionId()"
+    [inert]="linkBusy() || !!retryLink() || linked()"
+    (ngSubmit)="search()"
+  >
+    <label class="flex flex-col gap-1">
+      Titel
+      <input
+        pInputText
+        name="title"
+        maxlength="200"
+        [(ngModel)]="filters.title"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Betrag
+      <input
+        pInputText
+        name="amount"
+        type="number"
+        min="0"
+        step="0.01"
+        [(ngModel)]="filters.amount"
+      />
+    </label>
+    <div class="grid min-w-0 gap-1">
+      <span id="candidate-category-label">Kategorie</span>
+      <p-select
+        ariaLabelledBy="candidate-category-label"
+        appendTo="body"
+        name="category"
+        [options]="categoryOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="filters.categoryId"
+        fluid
+      />
+    </div>
+    <div class="grid min-w-0 gap-1">
+      <span id="candidate-status-label">Buchungsstatus</span>
+      <p-select
+        ariaLabelledBy="candidate-status-label"
+        appendTo="body"
+        name="status"
+        [options]="statusOptions"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="filters.status"
+        fluid
+      />
+    </div>
+    <label class="flex flex-col gap-1">
+      Buchungstag
+      <input
+        pInputText
+        name="bookDate"
+        type="date"
+        [(ngModel)]="filters.bookDate"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Von Finanzmonat
+      <input
+        pInputText
+        name="fromMonth"
+        type="month"
+        [(ngModel)]="filters.fromMonth"
+      />
+    </label>
+    <label class="flex flex-col gap-1">
+      Bis Finanzmonat
+      <input
+        pInputText
+        name="toMonth"
+        type="month"
+        [(ngModel)]="filters.toMonth"
+      />
+    </label>
+    <div class="flex flex-wrap items-end gap-2">
+      <button pButton size="small" type="submit">Suchen</button>
+      <button pButton size="small" type="button" (click)="showSuggestions()">
+        Vorschläge
+      </button>
+    </div>
+    @if (filterError()) {
+      <p-message severity="error" class="sm:col-span-2">
+        Bitte gültige Beträge, Daten und einen gültigen Zeitraum eingeben.
+      </p-message>
+    }
+  </form>
+
+  @if (screen(); as view) {
+    @if (view.kind === "loading") {
+      <p role="status">Buchungen werden geladen …</p>
+    } @else if (view.kind === "error") {
+      <p-message severity="error"
+        >Die Suche konnte nicht geladen werden.</p-message
+      >
+      <button pButton size="small" type="button" (click)="retry()">
+        Erneut versuchen
+      </button>
+    } @else if (view.kind === "ready") {
+      <div class="grid items-start gap-4 md:grid-cols-2">
+        <section
+          class="card m-0 min-w-0 space-y-3"
+          aria-labelledby="candidate-heading"
+          [hidden]="!!sourceTransactionId()"
+          [inert]="linkBusy() || !!retryLink() || linked()"
+        >
+          <h3 id="candidate-heading" class="font-semibold">
+            {{ query().mode === "search" ? "Suchergebnisse" : "Vorschläge" }}
+          </h3>
+          @if (view.result.target.state === "filled") {
+            <p role="status">Dieses Vorkommen ist bereits erfüllt.</p>
+          } @else if (view.result.target.state === "unavailable") {
+            <p role="status">
+              Für dieses Vorkommen ist keine Auswahl verfügbar.
+            </p>
+          } @else if (view.result.items.length === 0) {
+            <p role="status">
+              {{
+                query().mode === "search"
+                  ? "Keine passenden Buchungen."
+                  : "Keine Vorschläge. Du kannst weiterhin frei suchen."
+              }}
+            </p>
+          } @else {
+            <ul class="space-y-2" aria-label="Buchungskandidaten">
+              @for (item of view.result.items; track item.id) {
+                <li class="rounded border border-[var(--surface-border)] p-3">
+                  <p class="font-semibold">{{ item.title }}</p>
+                  <p>
+                    {{ amount(item.amountMinor, view.result.target.currency) }}
+                    · {{ item.status === "booked" ? "Gebucht" : "Offen" }}
+                  </p>
+                  <p>
+                    Buchungstag
+                    {{
+                      item.bookDate ? bookingDay(item.bookDate) : "ohne Datum"
+                    }}
+                    · Finanzmonat {{ financialMonth(item.month) }}
+                  </p>
+                  <p>
+                    {{ item.categoryName ?? "Ohne Kategorie" }} ·
+                    {{
+                      item.isFromSharedAccount
+                        ? "Gemeinschaftskonto"
+                        : "Privat · " + (item.paidByName ?? "Zahler unbekannt")
+                    }}
+                  </p>
+                  @switch (item.availability) {
+                    @case ("assigned") {
+                      <p-tag severity="warn" value="Bereits zugeordnet" />
+                    }
+                    @case ("legacy") {
+                      <p>Über bisherige Vorlage gebunden</p>
+                    }
+                    @default {
+                      <p-tag severity="success" value="Frei" />
+                      <button
+                        pButton
+                        size="small"
+                        type="button"
+                        [attr.aria-pressed]="selected()?.id === item.id"
+                        [outlined]="selected()?.id !== item.id"
+                        [attr.aria-label]="'Auswählen: ' + item.title"
+                        (click)="selectCandidate(item)"
+                      >
+                        Auswählen
+                      </button>
+                    }
+                  }
+                </li>
+              }
+            </ul>
+          }
+          @if (priorPages().length || view.result.nextCursor) {
+            <nav class="flex gap-2" aria-label="Suchergebnisseiten">
+              <button
+                pButton
+                size="small"
+                type="button"
+                [disabled]="!priorPages().length"
+                (click)="previous()"
+              >
+                Zurück
+              </button>
+              @if (view.result.nextCursor; as cursor) {
+                <button
+                  pButton
+                  size="small"
+                  type="button"
+                  (click)="next(cursor)"
+                >
+                  Weiter
+                </button>
+              }
+            </nav>
+          }
+        </section>
+
+        <section
+          class="card m-0 min-w-0 space-y-3"
+          aria-labelledby="comparison-heading"
+        >
+          <h3 id="comparison-heading" class="font-semibold">Vergleich</h3>
+          <div>
+            <h4 class="font-semibold">Erwartetes Vorkommen</h4>
+            <p>
+              {{ view.result.target.title }} ·
+              {{ view.result.target.occurrenceKey }}
+            </p>
+            <p>
+              {{
+                amount(
+                  view.result.target.expectedAmountMinor,
+                  view.result.target.currency
+                )
+              }}
+              · {{ view.result.target.dueDate ?? "Ohne festen Fälligkeitstag" }}
+            </p>
+          </div>
+          @if (!linked() && view.result.target.pending; as pending) {
+            <div>
+              <h4 class="font-semibold">Vorhandene offene Buchung</h4>
+              <p>
+                {{ pending.title }} ·
+                {{ amount(pending.amountMinor, view.result.target.currency) }}
+              </p>
+              <p>
+                Diese Buchung wäre bei einer später bestätigten Zuordnung als
+                mögliche Dublette zu prüfen.
+              </p>
+            </div>
+          }
+          <div aria-live="polite">
+            <h4 class="font-semibold">Ausgewählte Buchung</h4>
+            @if (
+              linkPreview()?.transaction ?? selected() ?? directBooking();
+              as item
+            ) {
+              <p>
+                {{ item.title }} ·
+                {{ amount(item.amountMinor, view.result.target.currency) }}
+              </p>
+              <p>
+                Buchungstag
+                {{ item.bookDate ? bookingDay(item.bookDate) : "ohne Datum" }} ·
+                Finanzmonat {{ financialMonth(item.month) }}
+              </p>
+              <p>
+                {{ item.status === "booked" ? "Gebucht" : "Offen" }} ·
+                {{ item.categoryName ?? "Ohne Kategorie" }}
+              </p>
+              <p>
+                {{
+                  item.isFromSharedAccount
+                    ? "Gemeinschaftskonto"
+                    : "Privat · " + (item.paidByName ?? "Zahler unbekannt")
+                }}
+              </p>
+            } @else if (!sourceTransactionId()) {
+              <p>Keine Buchung ausgewählt.</p>
+            } @else if (
+              view.result.target.state === "filled" ||
+              view.result.target.state === "unavailable"
+            ) {
+              <p>
+                Dieses Vorkommen kann nicht zugeordnet werden. Bitte ein anderes
+                Vorkommen wählen.
+              </p>
+            }
+          </div>
+          @if (linked()) {
+            <p role="status">Die Buchung wurde zugeordnet.</p>
+            <a
+              [routerLink]="historyLink()"
+              [queryParams]="{
+                historyStatus: null,
+                historySource: null,
+                linkTransactionId: null,
+              }"
+              queryParamsHandling="merge"
+              >Zuordnung im Verlauf ansehen</a
+            >
+          } @else if (view.result.linkEnabled) {
+            @if (linkError(); as message) {
+              <p-message severity="error">{{ message }}</p-message>
+            }
+            @if (linkBusy()) {
+              <p role="status">Zuordnung wird geprüft …</p>
+            } @else if (retryLink()) {
+              <button
+                pButton
+                size="small"
+                type="button"
+                (click)="confirmLink()"
+              >
+                Dieselbe Zuordnung erneut prüfen
+              </button>
+            } @else if (linkPreview(); as preview) {
+              <section
+                class="space-y-2 rounded border border-[var(--surface-border)] p-3"
+                aria-labelledby="link-confirmation"
+              >
+                <h4 id="link-confirmation" class="font-semibold">
+                  Zuordnung bestätigen
+                </h4>
+                <p>
+                  {{ preview.transaction.title }} ·
+                  {{
+                    amount(
+                      preview.transaction.amountMinor,
+                      view.result.target.currency
+                    )
+                  }}
+                  → {{ view.result.target.title }} ·
+                  {{ view.result.target.occurrenceKey }}
+                </p>
+                <p>Die gewählte Buchung behält ihre Finanzdaten.</p>
+                @if (preview.pending; as pending) {
+                  <p>
+                    Die offene Buchung „{{ pending.title }}“ ({{
+                      amount(pending.amountMinor, view.result.target.currency)
+                    }}) wird entfernt.
+                  </p>
+                  @if (pending.childCount) {
+                    <p>Betroffene Teilbuchungen: {{ pending.childCount }}.</p>
+                  }
+                  @if (pending.editedFields.length) {
+                    <p class="font-semibold">
+                      Manuelle Änderungen gehen verloren:
+                      {{ pending.editedFields.join(", ") }}.
+                    </p>
+                  }
+                }
+                <button
+                  pButton
+                  size="small"
+                  type="button"
+                  (click)="clearLink()"
+                >
+                  Abbrechen
+                </button>
+                <button
+                  pButton
+                  size="small"
+                  type="button"
+                  (click)="confirmLink()"
+                >
+                  Buchung verbindlich zuordnen
+                </button>
+              </section>
+            } @else if (
+              selected()?.id ?? sourceTransactionId();
+              as transactionId
+            ) {
+              @if (
+                view.result.target.state === "open" ||
+                view.result.target.state === "generatedPending"
+              ) {
+                <button
+                  pButton
+                  size="small"
+                  type="button"
+                  (click)="openLinkPreview(transactionId)"
+                >
+                  Zuordnung prüfen
+                </button>
+              }
+            }
+          }
+        </section>
+      </div>
+    }
+  }
+</main>

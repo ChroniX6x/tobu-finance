@@ -80,6 +80,24 @@ test('baseline, indexes, resumability, seeds and manual edits', { timeout: 12000
             ['20261108172127336-recurrence-activity-primitives']
         );
         await runner.run('up', recurrenceActivityPlan.confirmation, true);
+        const memberLookupPlan = await runner.plan();
+        assert.deepEqual(
+            memberLookupPlan.migrations.map((entry) => entry.id),
+            ['20261114221747317-member-user-lookup-index']
+        );
+        await runner.run('up', memberLookupPlan.confirmation, true);
+        const zonePlan = await runner.plan();
+        assert.deepEqual(
+            zonePlan.migrations.map((entry) => entry.id),
+            ['20261116235253618-account-time-zone']
+        );
+        await runner.run('up', zonePlan.confirmation, true);
+        const persistencePlan = await runner.plan();
+        assert.deepEqual(
+            persistencePlan.migrations.map((entry) => entry.id),
+            ['20261118230623431-recurrence-persistence']
+        );
+        await runner.run('up', persistencePlan.confirmation, true);
         await verifyBaseline();
         assert.equal((await schemaStatus()).ready, true);
         assert.equal(await initializeBaseline(), false);

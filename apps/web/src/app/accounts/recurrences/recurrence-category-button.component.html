@@ -1,0 +1,69 @@
+<button
+  #categoryTrigger
+  type="button"
+  class="category-plus"
+  aria-label="Kategorie hinzufügen"
+  title="Kategorie hinzufügen"
+  (click)="openCategory()"
+>
+  <span aria-hidden="true">+</span>
+</button>
+
+<p-dialog
+  header="Kategorie hinzufügen"
+  [visible]="categoryDialog()"
+  (visibleChange)="!$event && cancelCategory()"
+  (onHide)="categoryTrigger.focus({ preventScroll: true })"
+  [closable]="!categorySaving()"
+  [closeOnEscape]="!categorySaving()"
+  [modal]="true"
+  [style]="{ width: 'min(32rem, 94vw)' }"
+>
+  <fieldset class="dialog-form" [disabled]="categorySaving() || !!createdId()">
+    <label for="quick-category-name">Name *</label
+    ><input
+      id="quick-category-name"
+      pInputText
+      [ngModel]="categoryName()"
+      [ngModelOptions]="{ standalone: true }"
+      (ngModelChange)="categoryName.set($event)"
+      maxlength="64"
+      [disabled]="categorySaving() || !!createdId()"
+    />
+    <div class="toggle-row">
+      <label for="quick-custom-split">Eigene Verteilung</label
+      ><p-toggleswitch
+        inputId="quick-custom-split"
+        [ngModel]="customSplit()"
+        [ngModelOptions]="{ standalone: true }"
+        (ngModelChange)="toggleSplit($event)"
+      />
+    </div>
+    @if (customSplit()) {
+      <tbf-custom-split-editor
+        [members]="members()"
+        [value]="splitRows()"
+        (valueChange)="splitRows.set($event)"
+      />
+      @if (!categorySplitValid()) {
+        <small class="field-error">Die Verteilung muss 100 % ergeben.</small>
+      }
+    }
+    @if (categoryError()) {
+      <p-message severity="error" [text]="categoryError()!" />
+    }
+  </fieldset>
+  <ng-template #footer
+    ><p-button
+      label="Abbrechen"
+      severity="secondary"
+      [text]="true"
+      [disabled]="categorySaving()"
+      (onClick)="cancelCategory()" /><p-button
+      [label]="createdId() ? 'Kategorie laden' : 'Kategorie anlegen'"
+      icon="pi pi-check"
+      [loading]="categorySaving()"
+      [disabled]="categoryName().trim().length < 2 || !categorySplitValid()"
+      (onClick)="createCategory()"
+  /></ng-template>
+</p-dialog>

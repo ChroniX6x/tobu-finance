@@ -51,6 +51,34 @@
   </div>
 }
 
+@if (!loading() && data()?.recurrenceBookings; as bookings) {
+  @if (bookings.length) {
+    <section class="card mt-4" aria-labelledby="month-recurrence-bookings">
+      <h2 id="month-recurrence-bookings">Buchungen aus Vorlagen</h2>
+      <ul class="mt-2 space-y-2">
+        @for (booking of bookings; track booking.transactionId) {
+          <li class="flex flex-wrap gap-x-3">
+            <a
+              class="underline"
+              [routerLink]="['/accounts', accountId(), 'transactions']"
+              [queryParams]="{ transactionId: booking.transactionId }"
+              >{{ booking.title }}</a
+            >
+            <span>{{ booking.status === "booked" ? "Gebucht" : "Offen" }}</span>
+            @let target = recurrenceDestination(accountId(), booking);
+            <a
+              class="underline"
+              [routerLink]="target.commands"
+              [queryParams]="target.query"
+              >Vorlagentermin {{ booking.occurrenceKey }}</a
+            >
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}
+
 <!-- ================================================================ -->
 <!-- ---- Main content ---- -->
 @if (data(); as mv) {

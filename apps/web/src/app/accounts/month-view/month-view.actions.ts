@@ -4,7 +4,7 @@ export class LoadMonthView {
   static readonly type = '[MonthView] Load';
   constructor(
     public readonly accountId: string,
-    public readonly month: string, // YYYY-MM
+    public readonly month?: string, // absent means server account CURRENT
   ) {}
 }
 

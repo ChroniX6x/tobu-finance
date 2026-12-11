@@ -11,6 +11,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { MongoClient } from 'mongodb';
+import { mongoReplyProxy } from './mongo-reply-proxy.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 async function freePort() {
@@ -28,7 +29,32 @@ const stop = async (child) => {
     await exited;
 };
 
-export async function activityStack(t) {
+export async function activityStack(
+    t,
+    {
+        instant,
+        zone,
+        apiEntry,
+        enableD07 = false,
+        enableV08 = false,
+        enableV09Ui = false,
+        enableV09AutoEnsure = false,
+        enableV10List = false,
+        enableV11Detail = false,
+        enableV18Amount = false,
+        enableV19Candidates = false,
+        enableV20Link = false,
+        enableV21Assignment = false,
+        enableV22LinkedDelete = false,
+        enableV23Delete = false,
+        enableV24Discard = false,
+        enableV25Interop = false,
+        apiAppName,
+        dropCommitReply = false,
+        d07FailureMode,
+        d07AuthRace = false
+    } = {}
+) {
     const isolated = await temporaryDatabase();
     let release = async () => {};
     t.after(async () => {
@@ -48,10 +74,12 @@ export async function activityStack(t) {
     const scratch = await mkdtemp(join(resolve(tmpdir()), 'tobu-acl-test-'));
     const client = new MongoClient(uri, { serverSelectionTimeoutMS: 3000 });
     let api;
+    let replyProxy;
     let apiOutput = '';
     release = async () => {
         try {
             await stop(api);
+            await replyProxy?.close();
             await client
                 .db(dbName)
                 .dropDatabase()
@@ -73,30 +101,79 @@ export async function activityStack(t) {
     });
     assert.equal((await once(init, 'exit'))[0], 0, 'Baseline initialization');
     const env = { ...process.env, NODE_ENV: 'test', MONGODB_URI: uri, PORT: String(await freePort()), CORS_ORIGIN: 'http://localhost:4200' };
+    delete env.TOBU_TEST_ENABLE_D07;
+    if (enableD07) env.TOBU_TEST_ENABLE_D07 = '1';
+    delete env.TOBU_TEST_ENABLE_V08;
+    if (enableV08) env.TOBU_TEST_ENABLE_V08 = '1';
+    delete env.TOBU_TEST_ENABLE_V09_UI;
+    if (enableV09Ui) env.TOBU_TEST_ENABLE_V09_UI = '1';
+    delete env.TOBU_TEST_ENABLE_V09_AUTOENSURE;
+    if (enableV09AutoEnsure) env.TOBU_TEST_ENABLE_V09_AUTOENSURE = '1';
+    delete env.TOBU_TEST_ENABLE_V10_LIST;
+    if (enableV10List) env.TOBU_TEST_ENABLE_V10_LIST = '1';
+    delete env.TOBU_TEST_ENABLE_V11_DETAIL;
+    if (enableV11Detail) env.TOBU_TEST_ENABLE_V11_DETAIL = '1';
+    if (enableV18Amount) env.TOBU_TEST_ENABLE_V18_AMOUNT = '1';
+    if (enableV19Candidates) env.TOBU_TEST_ENABLE_V19_CANDIDATES = '1';
+    if (enableV20Link) env.TOBU_TEST_ENABLE_V20_LINK = '1';
+    if (enableV21Assignment) env.TOBU_TEST_ENABLE_V21_ASSIGNMENT = '1';
+    if (enableV22LinkedDelete) env.TOBU_TEST_ENABLE_V22_LINKED_DELETE = '1';
+    delete env.TOBU_TEST_ENABLE_V23_DELETE;
+    if (enableV23Delete) env.TOBU_TEST_ENABLE_V23_DELETE = '1';
+    delete env.TOBU_TEST_ENABLE_V24_DISCARD;
+    if (enableV24Discard) env.TOBU_TEST_ENABLE_V24_DISCARD = '1';
+    delete env.TOBU_TEST_ENABLE_V25_INTEROP;
+    if (enableV25Interop) env.TOBU_TEST_ENABLE_V25_INTEROP = '1';
+    delete env.TOBU_TEST_D07_FAILURE_MODE;
+    if (d07FailureMode) env.TOBU_TEST_D07_FAILURE_MODE = d07FailureMode;
+    delete env.TOBU_TEST_D07_AUTH_RACE;
+    if (d07AuthRace) env.TOBU_TEST_D07_AUTH_RACE = '1';
+    if (apiAppName) {
+        const apiUri = new URL(uri);
+        apiUri.searchParams.set('appName', apiAppName);
+        env.MONGODB_URI = apiUri.toString();
+    }
+    if (instant) env.TOBU_TEST_NOW = instant;
+    if (zone) env.TZ = zone;
     for (const kind of ['ACCESS', 'REFRESH']) {
         const keys = generateKeyPairSync('rsa', { modulusLength: 2048, publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
         env[`JWT_${kind}_PRIVATE_KEY_PEM`] = keys.privateKey;
         env[`JWT_${kind}_PUBLIC_KEY_PEM`] = keys.publicKey;
     }
-    api = spawn(process.execPath, [join(root, 'dist/src/server.js')], { cwd: scratch, env, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    api.stdout.on('data', (data) => (apiOutput += data));
-    api.stderr.on('data', (data) => (apiOutput += data));
-    const base = `http://127.0.0.1:${env.PORT}`;
-    for (let attempt = 0; attempt < 250; attempt++) {
-        assert.equal(api.exitCode, null, `API exited: ${apiOutput}`);
-        try {
-            if ((await fetch(`${base}/ready`, { signal: AbortSignal.timeout(500) })).ok) break;
-        } catch {
-            /* wait */
-        }
-        await delay(200);
+    if (dropCommitReply) {
+        replyProxy = await mongoReplyProxy(new URL(uri));
+        const proxied = new URL(uri);
+        proxied.port = String(replyProxy.port);
+        proxied.searchParams.set('appName', apiAppName ?? 'd07-integration');
+        env.MONGODB_URI = proxied.toString();
     }
+    const base = `http://127.0.0.1:${env.PORT}`;
+    const start = async () => {
+        api = spawn(process.execPath, [apiEntry ?? join(root, 'dist/src/server.js')], { cwd: scratch, env, windowsHide: true, stdio: apiEntry ? ['ignore', 'pipe', 'pipe', 'ipc'] : ['ignore', 'pipe', 'pipe'] });
+        api.stdout.on('data', (data) => (apiOutput += data));
+        api.stderr.on('data', (data) => (apiOutput += data));
+        let ready = false;
+        for (let attempt = 0; attempt < 250; attempt++) {
+            assert.equal(api.exitCode, null, `API exited: ${apiOutput}`);
+            try {
+                if ((await fetch(`${base}/ready`, { signal: AbortSignal.timeout(500) })).ok) {
+                    ready = true;
+                    break;
+                }
+            } catch {
+                /* wait */
+            }
+            await delay(200);
+        }
+        assert.ok(ready, `API did not become ready: ${apiOutput}`);
+    };
+    await start();
 
-    const call = async (token, method, path, body) => {
+    const call = async (token, method, path, body, extraHeaders = {}) => {
         const response = await creationFetch(base + path, {
             method,
             signal: AbortSignal.timeout(15000),
-            headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: ['Bearer', token].join(' ') } : {}) },
+            headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(token ? { authorization: ['Bearer', token].join(' ') } : {}), ...extraHeaders },
             ...(body ? { body: JSON.stringify(body) } : {})
         });
         const text = await response.text();
@@ -132,5 +209,26 @@ export async function activityStack(t) {
         assert.equal(result.status, status, method + ' ' + path + ': ' + result.text);
         return result.json;
     };
-    return { db, call, register, snapshot, expectCall };
+    return {
+        db,
+        client,
+        call,
+        register,
+        snapshot,
+        expectCall,
+        armCommitReplyLoss: () => replyProxy?.arm(),
+        lostCommitReplies: () => replyProxy?.dropped() ?? 0,
+        get apiProcess() {
+            return api;
+        },
+        get apiOutput() {
+            return apiOutput;
+        },
+        base,
+        restart: async (beforeStart) => {
+            await stop(api);
+            await beforeStart?.({ uri, backupRoot: join(scratch, 'backups') });
+            await start();
+        }
+    };
 }

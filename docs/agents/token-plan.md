@@ -1,6 +1,18 @@
 # Tokenbewusste Feature-Umsetzung für ToBu
 
+**Aktuelle Prüfstrategie für Buchungsvorlagen V18–V27:** Geänderte Tests und Tests mit betroffener Logik gezielt auswählen, begründen und belegen. Das Vollgate folgt einmal in V28 nach Umsetzung des Features. [Prüfregel für Codex und Copilot](leitfaden-vorlagen.md#32-checks-einmal-planen-und-sinnvoll-bündeln).
+
+**D06 abgeschlossen19.11.2026:** [N/A für Legacy-Migration/Quarantäne](runs/D06.md), gemäß Nutzerklarstellung kein Produktiveinsatz/keine Produktivdatenbank. Keine Dateninventur oder -änderung. Repräsentative synthetische Legacy-/Fehlreferenzfälle bleiben Pflicht für spätere isolierte Domain-/D07-Tests. **STOP; kein D07 ohne eigenes GO.**
+
+**D05 abgeschlossen19.11.2026:** [A/Q PASS mit unabhängigem Schlussreview](runs/D05.md). Reale isolierte Up/Down-/Tools-/Recovery-Proben8/8 und vollständiger lokaler Gate17/17 auf dirty `d6e6fbb`; begrenzte Hashabweichung des Step-ID-Fixes transparent in D05 dokumentiert. Keine CI-/Bestands-/Produktivmigration. **STOP D05; kein D06/D07 ohne eigenes GO.**
+
+**Letzter abgenommener Schritt18.11.2026:** [D04 A/Q PASS](runs/D04.md), unabhängig bestätigt; reiner Rhythmusrechner mit acht neuen Unitgruppen, erster17-Gruppen-Vollgate auf dirty `d6e6fbb` mit839 unveränderten Quellhashes. Nur mathematische IT-05/07/08/09-Teilnachweise; vollständige Fach-/UI-Nachweise bleiben V08/V11. Historischer D04-Abschluss, keine D05-Abnahme oder Commitfreigabe.
+
+**Historischer Schrittabschluss18.11.2026:** [P04 A/Q PASS](runs/P04.md), unabhängig bestätigt, lokaler17-Gruppen-Vollgate auf dirty0839167 mit837 unveränderten Quellhashes. Kontozeitzone/TZ-01–15/EIT35 im P04-Umfang abgeschlossen. Frühere P04-Offenangaben unten sind historische Zwischenstände. Echte spätere Recurrence-Domain-/Ensure-Races und unveränderte Betriebs-/Security-/CI-Pflichten bleiben separat. **STOP P04; keine nächste Phase oder Commits freigegeben.**
+
 Stand: 03.11.2026. Arbeitsplan für den Nutzer; keine Feature-Implementierung und kein Schritt-GO. Die externen Dokumente wurden für diese Planung gezielt ausgewertet, nicht vollständig fachlich auditiert. Umsetzungsstatus muss am jeweiligen Code-SHA geprüft werden.
+
+**Aktuelle allgemeine Arbeitsregeln16.11.2026:** Jeder Agent berücksichtigt bei jedem Auftrag automatisch die [P02-Retrospektive](runs/P02-retrospektive.md) und den allgemeinen Einstieg in `AGENTS.md`: kurze Vorabpläne nur für echte Implementierungen/Fixes (keine reinen Dokumentationsaufträge), Prozessabstimmung vor weiteren kostspieligen Schleifen sowie die dort festgehaltenen Verbesserungen für gezielte Lektüre, Tests und Nachweise. Einmal je Agentenkontext lesen und danach geprüften Kontext wiederverwenden. [Vorabplanregel und Vorlage](leitfaden-vorlagen.md#21-kurzer-vorabplan-für-implementierungen-und-fixes).
 
 ## Aktueller Übergabestand: E09 abgeschlossen (13.11.2026)
 
@@ -90,12 +102,13 @@ Empfohlene Arbeitsbudgets, keine harten Abbruchlimits: GO-Prompt etwa 100–250 
 
 ## Dateien verwenden
 
-- `AGENTS.md`: bestehende Codex-Projektregeln plus kurzer Verweis auf den sparsamen Arbeitsablauf. Keine neue automatisch geladene Langfassung.
-- `.github/copilot-instructions.md`: bestehende Konventionen plus derselbe Einstieg. Kein zweiter Fachvertrag.
+- `AGENTS.md`: bestehende Codex-Projektregeln plus kurzer Verweis auf den sparsamen Arbeitsablauf und verbindliche Run-Evidence-Ablage. Keine neue automatisch geladene Langfassung.
+- `.github/copilot-instructions.md`: bestehende Konventionen plus derselbe Einstieg und Evidence-Ablauf für Implementierer/Reviewer. Kein zweiter Fachvertrag.
+- `docs/agents/runs/evidence-archive.md`: verbindliche Run-Dateiverwaltung für Codex und Copilot: Rohbelege extern archivieren, Manifest/Hashes sichern, keine Evidence stagen.
 - `prompts.md`: kopierbare Aufträge und Berichtsvorlage; nur bei Bedarf laden.
 - `leitfaden-events.md`: Nutzeranleitung und einzelne E00–E09-Prompts; nicht bei jedem GO vollständig erneut laden. `leitfaden-ab-h03.md` verweist für bestehende Links darauf.
 - `source-index.md`: automatisch erzeugte lokale Hash-/Überschriften-Navigation, keine fachliche Abnahme.
 
-Die ältere `.github/prompts/start-baustein.prompt.md` bleibt unverändert. Für diese drei Features die hier bereitgestellten GO-Prompts verwenden: Das ältere Template verlangt zusätzliche Scope-Bestätigung und enthält direkte App-Kommandos; diese nicht blind aus dem Workspace-Root übernehmen.
+`.github/prompts/start-baustein.prompt.md` enthält jetzt ebenfalls den Evidence-Ablauf. Für diese drei Features weiterhin die hier bereitgestellten GO-Prompts verwenden: Das ältere Template verlangt zusätzliche Scope-Bestätigung und enthält direkte App-Kommandos; diese nicht blind aus dem Workspace-Root übernehmen.
 
 Offizielle Grundlagen für die Dateiplatzierung: [Codex AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md), [GitHub Copilot Repository Instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions). Die Einsparstrategie ist eine projektspezifische Empfehlung, keine zugesagte Produkteigenschaft. Anweisungsunterstützung hängt vom verwendeten Copilot-Client ab; beim Einstieg prüfen.

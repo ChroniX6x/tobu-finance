@@ -1,0 +1,204 @@
+@if (scope(); as context) {
+  <main class="mx-auto max-w-3xl space-y-4 p-4">
+    @if (context.fromBooking && context.transactionId) {
+      <a
+        [routerLink]="['/accounts', context.accountId, 'transactions']"
+        [queryParams]="{ transactionId: context.transactionId }"
+        >Zurück zur Buchung</a
+      >
+    } @else {
+      <a
+        [routerLink]="[
+          '/accounts',
+          context.accountId,
+          'transactions',
+          'recurrences',
+          context.recurrenceId,
+          'history',
+        ]"
+        >Zurück zum Verlauf</a
+      >
+    }
+    <h2 class="text-xl font-semibold break-words">
+      {{ context.action === "unlink" ? "Zuordnung lösen" : "Zuordnung ändern" }}
+    </h2>
+    @if (error(); as message) {
+      <p-message severity="error">{{ message }}</p-message>
+    }
+    @if (loading()) {
+      <p role="status">Die Vorschau wird geladen …</p>
+    } @else if (done()) {
+      <p role="status">
+        {{
+          context.action === "unlink"
+            ? "Die Zuordnung wurde gelöst."
+            : "Die Zuordnung wurde geändert."
+        }}
+      </p>
+    } @else if (preview(); as view) {
+      <section
+        class="card m-0 min-w-0 space-y-3"
+        aria-labelledby="assignment-preview"
+      >
+        <h3 id="assignment-preview" class="font-semibold">Vergleich</h3>
+        <p>
+          {{ view.parent.title }} ·
+          {{ amount(view.parent.amountMinor, view.currency) }} ·
+          {{ view.parent.status === "booked" ? "Gebucht" : "Offen" }}
+        </p>
+        <p>
+          Buchungstag
+          {{
+            view.parent.bookDate
+              ? bookingDay(view.parent.bookDate)
+              : "ohne Datum"
+          }}
+          · Finanzmonat {{ financialMonth(view.parent.month) }}
+        </p>
+        <p>
+          Bisheriger Termin: {{ view.source.title }} ·
+          {{ view.source.occurrenceKey }}
+        </p>
+        @if (view.parent.provenance.generatedFrom; as origin) {
+          <p>
+            Ursprünglich erzeugt für {{ origin.occurrenceKey }}.
+            <a
+              [routerLink]="[
+                '/accounts',
+                context.accountId,
+                'transactions',
+                'recurrences',
+                origin.recurrenceId,
+                'revisions',
+              ]"
+              [queryParams]="{ revisionId: origin.sourceRevisionId }"
+              >Erzeugungsvorlage und Revision ansehen</a
+            >
+          </p>
+        }
+        @if (view.target; as target) {
+          <p>Neuer Termin: {{ target.title }} · {{ target.occurrenceKey }}</p>
+        } @else if (context.action === "unlink") {
+          <p>Die Buchung wird ohne Zuordnung weitergeführt.</p>
+        }
+        @if (view.pending; as pending) {
+          <p>
+            Die offene Dublette „{{ pending.title }}“ ({{
+              amount(pending.amountMinor, view.currency)
+            }}) wird entfernt.
+          </p>
+          @if (pending.childCount) {
+            <p>Betroffene Teilbuchungen: {{ pending.childCount }}.</p>
+          }
+          @if (pending.editedFields.length) {
+            <p>
+              Manuelle Änderungen gehen verloren:
+              {{ pending.editedFields.join(", ") }}.
+            </p>
+          }
+        }
+        @if (context.action === "reassign" && !saving() && !retry()) {
+          <a
+            [routerLink]="[
+              '/accounts',
+              context.accountId,
+              'transactions',
+              'link-occurrence',
+              view.parent.id,
+            ]"
+            [queryParams]="{
+              month: view.source.occurrenceKey,
+              sourceRecurrenceId: context.recurrenceId,
+              sourceOccurrenceKey: context.month,
+              fromBooking: context.fromBooking ? '1' : null,
+            }"
+            >{{
+              view.target ? "Anderes Ziel wählen" : "Neues Vorkommen wählen"
+            }}</a
+          >
+        }
+        @if (context.action === "unlink" || view.target) {
+          @if (view.current) {
+            <fieldset class="space-y-2" [disabled]="saving() || !!retry()">
+              <legend class="font-semibold">
+                Was soll mit dem bisherigen Termin passieren?
+              </legend>
+              <div class="flex gap-2 items-start">
+                <p-radiobutton
+                  inputId="assignment-choice-generate"
+                  name="currentChoice"
+                  value="generate"
+                  [(ngModel)]="choice"
+                  [disabled]="saving() || !!retry() || !view.canGenerate"
+                />
+                <label for="assignment-choice-generate"
+                  >Jetzt Buchung erzeugen</label
+                >
+              </div>
+              <div class="flex gap-2 items-start">
+                <p-radiobutton
+                  inputId="assignment-choice-release"
+                  name="currentChoice"
+                  value="release"
+                  [(ngModel)]="choice"
+                  [disabled]="saving() || !!retry()"
+                />
+                <label for="assignment-choice-release"
+                  >Ohne Buchung freigeben</label
+                >
+              </div>
+            </fieldset>
+          }
+          @if (retry()) {
+            <button
+              pButton
+              size="small"
+              type="button"
+              [disabled]="saving()"
+              (click)="confirm()"
+            >
+              Dieselbe Korrektur erneut prüfen
+            </button>
+          } @else {
+            <button
+              pButton
+              size="small"
+              type="button"
+              [disabled]="saving() || (view.current && !choice)"
+              (click)="confirm()"
+            >
+              {{
+                context.action === "unlink"
+                  ? "Lösen bestätigen"
+                  : "Änderung bestätigen"
+              }}
+            </button>
+          }
+        }
+      </section>
+    } @else {
+      <button pButton size="small" type="button" (click)="reload()">
+        Vorschau erneut laden
+      </button>
+      @if (context.action === "reassign" && context.transactionId) {
+        <a
+          class="ml-3"
+          [routerLink]="[
+            '/accounts',
+            context.accountId,
+            'transactions',
+            'link-occurrence',
+            context.transactionId,
+          ]"
+          [queryParams]="{
+            month: context.month,
+            sourceRecurrenceId: context.recurrenceId,
+            sourceOccurrenceKey: context.month,
+            fromBooking: context.fromBooking ? '1' : null,
+          }"
+          >Anderes Ziel wählen</a
+        >
+      }
+    }
+  </main>
+}

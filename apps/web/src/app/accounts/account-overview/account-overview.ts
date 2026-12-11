@@ -1,21 +1,26 @@
-import { Component, computed, effect, inject } from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { CardModule } from "primeng/card";
-import { ButtonModule } from "primeng/button";
-import { ChartModule } from "primeng/chart";
-import { AvatarModule } from "primeng/avatar";
-import { TooltipModule } from "primeng/tooltip";
-import { TimelineModule } from "primeng/timeline";
-import { MessageModule } from "primeng/message";
-import { select, Store } from "@ngxs/store";
-import { AccountOverviewState } from "../state/account-overview.state";
-import { AccountMemberUi } from "@/accounts/domain/account-overview.ui-model";
-import { formatMonthValue } from "@/shared/utils/calendar-picker";
-import { RouterLink } from "@angular/router";
-import { formatActivityInstant } from "../activity/activity-presentation";
+import { Component, computed, inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { CardModule } from 'primeng/card';
+import { ButtonModule } from 'primeng/button';
+import { ChartModule } from 'primeng/chart';
+import { AvatarModule } from 'primeng/avatar';
+import { TooltipModule } from 'primeng/tooltip';
+import {
+  TimelineModule,
+  type TimelinePassThroughOptions,
+} from 'primeng/timeline';
+import { MessageModule } from 'primeng/message';
+import { select, Store } from '@ngxs/store';
+import { AccountOverviewState } from '../state/account-overview.state';
+import { AccountMemberUi } from '@/accounts/domain/account-overview.ui-model';
+import { formatMonthValue } from '@/shared/utils/calendar-picker';
+import { RouterLink } from '@angular/router';
+import { formatActivityInstant } from '../activity/activity-presentation';
+import { recurrenceDestination } from '../recurrences/recurrence-navigation';
+import type { RecurrenceAttention } from '@tobu/contracts/views';
 
 @Component({
-  selector: "tbf-account-overview",
+  selector: 'tbf-account-overview',
   standalone: true,
   imports: [
     CommonModule,
@@ -28,24 +33,23 @@ import { formatActivityInstant } from "../activity/activity-presentation";
     MessageModule,
     RouterLink,
   ],
-  templateUrl: "./account-overview.html",
-  styleUrls: ["./account-overview.scss"],
+  templateUrl: './account-overview.html',
+  styleUrls: ['./account-overview.scss'],
 })
 export class AccountOverview {
   protected readonly activityDate = formatActivityInstant;
-  protected timelinePt = {
-    eventOpposite: { class: "!p-0 !flex-none" },
-    eventSeparator: { class: "items-center" },
-    eventMarker: { class: "!m-0" },
-    eventConnector: { class: "h-[2px] mx-1.5 bg-surface-border" },
-    eventContent: { class: "pt-3.5" },
+  protected readonly timelinePt: TimelinePassThroughOptions = {
+    event: { class: '!flex-[1_0_13rem]' },
+    eventOpposite: { class: '!flex-none !pb-2 !pl-0 !pr-4 !pt-0' },
+    eventSeparator: { class: 'items-center' },
+    eventContent: { class: 'flex flex-col !pb-2 !pl-0 !pr-4 !pt-2' },
   };
 
   private store = inject(Store);
 
   currentMember = computed<AccountMemberUi | undefined>(() =>
     this.members().find(
-      (m: AccountMemberUi) => m.id === "m1" || m.id === "4a7b",
+      (m: AccountMemberUi) => m.id === 'm1' || m.id === '4a7b',
     ),
   ); // TODO aktueller User (über AuthService)
   account = select(AccountOverviewState.account);
@@ -55,6 +59,26 @@ export class AccountOverview {
   doughnutData = select(AccountOverviewState.doughnutData);
   pieChartData = select(AccountOverviewState.pieChartData);
   insights = select(AccountOverviewState.insights);
+  protected readonly recurrenceDestination = recurrenceDestination;
+  protected readonly recurrenceAttention = computed(() =>
+    this.insights().flatMap((insight) =>
+      insight.recurrenceAttention ? [insight.recurrenceAttention] : [],
+    ),
+  );
+
+  protected attentionMonths(attention: RecurrenceAttention) {
+    return [
+      ...new Set(attention.bookings.map((item) => item.occurrenceKey)),
+    ].sort();
+  }
+
+  protected attentionQuery(months: string[]) {
+    return {
+      historyStatus: 'pending',
+      historyFromMonth: months[0],
+      historyToMonth: months.at(-1),
+    };
+  }
   timeline = select(AccountOverviewState.timeline);
   loading = select(AccountOverviewState.loading);
 
@@ -78,7 +102,7 @@ export class AccountOverview {
     maintainAspectRatio: false,
     plugins: { legend: { display: false } },
     scales: {
-      y: { ticks: { callback: (v: number) => v + " €" } },
+      y: { ticks: { callback: (v: number) => v + ' €' } },
       x: { display: true },
     },
   };
@@ -97,7 +121,7 @@ export class AccountOverview {
     },
     plugins: {
       legend: {
-        position: "bottom",
+        position: 'bottom',
         labels: {
           usePointStyle: true,
           boxWidth: 8,
@@ -106,14 +130,14 @@ export class AccountOverview {
         },
       },
     },
-    cutout: "58%",
+    cutout: '58%',
   };
 
   // Pie-Chart (Top Kategorien)
   pieChartOptions = {
     responsive: true,
     maintainAspectRatio: false,
-    plugins: { legend: { position: "bottom" } },
+    plugins: { legend: { position: 'bottom' } },
   };
 
   ngOnInit() {}

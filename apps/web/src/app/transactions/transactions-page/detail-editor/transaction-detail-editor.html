@@ -1,13 +1,129 @@
 ﻿<p-toast position="top-right" />
 
 @if (selectedTx() || isNew()) {
-  <form [formRoot]="txForm" class="detail-editor flex flex-col gap-4">
+  <form
+    [formRoot]="txForm"
+    [inert]="saving() && adoptionConflict()"
+    class="detail-editor flex flex-col gap-4"
+  >
     <!-- New transaction heading -->
     @if (isNew()) {
       <div class="flex items-center gap-2">
         <i class="pi pi-plus-circle text-primary-500"></i>
         <h3 class="font-semibold text-lg">Neue Buchung</h3>
       </div>
+    }
+
+    @if (selectedTx()?.generatedBooking; as origin) {
+      <p class="text-sm generated-booking-origin">
+        Aus Vorlage „{{ origin.title }}“ für {{ origin.occurrenceKey }}
+        @if (
+          selectedTx()?.status === "booked" &&
+          origin.recurrenceId &&
+          origin.sourceRevisionId
+        ) {
+          <a
+            [routerLink]="[
+              '/accounts',
+              accountId(),
+              'transactions',
+              'recurrences',
+              origin.recurrenceId,
+              'revisions',
+            ]"
+            [queryParams]="{ revisionId: origin.sourceRevisionId }"
+            >Vorlagenversion ansehen</a
+          >
+        }
+      </p>
+    }
+
+    @if (selectedTx(); as transaction) {
+      @if (transaction.recurrenceOccurrenceLink; as target) {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'recurrences',
+            target.recurrenceId,
+            'history',
+          ]"
+          [queryParams]="{
+            historyFromMonth: target.occurrenceKey,
+            historyToMonth: target.occurrenceKey,
+          }"
+          >Vorlagentermin öffnen</a
+        >
+      }
+      @if (transaction.transactionDeletePolicy === "linked") {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'linked-delete',
+            transaction._id,
+          ]"
+          >Buchung löschen</a
+        >
+      }
+      @if (transaction.recurrenceAssignment; as assignment) {
+        <div class="flex flex-wrap gap-3">
+          <a
+            [routerLink]="[
+              '/accounts',
+              accountId(),
+              'transactions',
+              'recurrences',
+              assignment.recurrenceId,
+              'occurrences',
+              assignment.occurrenceKey,
+              'assignment',
+            ]"
+            [queryParams]="{
+              action: 'reassign',
+              transactionId: transaction._id,
+              fromBooking: '1',
+            }"
+            >Zuordnung ändern</a
+          >
+          <a
+            [routerLink]="[
+              '/accounts',
+              accountId(),
+              'transactions',
+              'recurrences',
+              assignment.recurrenceId,
+              'occurrences',
+              assignment.occurrenceKey,
+              'assignment',
+            ]"
+            [queryParams]="{
+              action: 'unlink',
+              transactionId: transaction._id,
+              fromBooking: '1',
+            }"
+            >Zuordnung lösen</a
+          >
+        </div>
+      }
+      @if (transaction.recurrenceLinkAllowed && !saving()) {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'link-occurrence',
+            transaction._id,
+          ]"
+          [queryParams]="{
+            month: transaction.month.slice(0, 7),
+            title: transaction.title,
+          }"
+          >Mit einer Vorlage oder Ausführung verknüpfen</a
+        >
+      }
     }
 
     <!-- Child: "Teil von" info bar -->
@@ -77,7 +193,10 @@
           "
           required
         />
-        @if (txForm.amountMinor().touched() && txForm.amountMinor().invalid()) {
+        @if (
+          (txForm.amountMinor().touched() || txForm.status().touched()) &&
+          txForm.amountMinor().invalid()
+        ) {
           @for (e of txForm.amountMinor().errors(); track e) {
             <small class="text-red-500 dark:text-red-400">{{
               e.message
@@ -323,6 +442,61 @@
           </div>
         }
       </div>
+    }
+
+    @if (adoptionOption() && !pendingAdoption()) {
+      <div class="flex flex-col gap-1">
+        <label class="flex items-start gap-2">
+          <input
+            #adoptAmount
+            type="checkbox"
+            [checked]="
+              adoptTemplateAmount() !== null && adoptionChangesAmount()
+            "
+            [disabled]="
+              saving() || adoptionConflict() || !adoptionChangesAmount()
+            "
+            (change)="chooseAdoption(adoptAmount.checked)"
+            aria-describedby="adopt-template-amount-help"
+          />
+          Diesen Betrag auch für zukünftige Buchungen verwenden
+        </label>
+        <p id="adopt-template-amount-help" class="text-sm text-muted-color">
+          @if (adoptionChangesAmount()) {
+            Erstellt eine Vorlagenversion für künftig erzeugte Buchungen.
+            Vorhandene Buchungen behalten ihre Werte.
+          } @else {
+            Der Betrag stimmt bereits mit der Vorlage überein.
+          }
+        </p>
+        <p class="text-sm text-muted-color">
+          Aktueller Vorlagenbetrag:
+          {{ expectedTemplateAmount() }} €
+        </p>
+      </div>
+    }
+
+    @if (adoptionError(); as message) {
+      <p class="text-sm" role="alert">{{ message }}</p>
+    }
+    @if (pendingAdoption() && !saving()) {
+      <button
+        type="button"
+        class="p-2 border rounded"
+        (click)="retryAdoption()"
+      >
+        Speichern erneut prüfen
+      </button>
+    }
+
+    @if (adoptionConflict() && !saving()) {
+      <button
+        type="button"
+        class="p-2 border rounded"
+        (click)="refreshAfterAdoptionConflict()"
+      >
+        Aktuellen Stand laden
+      </button>
     }
 
     <!-- Save button -->

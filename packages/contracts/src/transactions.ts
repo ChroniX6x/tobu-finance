@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { ObjId, MoneyMinor, Month } from './common.js';
-import { BankDateCarrierSchema, monthKeyOfUtcDate, monthKeyToAnchor } from './calendar.js';
+import { BankDateCarrierSchema, MonthKeySchema, monthKeyOfUtcDate, monthKeyToAnchor } from './calendar.js';
 // ─── shared field definitions ───────────────────────────────────────────────
 const TxTitle = z.string().min(2).max(80);
 const TxNotes = z.string().max(1000).nullish();
@@ -40,31 +40,39 @@ const CreateTxBase = z
         status: TxStatus.default('pending'),
         isFromSharedAccount: z.boolean(),
         paidByMemberId: ObjId.nullish(),
-        parentTransactionId: ObjId.nullish(),
-        recurrenceId: ObjId.nullish()
+        parentTransactionId: ObjId.nullish()
     })
+    .strict()
     .refine((d) => !(d.status === 'booked' && !d.bookDate), { message: 'bookDate is required when status is booked', path: ['bookDate'] })
     .refine((d) => !(d.isFromSharedAccount === false && !d.paidByMemberId), { message: 'paidByMemberId is required when isFromSharedAccount is false', path: ['paidByMemberId'] })
     .refine((d) => !!(d.bookDate || d.month), { message: 'Either bookDate or month must be provided', path: ['month'] });
 export const CreateTx = CreateTxBase;
 // ─── Patch ────────────────────────────────────────────────────────────────────
+const AmountAdoptionVersions = {
+    expectedVersion: z.number().int().positive(),
+    transactionVersion: z.number().int().nonnegative()
+};
+
 // All fields optional; cross-field rules are applied against the MERGED (next) state in the route handler.
-export const PatchTx = z.object({
-    categoryId: ObjId.nullish(),
-    title: TxTitle.optional(),
-    notes: TxNotes,
-    type: TxType.optional(),
-    amountMinor: MoneyMinor.optional(),
-    month: Month.optional(),
-    bookDate: BookDateWriteSchema.nullish(),
-    status: TxStatus.optional(),
-    isFromSharedAccount: z.boolean().optional(),
-    paidByMemberId: ObjId.nullish(),
-    recurrenceId: ObjId.nullish()
-});
+export const PatchTx = z
+    .object({
+        categoryId: ObjId.nullish(),
+        title: TxTitle.optional(),
+        notes: TxNotes,
+        type: TxType.optional(),
+        amountMinor: MoneyMinor.optional(),
+        month: Month.optional(),
+        bookDate: BookDateWriteSchema.nullish(),
+        status: TxStatus.optional(),
+        isFromSharedAccount: z.boolean().optional(),
+        paidByMemberId: ObjId.nullish(),
+        adoptTemplateAmount: z.strictObject({ ...AmountAdoptionVersions, commandId: z.string().uuid() }).optional()
+    })
+    .strict();
 // ─── Query ────────────────────────────────────────────────────────────────────
 const QueryTxBase = z.object({
     accountId: ObjId,
+    transactionId: ObjId.optional(),
     month: Month.optional(),
     monthFrom: Month.optional(),
     monthTo: Month.optional(),
@@ -111,6 +119,20 @@ export const TransactionSchema = z.object({
     paidByMemberId: ObjId.nullable(),
     parentTransactionId: ObjId.nullable(),
     recurrenceId: ObjId.nullish(),
+    recurrenceLinkAllowed: z.literal(true).optional(),
+    recurrenceAssignment: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema }).optional(),
+    recurrenceOccurrenceLink: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema }).nullable().optional(),
+    transactionDeletePolicy: z.enum(['linked', 'protected']).optional(),
+    generatedBooking: z
+        .object({
+            title: TxTitle,
+            recurrenceId: ObjId.optional(),
+            sourceRevisionId: ObjId.optional(),
+            occurrenceKey: MonthKeySchema,
+            requiresPositiveAmount: z.boolean(),
+            amountAdoption: z.object({ ...AmountAdoptionVersions, expectedAmountMinor: MoneyMinor }).optional()
+        })
+        .optional(),
     isRecurring: z.boolean().optional()
 });
 export const TransactionWithChildrenSchema = TransactionSchema.extend({ children: z.array(TransactionSchema) });
@@ -122,6 +144,26 @@ export const TransactionsPagedResponseSchema = z.object({
     pageSize: z.number().int().min(1).max(200)
 });
 export type TransactionModel = z.infer<typeof TransactionSchema>;
+const LinkedDeleteProof = z.string().regex(/^[a-f0-9]{64}$/);
+const LinkedDeleteChoice = z.enum(['release', 'skip']);
+const linkedDeleteFields = { proof: LinkedDeleteProof.optional(), currentChoice: LinkedDeleteChoice.optional() };
+export const QueryTransactionDeleteSchema = z.strictObject(linkedDeleteFields).refine((value) => !value.currentChoice || Boolean(value.proof));
+export const QueryLinkedDeletePreviewSchema = z.strictObject({ accountId: ObjId, ...linkedDeleteFields }).refine((value) => !value.currentChoice || Boolean(value.proof));
+export const LinkedDeletePreviewSchema = z.discriminatedUnion('state', [
+    z.strictObject({
+        state: z.literal('ready'),
+        transactionId: ObjId,
+        title: TxTitle,
+        amountMinor: MoneyMinor,
+        bookDate: z.string().datetime().nullable(),
+        childCount: z.number().int().nonnegative(),
+        occurrence: z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema, title: z.string() }),
+        currency: z.string(),
+        isCurrent: z.boolean(),
+        proof: LinkedDeleteProof
+    }),
+    z.strictObject({ state: z.enum(['deleted', 'unconfirmed']) })
+]);
 export type TransactionWithChildren = z.infer<typeof TransactionWithChildrenSchema>;
 export type TransactionsPagedResponse = z.infer<typeof TransactionsPagedResponseSchema>;
 export type CreateTransactionDto = z.input<typeof CreateTx>;

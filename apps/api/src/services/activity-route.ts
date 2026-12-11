@@ -8,6 +8,7 @@ import Account from '../models/Account.js';
 import Category from '../models/Category.js';
 import Recurrence from '../models/Recurrence.js';
 import Member from '../models/Member.js';
+import type { RecurrenceScopePort } from './recurrence-activity-scope.js';
 
 export class DomainRejection extends Error {
     constructor(
@@ -49,7 +50,7 @@ export async function validateReferences(accountId: unknown, session: ClientSess
 }
 type Reply = { status: number; body?: unknown };
 export const creationReply = (body: unknown): Reply => (body ? { status: 201, body } : { status: 410, body: { error: 'CREATION_SUBJECT_DELETED' } });
-type Emit = (context: AuthorizedContext, identity: string, intents: ActivityIntent[], mutate: (session: ClientSession) => Promise<boolean>) => Promise<void>;
+type Emit = (context: AuthorizedContext, identity: string, intents: ActivityIntent[], mutate: (session: ClientSession) => Promise<boolean>, scope?: RecurrenceScopePort) => Promise<void>;
 
 /** H02 transaction orchestration only. Domain validation, commands and intents remain in each route. */
 export async function activityRoute(req: Request, res: Response, work: (session: ClientSession, emit: Emit) => Promise<Reply>, readCommitted?: (session: ClientSession) => Promise<Reply>) {
@@ -61,7 +62,7 @@ export async function activityRoute(req: Request, res: Response, work: (session:
             async (session) => {
                 recoveries = [];
                 let permitted = false;
-                const emit: Emit = async (context, identity, intents, mutate) => {
+                const emit: Emit = async (context, identity, intents, mutate, scope) => {
                     if (!permitted) {
                         requireMutationProof(req, identity);
                         permitted = true;
@@ -71,8 +72,8 @@ export async function activityRoute(req: Request, res: Response, work: (session:
                         command = activityCommand(identity);
                         commands.set(identity, command);
                     }
-                    recoveries.push((readSession) => reconcileActivity(context, command, intents, readSession));
-                    await writeActivityInSession(session, context, command, intents, mutate);
+                    recoveries.push((readSession) => reconcileActivity(context, command, intents, readSession, scope));
+                    await writeActivityInSession(session, context, command, intents, mutate, scope);
                 };
                 reply = await work(session, emit);
             },

@@ -1,5 +1,7 @@
 # Gemeinsame HTTP-Verträge
 
+**P02:** Generische Transaction-POST/PATCH-Bodies sind strikt: `recurrenceId`, Occurrence-/Revisions-/Originfelder und andere unbekannte Felder ergeben400 vor Writes. Lesbare Legacy-Herkunft bleibt im Response; normale Edits erhalten ihre bestehende Zuordnung. Beitragsregel-POST/PATCH verwendet den gemeinsamen `ContributionDistributionSchema` für `perMember`, `customSplit` (eindeutige Member, Summe100) und `proRataIncome`; ungültige Bodyformen ergeben hier gezielt422, alle Memberreferenzen werden zusätzlich serverseitig accountgebunden geprüft. Stammdaten projizieren `account.callerRole` aus der tatsächlichen Kontoautorisierung für die UI. Die Legacy-Recurrence-Route setzt fehlendes `activeFrom` über Clock und kanonischen Kalenderhelper auf den UTC-Monatsanker; keine Bestandsumschreibung. [Abnahme und Grenzen](../agents/runs/P02.md).
+
 **E07:**44 Eventcodes einschließlich12 Recurrence-/Occurrence-Primitiven; keine neuen öffentlichen Schreib-DTOs oder Domainrouten. [Emitmatrix, enger Writer-/Scopeadapter und zweigeteilte Testgrenze](recurrence-activity-primitives.md).
 
 **E06 Read-Vertrag:** Account-Activity mit JWT/Member-ACL, Kontextcursor, Filtern und sicherer Legacy-/Subject-Projektion; identisch geschützte20er-Overview-Vorschau. [Vertrag und Fehler/Betriebsgrenzen](activity-read.md).
@@ -55,7 +57,7 @@ Begriffe, Pflichten für spätere Recurrence- und Bank-Adapter, Rollout/Backout 
 | `BankDate`   | `YYYY-MM-DD`                       | Buchungstag der Bank als Kalendertag. Träger in JSON/BSON ist `YYYY-MM-DDT00:00:00.000Z`; er ist kein Zeitpunkt und wird nie lokalisiert. Der Buchungsmonat folgt dem Kalendertag unabhängig von Zeitzonen.                                                                                                                                   |
 | Instant      | ISO-UTC                            | Echte Zeitpunkte wie Ereignisse und `createdAt`. Für sie niemals die BankDate-Helfer verwenden.                                                                                                                                                                                                                                               |
 
-`currentMonthKey(zone, now)` berechnet den aktuellen Monat aus einer IANA-Zone und einem vertrauenswürdigen Zeitpunkt (DST-sicher, keine festen Offsets, `+01:00` wird abgelehnt). Das Account-Zonen-Feature selbst ist damit noch nicht eingeführt (D-02/P04). Ungültige oder nicht kanonische Altwerte werden nie stillschweigend korrigiert: `monthKeyFromAnchor` und `bankDateFromCarrier` lehnen sie ab.
+`currentMonthKey(zone, now)` berechnet den aktuellen Monat aus einer IANA-Zone und einem vertrauenswürdigen Zeitpunkt (DST-sicher, keine festen Offsets, `+01:00` wird abgelehnt). P04 liefert diesen Kontokalender serverseitig; Abnahmestand siehe [P04](../agents/runs/P04.md). Ungültige oder nicht kanonische Altwerte werden nie stillschweigend korrigiert: `monthKeyFromAnchor` und `bankDateFromCarrier` lehnen sie ab.
 
 ## Activity-/Event-Vertrag (`activity.ts`)
 
@@ -72,3 +74,14 @@ Fehlerantworten bleiben kompatibel: `{error: ...}`, teilweise `{code, message}` 
 Im Testmodus (`NODE_ENV=test`) prüft die API die tatsächliche JSON-Serialisierung. Optional gilt das auch mit `TOBU_VALIDATE_RESPONSES=1`. Playwright prüft erfolgreiche API-Antworten und deren Request-Bodies, einschließlich der Mock-Antworten. Für Real-API-Integration werden Antworten außerdem clientseitig geprüft. Unerwartete Proxyrequests sind separat als [TEST-001](../migration/open-issues.md) erfasst.
 
 `npm run test:contracts` enthält positive/negative Laufzeittests, eine absichtlich inkompatible Schemaänderung und TypeScript-Negativfälle (`@ts-expect-error`). Eine falsche Geldtypisierung, ein `Date` im JSON-Typ oder ein unzulässiger Patch muss damit auffallen. Autorisierung und DB-abhängige Splitregeln bleiben Aufgabe der API; gemeinsame Schemas verleihen keine Rechte.
+# Buchungsvorlagenverträge
+
+`@tobu/contracts/recurrences` enthält die gemeinsamen Schemas und die Account-Operationen für Buchungsvorlagen. Aus diesen Verträgen werden OpenAPI und das Endpointinventar erzeugt. Die serverseitige Verfügbarkeit hängt vom gesonderten Rollout ab. [Vertragsdetails](recurrence-contract.md)
+
+## P04: serverseitiger Kontokalender
+
+P04 ersetzt die früheren UTC-CURRENT-Vorgaben des H03-Abschnitts durch den effektiven Kontokalender. Monatsanker und BankDates bleiben kanonisch UTC. Buchungsvorlagen verwenden einen expliziten Startmonat und vergleichen ihn mit dem aktuellen Monat des Kontokalenders. [P04-Abnahme](../agents/runs/P04.md)
+
+`@tobu/contracts/account-time-zone` ist die gemeinsame Zod-Quelle. Account-, Stammdaten- und Planningantworten enthalten verpflichtend `calendar: { zone: { effectiveZone, pendingZone, effectiveAtUTC, accountVersion }, currentMonth }`. Die Version ist die tatsächlich gespeicherte Accountrevision; sie unterscheidet sich von einer späteren Recurrenceversion. Ausdrücklich angefragte Monate bleiben erhalten, unabhängig vom aktuellen Kontomonat. Der letzte verlässliche Saldomonat bleibt ein eigener Snapshotbegriff.
+
+Erstanlage erlaubt optional `timeZone`, Standard `Europe/Berlin`. Die einzige Änderungsaktion ist `POST /api/accounts/:id/time-zone` mit strikt `{ timeZone, expectedVersion, commandId }` und vorhandener Mutation-Proof-Verhandlung. Auch ein No-op verhandelt seinen eigenen signierten Beleg, schreibt aber weder Event noch Revision. Wird aus einem verlorenen No-op bei späterer Wiederholung eine echte Planung, blockiert der alte Beleg mit409. Nur Accountowner dürfen ändern; Member lesen. Fremde Konten sind404, fehlende Berechtigung403, ungültige Eingabe422, veralteter oder unbrauchbarer Zustand409. Der Server bestimmt Clock, Account, Actor und Grenze. Ein gespeicherter Pendingplan wird beim Lesen nur projiziert, niemals durch einen Zeitablauf-Write aktiviert. Aktuelle Nachweise und verbleibende Grenzen stehen im [Run](../agents/runs/P04.md).

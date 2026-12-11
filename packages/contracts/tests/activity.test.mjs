@@ -41,6 +41,7 @@ const ACCOUNT = hex(1),
 
 // One valid param set per catalog code. A new code without a sample fails the completeness test below.
 const samples = {
+    'account.timezone.changed': { previousEffectiveZone: 'Europe/Berlin', previousPendingZone: null, selectedZone: 'America/New_York', pendingZone: 'America/New_York', effectiveAtUTC: '2026-11-01T04:00:00.000Z' },
     'transaction.created': { transactionId: TX, type: 'expense', amountMinor: 1234, title: 'Miete', categoryId: CAT },
     'transaction.splitChildCreated': { transactionId: TX, parentTransactionId: OTHER, type: 'expense', amountMinor: 500 },
     'transaction.booked': { transactionId: TX, type: 'income', amountMinor: 100000, title: 'Gehalt' },
@@ -99,7 +100,7 @@ const writeEvent = (code, extra = {}) => {
 const stored = (event, extra = {}) => ({ _id: hex(100), createdAt: new Date(), updatedAt: new Date(), __v: 0, ...event, ...extra });
 
 test('catalog: complete, labelled, typed subjects, twelve explicit E07 primitives, legacy codes are a subset', () => {
-    assert.equal(ACTIVITY_CODES.length, 44);
+    assert.equal(ACTIVITY_CODES.length, 45);
     assert.deepEqual([...ACTIVITY_CODES].sort(), Object.keys(samples).sort(), 'every code needs a sample (and vice versa)');
     assert.deepEqual([...ACTIVITY_CODES].sort(), Object.keys(activityLabels).sort(), 'every code needs a label');
     for (const code of ACTIVITY_CODES) {
@@ -116,7 +117,7 @@ test('write schema: every code accepts users; E07 system actors are restricted t
     for (const code of ACTIVITY_CODES) {
         assert.equal(ActivityWriteEventSchema.safeParse(writeEvent(code)).success, true, code);
         const system = writeEvent(code, { actor: { kind: 'system' }, trigger: { kind: 'account_open', initiatedByUserId: USER } });
-        assert.equal(ActivityWriteEventSchema.safeParse(system).success, !isRecurrenceActivityCode(code) || code === 'occurrence.generated', `${code} system`);
+        assert.equal(ActivityWriteEventSchema.safeParse(system).success, code !== 'account.timezone.changed' && (!isRecurrenceActivityCode(code) || code === 'occurrence.generated'), `${code} system`);
         assert.equal(ActivityWriteEventSchema.safeParse(writeEvent(code, { date: '2026-11-04T01:30:00.000Z' })).success, true, `${code} ISO instant`);
     }
 });

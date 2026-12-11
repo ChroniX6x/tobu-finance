@@ -60,3 +60,6 @@ Thumbs.db
 data/db/
 mongo-data/
 /backups/
+
+# Local run evidence is archived outside the repository; test runs may recreate these folders.
+/docs/agents/runs/*-evidence/

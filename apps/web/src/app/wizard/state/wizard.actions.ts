@@ -1,7 +1,7 @@
-import { WizardCategoryModel } from "../domain/wizard-category.model";
-import { WizardInitialsModel } from "../domain/wizard-initials.model";
-import { WizardMemberModel } from "../domain/wizard-member.model";
-import { WizardModel } from "../domain/wizard.model";
+import { WizardCategoryModel } from '../domain/wizard-category.model';
+import { WizardInitialsModel } from '../domain/wizard-initials.model';
+import { WizardMemberModel } from '../domain/wizard-member.model';
+import { WizardModel } from '../domain/wizard.model';
 
 export class NextStepAction {
   static readonly type = '[Wizard] Next step action';
@@ -20,7 +20,7 @@ export class SetStepAction {
 
 export class SetBaseInformation {
   static readonly type = '[Wizard] Set base information action';
-  constructor(public infos: {name: string}) {}
+  constructor(public infos: { name: string; timeZone?: string }) {}
 }
 
 export class SetMembers {
@@ -42,4 +42,3 @@ export class SaveWizardData {
   static readonly type = '[Wizard] Save wizard data action';
   constructor() {}
 }
-

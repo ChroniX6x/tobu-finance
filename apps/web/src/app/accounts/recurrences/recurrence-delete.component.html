@@ -1,0 +1,135 @@
+<p-dialog
+  appendTo="body"
+  [visible]="true"
+  [modal]="true"
+  [blockScroll]="true"
+  [closable]="false"
+  [closeOnEscape]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [focusOnShow]="false"
+  [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+  [contentStyle]="{ 'overflow-wrap': 'anywhere' }"
+  [pt]="{ root: { onKeydown: dialogKeydown } }"
+  (onShow)="dialogHeading()?.nativeElement?.focus()"
+>
+  <ng-template #header let-titleId="ariaLabelledBy">
+    <h3
+      #dialogHeading
+      [id]="titleId"
+      [attr.tabindex]="busy() ? 0 : -1"
+      class="m-0"
+    >
+      Vorlage vollständig löschen
+    </h3>
+  </ng-template>
+  @if (error()) {
+    <p-message severity="error">{{ error() }}</p-message>
+  }
+
+  @if (pendingProof()) {
+    <p>Prüfe, ob die Löschung gespeichert wurde.</p>
+    <button pButton type="button" [disabled]="busy()" (click)="verify()">
+      Ergebnis prüfen
+    </button>
+    <button
+      pButton
+      type="button"
+      [disabled]="busy()"
+      (click)="reloadAfterVerification()"
+    >
+      Vorschau neu laden
+    </button>
+  } @else if (preview(); as value) {
+    @if (value.canDelete) {
+      <p>Mit „{{ value.title }}“ werden diese Einträge gelöscht:</p>
+    } @else {
+      <p>
+        „{{ value.title }}“ ist durch bestehende Buchungen oder Referenzen
+        geschützt.
+      </p>
+    }
+    <ul class="list-disc pl-4 my-3">
+      <li>
+        Offene automatisch erzeugte Buchungen: {{ value.generatedPendingCount }}
+      </li>
+      <li>Teilbuchungen: {{ value.childCount }}</li>
+      <li>Ausgesetzte Termine: {{ value.skipCount }}</li>
+      @if (value.bookedCount) {
+        <li>Gebuchte Buchungen: {{ value.bookedCount }}</li>
+      }
+      @if (value.manualLinkedCount) {
+        <li>
+          Manuell zugeordnete offene Buchungen: {{ value.manualLinkedCount }}
+        </li>
+      }
+      @if (value.protectedReferenceCount) {
+        <li>
+          Weitere geschützte Referenzen: {{ value.protectedReferenceCount }}
+        </li>
+      }
+    </ul>
+    @if (value.editedPending.length) {
+      <p>Bearbeitete offene Buchungen:</p>
+      <ul class="list-disc pl-4 my-2">
+        @for (item of value.editedPending; track item.id) {
+          <li>{{ item.title }}</li>
+        }
+      </ul>
+    }
+    @if (value.canDelete) {
+      <form
+        class="flex flex-col items-start gap-2 my-3"
+        (submit)="$event.preventDefault(); confirm()"
+      >
+        <label for="recurrence-delete-name">Vorlagennamen eingeben</label>
+        <input
+          id="recurrence-delete-name"
+          pInputText
+          class="w-full"
+          #name
+          [value]="title()"
+          (input)="title.set(name.value)"
+          [disabled]="busy()"
+          autocomplete="off"
+        />
+        <button
+          pButton
+          severity="danger"
+          type="submit"
+          [disabled]="busy() || title() !== value.title"
+        >
+          Endgültig löschen
+        </button>
+      </form>
+    } @else if (value.isActive) {
+      <button
+        pButton
+        type="button"
+        severity="warn"
+        (click)="offerDeactivation()"
+      >
+        Deaktivieren
+      </button>
+    }
+  } @else if (!busy()) {
+    <button pButton type="button" (click)="load()">
+      Vorschau erneut laden
+    </button>
+  }
+  @if (busy()) {
+    <p role="status">Bitte warten …</p>
+  }
+  <ng-template #footer>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      Schließen
+    </button>
+  </ng-template>
+</p-dialog>

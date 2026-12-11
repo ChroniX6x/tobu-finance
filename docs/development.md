@@ -8,6 +8,8 @@ Account-Activity E06: [Read-API, Desktop-/Mobile-Ansicht, Cursor/Privacy und Dia
 
 Voraussetzungen: Node 24.13.1, npm 11.8.0, Docker mit Compose und laufender Linux-Engine. Windows/VS Code ist der primäre Prüfpfad; die Node-Skripte unterstützen auch Linux/macOS. Keine native MongoDB-Installation nötig. MongoDB ist für Entwicklung und Tests auf **mongo:9.0.4** festgelegt (auf Nutzerwunsch neueste veröffentlichte Version, geprüft am 21.10.2026 anhand der [offiziellen Image-Liste](https://github.com/docker-library/docs/blob/master/mongo/README.md)). Die Freigabe dieser Kombination erfolgt über Gate 3, nicht allein durch den Download.
 
+Für lokale Browsertests auf einem ausgelasteten Rechner begrenzt `TOBU_PLAYWRIGHT_WORKERS` die Zahl der Playwright-Worker. Beispiel unter PowerShell: `$env:TOBU_PLAYWRIGHT_WORKERS='2'; npm run e2e`. Dieselbe Einstellung gilt im Vollgate. Der separate Real-API-Runner verwendet weiterhin seinen expliziten Einzelworker.
+
 ## Erstes Setup
 
 Ab der Erweiterung für sichere Migrationen läuft lokale Docker-MongoDB als Single-Node-Replica-Set. Bei einem bereits vorhandenen Standalone-Volume zuerst die [Umstellung mit geprüfter Sicherung](database/migration-progress.md) durchführen. `setup`/`dev` verweigern eine ungeprüfte Übernahme. Neue leere Installationen und reguläre Neustarts initialisieren das Replica Set automatisch. Der aktive Migrationsrunner unterstützt transaktionale und kontrollierte strukturelle Änderungen; Einstieg und Nachweise stehen im [Migrations-Handover](database/migration-handover.md).
@@ -24,13 +26,13 @@ npm run dev
 
 Für die Angular-Unit-Tests zusätzlich Chrome installieren. `setup` legt fehlende `.env`-Dateien an, ergänzt fehlende Werte und erzeugt lokale RSA-Schlüssel. Vorhandene Werte und Schlüssel bleiben erhalten. Ein fehlender öffentlicher Schlüssel wird aus dem privaten abgeleitet; widersprüchliche Schlüssel führen zum Abbruch. Keine Systemsoftware wird automatisch installiert.
 
-`setup` startet die ausgewählte Datenbank, initialisiert die Baseline und ergänzt einmalig die Demo. Wiederholtes Setup prüft den Stand; es ersetzt keine manuell geänderten Daten und füllt eine bereits abgeschlossene Demo nicht automatisch erneut auf. `dev` prüft Ports, Docker/DB und Baseline, startet die API, wartet auf `/ready` und startet anschließend Angular. Es führt keine Seeds oder Schemaänderungen aus.
+`setup` startet die ausgewählte Datenbank, initialisiert die Baseline und ergänzt einmalig die Demo. Wiederholtes Setup prüft den Stand; es ersetzt keine manuell geänderten Daten und füllt eine bereits abgeschlossene Demo nicht automatisch erneut auf. `dev` prüft zuerst die Ports und wartet auf die erste erfolgreiche Ausgabe des Contracts-Watchers. Danach prüft es Docker, Datenbank und Baseline, startet die API und wartet auf `/ready`. Nach dem Start von Angular prüft es die API erneut und meldet die gesamte Umgebung als bereit. Es führt keine Seeds oder Schemaänderungen aus.
 
 Web: <http://localhost:4200>, API-Readiness: <http://127.0.0.1:4000/ready>, OpenAPI: <http://127.0.0.1:4000/docs>. Angular leitet relative `/api`-Aufrufe an die API weiter. Login, Refresh und Logout nutzen dadurch dieselbe Browser-Origin. Der HttpOnly-Refresh-Cookie gilt für `/api/auth`, damit er auch beim Logout mitgesendet wird.
 
 ## Täglicher Betrieb und Datenpersistenz
 
-Docker Desktop starten, dann `npm run dev`. Änderungen an API und Web werden beobachtet. `Ctrl+C` beendet die von diesem Start erzeugten API-/Web-Prozesse. MongoDB bleibt verfügbar. `npm run dev:down` stoppt MongoDB und behält das benannte Volume `<COMPOSE_PROJECT>_mongo-data`.
+Docker Desktop starten, dann `npm run dev`. Änderungen an API und Web werden beobachtet. Der API-Watcher startet bei Änderungen an Quellcode oder kompilierten Contracts neu. Ein Zugriff auf unveränderte Dateien löst keinen Neustart aus. `Ctrl+C` beendet die von diesem Start erzeugten Prozesse. MongoDB bleibt verfügbar. `npm run dev:down` stoppt MongoDB und behält das benannte Volume `<COMPOSE_PROJECT>_mongo-data`.
 
 Manuell erstellte Testdaten bleiben nach Containerstopp, Windows-Neustart und erneutem `npm run dev` vorhanden. Sie liegen im Volume, nicht im kurzlebigen Container. `docker compose down -v`, manuelles Löschen des Volumes oder der explizite DB-Reset löschen diese Daten. Ein anderer Projektname verwendet ein anderes Volume; die alten Daten sind dann nicht automatisch im neuen Projekt sichtbar.
 
@@ -126,11 +128,13 @@ Datum und Monat: Begriffe, Pflichten und der Status je Fundstelle stehen in [dat
 
 Für die Mock-E2E gelten auf ausdrücklichen Nutzerwunsch 60 Sekunden pro Test und 15 Sekunden für wiederholte Assertions (zuvor 30/5 Sekunden). Erfolgreiche Schritte warten diese Budgets nicht ab. Parallelität und Videoaufzeichnung bleiben aktiv; fehlgeschlagene Tests behalten zusätzlich einen Trace, ohne automatische Wiederholungen. Der längere Real-API-CRUD-Test behält sein bestehendes 90-Sekunden-Budget. Die Wizard-Prüfungen verwenden das gemeinsame Assertion-Budget statt kürzerer lokaler Überschreibungen. Falls für einen Diagnoseversuch `$env:PLAYWRIGHT_VIDEO = "off"` gesetzt wurde, vor dem nächsten Lauf in PowerShell `Remove-Item Env:PLAYWRIGHT_VIDEO -ErrorAction SilentlyContinue` ausführen. Diese Zeitbudgets sind keine Garantie bei beliebiger Rechnerüberlastung.
 
-`npm run quality` prüft Quellen, Typen, Verträge, Builds, Units und Mock-E2E. `npm run quality:full` (Alias `npm run verify:phase5`) ergänzt Docker-Integration, echte Browserabläufe, Start/Stop/Persistenz und eine saubere Produktionsinstallation. Docker und Paketdownloads müssen dafür verfügbar sein. Fehlende Voraussetzungen führen zu einem Fehler; der Bericht liegt in `test-results/quality.json`.
+`npm run quality` prüft Quellen, Typen, Verträge, Builds, Units und Mock-E2E. `npm run quality:full` (Alias `npm run verify:phase5`) ergänzt Docker-Integration, echte Browserabläufe, Start/Stop/Persistenz und eine saubere Produktionsinstallation. Docker und Paketdownloads müssen dafür verfügbar sein. Fehlende Voraussetzungen führen zu einem Fehler. `test-results/quality.json` enthält Start, Ende und Dauer jeder gestarteten Gruppe, Host-Ressourcen und konfigurierte Workerzahlen. Diese Datei ermöglicht den Vergleich lokaler Läufe mit den CI-Nachweisen.
 
-Bei begrenzten lokalen Ressourcen lässt sich ausschließlich die Anzahl gleichzeitig laufender Integrationsdateien steuern: PowerShell `$env:TOBU_INTEGRATION_CONCURRENCY='1'; npm run quality:full` (danach die Variable entfernen), ebenso für `test:integration`. Erlaubt sind ganze Werte1–32; ohne Variable bleibt das bisherige Scheduling erhalten. Alle Dateien, internen Race-/Parallelitätstests, Assertions und Zeitlimits bleiben unverändert. Ein roter Lauf bleibt als Beleg erhalten; ein erfolgreicher Nachlauf braucht denselben geprüften clean Quellstand und einen eigenen offiziellen Bericht.
+Bei begrenzten lokalen Ressourcen lässt sich ausschließlich die Anzahl gleichzeitig laufender Integrationsdateien steuern: PowerShell `$env:TOBU_INTEGRATION_CONCURRENCY='1'; npm run quality:full` (danach die Variable entfernen), ebenso für `test:integration`. Erlaubt sind ganze Werte1–32; ohne Variable bleibt das bisherige Scheduling erhalten. Alle Dateien, internen Race-/Parallelitätstests, Assertions und Zeitlimits bleiben unverändert. Ein roter Lauf bleibt als Beleg erhalten; ein erfolgreicher Nachlauf braucht einen nachvollziehbar geprüften Quellstand mit HEAD, Dirty-Status und Änderungs-/Hashzuordnung sowie einen eigenen offiziellen Bericht. Uncommittierte Änderungen sind zulässig; ein Commit nur zur Testzuordnung ist nicht erforderlich.
 
 Chromium einmalig mit `npm exec --workspace=@tobu/web -- playwright install chromium` installieren.
+
+Mockbrowser schreiben unter `apps/web/test-results/mock`. Realbrowser über `npm run e2e:real` erhalten einen eigenen Unterordner `apps/web/test-results/tobu-e2e-*`. Die Cookie-Datei der Realbrowser liegt außerhalb dieser Ausgabe im temporären Laufverzeichnis und wird vom isolierten Runner entfernt. In CI wird weiterhin `apps/web/test-results/` archiviert. Kopiere für Diagnosen nur Protokolle und Artefakte ohne Authentifizierungsdaten.
 
 `npm run test:web` (Karma, `ChromeHeadless`) wählt den Browser in dieser Reihenfolge:
 
@@ -151,4 +155,20 @@ Der Umfang der Quellcode-/Formatprüfungen sowie offene Punkte stehen im [Phase-
 
 ## Strukturänderungen der Datenbank
 
+### Kontozeitzone (P04)
+
+Einzelne Integrationsdatei mit derselben Isolation prüfen: nach `npm run build:api` zum Beispiel `node scripts/test-stack.mjs integration month-intervals.test.mjs`. Es sind ausschließlich explizite Dateinamen erlaubt. Ohne Dateinamen führt `test:integration` weiterhin alle Dateien aus; der vollständige Abnahmegate bleibt unverändert verpflichtend.
+
+Bei Erstanlage ist eine IANA-Zone wählbar; in den Stammdaten sehen Member den Kalender und Owner zusätzlich Auswahl/Speichern. `calendar.currentMonth` vom Server steuert fachliche CURRENT-Vorgaben; ausdrücklich gewählte Monate und BankDates bleiben erhalten. Die Oberfläche sichert eine unbestätigte Speicherintention benutzer-/kontogebunden in der Session und wiederholt denselben Body samt UUID/Version. Bei Konflikt wird neu geladen und die Auswahl zur erneuten Entscheidung erhalten. Sessionablage muss vor dem Request verfügbar sein.
+
+Gezielt: nach `npm run build:api` die drei `apps/api/tests/integration/account-time-zone*.test.mjs` und `node scripts/test-stack.mjs browser account-time-zone.real.spec.ts` ausführen. Letzterer verwendet den bestehenden isolierten Stack; ohne Dateinamen läuft die vollständige Realbrowsergruppe. Bei Infrastrukturfehlern abbrechen, keine vorhandene Datenbank als Ersatz. [Migration/Recovery](database/migration-handover.md) und [aktueller Abnahmestand](agents/runs/P04.md) bleiben verbindlich.
+
 Transaktionale Migrationen bleiben der Standard. Index-, Validator-, Collection- und größere Datenumbauten verwenden den bestätigten strukturellen Modus mit geprüftem Backup und Wiederherstellungsjournal. Siehe [Agent-Anleitung](database/migration-authoring.md) und [Betrieb/Recovery](database/structural-migrations.md). `dev` migriert oder restauriert niemals automatisch. Lokale Archive liegen unter `backups/migrations/`; Docker-Daten bleiben im bisherigen persistenten Volume.
+
+# Buchungsvorlagen lokal prüfen
+
+Mit `npm run dev` sind Buchungsvorlagen beim normalen Start verfügbar. Unter `http://localhost:4200` anmelden, ein eigenes Konto öffnen und unter **Buchungen** zu **Vorlagen** wechseln. Für die manuelle Abnahme eine Vorlage für den aktuellen Kontomonat mit der Option zum Erzeugen speichern. Die offene Buchung in der Monats- und Buchungsliste prüfen, buchen und anschließend die Zuordnung lösen. Danach die Löschaktion in der Buchungsliste und den Kontoverlauf prüfen. In einem Konto mit mehreren Benutzern zusätzlich Mitgliederzugriff und Owner-Aktionen überprüfen.
+
+Bei einer frischen lokalen Datenbank legt `npm run setup` Schema und Demo-Daten an. Für eine vorhandene Datenbank zuerst `npm run db:migrate:plan` gegen das geplante Ziel prüfen. Der autorisierte GET `/api/accounts/:accountId/recurrence-availability` zeigt die verfügbaren Funktionen des Kontos an. Die frühere API `/api/recurrences` wurde entfernt. Historische Daten sind weiterhin über die vorgesehenen Ansichten lesbar. [Migrationsanleitung](database/migration-authoring.md) · [Vorlagenvertrag](architecture/recurrence-contract.md)
+
+Nach `npm run build:api` prüft `node --test apps/api/tests/integration/p03-contract-gate.test.mjs` die Sperre und `node --test apps/api/tests/integration/recurrence-v28-recovery.test.mjs` die Wiederherstellung tatsächlich ausgeführter Aktionen. Beide Prüfungen verwenden jeweils ein eigenes temporäres Docker-ReplicaSet. `npm run test:contracts` prüft die gemeinsamen Vorlagenverträge.

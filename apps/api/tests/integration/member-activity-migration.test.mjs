@@ -86,7 +86,7 @@ test('E05 immutable member activity/provenance migration: real schemas, data, re
         await execute(r);
         assert.deepEqual(await save(), original, 'no backfill, actor reconstruction or financial change');
         const samples = { ...activitySamples(ids), 'member.updated': ['member', ids.member, { memberId: ids.member, changedFields: ['name', 'email'] }] };
-        assert.deepEqual(Object.keys(samples).sort(), ACTIVITY_CODES.filter((code) => !isRecurrenceActivityCode(code)).sort(), 'E05 remains frozen at 32; E07 has its own additive migration');
+        assert.deepEqual(Object.keys(samples).sort(), ACTIVITY_CODES.filter((code) => code !== 'account.timezone.changed' && !isRecurrenceActivityCode(code)).sort(), 'E05 remains frozen at 32; later codes have their own additive migrations');
         for (const [code, [kind, id, params]] of Object.entries(samples)) {
             const row = { accountId: new ObjectId(ids.account), date: new Date('2026-11-07T12:00:00.000Z'), code, params, schemaVersion: 1, subject: { kind, id }, actor: { kind: 'user', userId: ids.user }, trigger: { kind: 'user_action' } };
             ActivityWriteEventSchema.parse({ ...row, accountId: ids.account });

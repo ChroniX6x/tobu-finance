@@ -1,0 +1,79 @@
+<main class="mx-auto max-w-3xl space-y-4 p-4">
+  <a
+    [routerLink]="['/accounts', context().accountId, 'transactions']"
+    [queryParams]="{ transactionId: context().transactionId }"
+    >Zurück zur Buchung</a
+  >
+  <h2 class="text-xl font-semibold break-words">
+    Vorlage und Vorkommen auswählen
+  </h2>
+  <form class="flex flex-wrap items-end gap-3" (ngSubmit)="searchByTitle()">
+    <label class="flex flex-col gap-1">
+      Vorlagentitel
+      <input pInputText name="title" maxlength="200" [(ngModel)]="query" />
+    </label>
+    <button pButton size="small" type="submit">Vorlagen suchen</button>
+  </form>
+  <label class="flex flex-col gap-1">
+    Vorkommensmonat
+    <input pInputText type="month" [(ngModel)]="month" required />
+  </label>
+  @if (invalidMonth) {
+    <p-message severity="error"
+      >Bitte einen gültigen Vorkommensmonat wählen.</p-message
+    >
+  }
+  @if (targetError(); as message) {
+    <p-message severity="error">{{ message }}</p-message>
+  }
+  @if (checking()) {
+    <p role="status">Vorkommen wird geprüft …</p>
+  } @else if (checkedTarget(); as target) {
+    @if (target.month === month) {
+      <p>{{ target.title }} · {{ target.month }} steht zur Zuordnung bereit.</p>
+      <button pButton size="small" type="button" (click)="openComparison()">
+        Vorkommen auswählen
+      </button>
+    }
+  }
+  @if (view(); as screen) {
+    @if (screen.kind === "loading") {
+      <p role="status">Vorlagen werden geladen …</p>
+    } @else if (screen.kind === "error") {
+      <p-message severity="error"
+        >Die Vorlagen konnten nicht geladen werden.</p-message
+      >
+    } @else if (!screen.results.items.length) {
+      <p role="status">
+        Keine passenden Vorlagen. Du kannst einen anderen Titel eingeben oder
+        den Filter entfernen.
+      </p>
+    } @else {
+      <ul class="space-y-2" aria-label="Gefundene Vorlagen">
+        @for (item of screen.results.items; track item.recurrence.id) {
+          <li>
+            <button
+              pButton
+              size="small"
+              type="button"
+              [disabled]="checking()"
+              (click)="selectOccurrence(item.recurrence.id)"
+            >
+              {{ item.recurrence.currentRevision.config.title }} prüfen
+            </button>
+          </li>
+        }
+      </ul>
+      @if (screen.results.previousCursor; as cursor) {
+        <button pButton size="small" type="button" (click)="page(cursor)">
+          Zurück
+        </button>
+      }
+      @if (screen.results.nextCursor; as cursor) {
+        <button pButton size="small" type="button" (click)="page(cursor)">
+          Weiter
+        </button>
+      }
+    }
+  }
+</main>

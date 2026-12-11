@@ -1,0 +1,425 @@
+<main
+  class="recurrence-list"
+  [class.has-selection]="!!selectedRecurrenceId()"
+  aria-labelledby="recurrence-list-title"
+>
+  <header class="list-header">
+    <div>
+      <h1 id="recurrence-list-title" tabindex="-1">Buchungsvorlagen</h1>
+      <p>Wiederkehrende Einnahmen und Ausgaben für dieses Konto.</p>
+    </div>
+    <button
+      pButton
+      type="button"
+      class="primary-button"
+      data-create-template
+      (click)="createTemplate()"
+    >
+      Neue Vorlage
+    </button>
+  </header>
+
+  @if (lifecycleError()) {
+    <p-message severity="error" role="alert">{{ lifecycleError() }}</p-message>
+  }
+
+  <section class="master-panel" aria-label="Vorlagenliste">
+    <nav class="preset-list" aria-label="Vorlagen schnell filtern">
+      <button
+        pButton
+        type="button"
+        [attr.aria-pressed]="preset() === 'active'"
+        [outlined]="preset() !== 'active'"
+        (click)="selectPreset('active')"
+      >
+        Aktiv
+      </button>
+      <button
+        pButton
+        type="button"
+        [attr.aria-pressed]="preset() === 'all'"
+        [outlined]="preset() !== 'all'"
+        (click)="selectPreset('all')"
+      >
+        Alle
+      </button>
+      <button
+        pButton
+        type="button"
+        [attr.aria-pressed]="preset() === 'inactive'"
+        [outlined]="preset() !== 'inactive'"
+        (click)="selectPreset('inactive')"
+      >
+        Inaktiv
+      </button>
+      <button
+        pButton
+        type="button"
+        [attr.aria-pressed]="preset() === 'openTasks'"
+        [outlined]="preset() !== 'openTasks'"
+        (click)="selectPreset('openTasks')"
+      >
+        Offene Aufgaben
+      </button>
+      <button
+        pButton
+        type="button"
+        [attr.aria-pressed]="preset() === 'dueThisMonth'"
+        [outlined]="preset() !== 'dueThisMonth'"
+        (click)="selectPreset('dueThisMonth')"
+      >
+        Diesen Monat fällig
+      </button>
+    </nav>
+
+    <form class="filter-form" (ngSubmit)="applyFilters()">
+      <label class="search-field">
+        <span>Titel suchen</span>
+        <input
+          pInputText
+          [fluid]="true"
+          name="q"
+          type="search"
+          maxlength="200"
+          [ngModel]="searchText()"
+          (ngModelChange)="searchText.set($event)"
+        />
+      </label>
+      <div class="filter-field">
+        <label
+          id="recurrence-filter-categoryId-label"
+          for="recurrence-filter-categoryId"
+          >Kategorie</label
+        >
+        <p-select
+          inputId="recurrence-filter-categoryId"
+          ariaLabelledBy="recurrence-filter-categoryId-label"
+          name="categoryId"
+          [options]="categoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          [ngModel]="categoryId()"
+          (ngModelChange)="categoryId.set($event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label id="recurrence-filter-type-label" for="recurrence-filter-type"
+          >Art</label
+        >
+        <p-select
+          inputId="recurrence-filter-type"
+          ariaLabelledBy="recurrence-filter-type-label"
+          name="type"
+          [options]="typeOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          [ngModel]="type()"
+          (ngModelChange)="type.set($event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label
+          id="recurrence-filter-source-label"
+          for="recurrence-filter-source"
+          >Quelle</label
+        >
+        <p-select
+          inputId="recurrence-filter-source"
+          ariaLabelledBy="recurrence-filter-source-label"
+          name="source"
+          [options]="sourceOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          [ngModel]="source()"
+          (ngModelChange)="changeSource($event)"
+        />
+      </div>
+      @if (source() === "private") {
+        <div class="filter-field">
+          <label
+            id="recurrence-filter-paidByMemberId-label"
+            for="recurrence-filter-paidByMemberId"
+            >Privat bezahlt von</label
+          >
+          <p-select
+            inputId="recurrence-filter-paidByMemberId"
+            ariaLabelledBy="recurrence-filter-paidByMemberId-label"
+            name="paidByMemberId"
+            [options]="memberOptions()"
+            optionLabel="label"
+            optionValue="value"
+            [fluid]="true"
+            [ngModel]="paidByMemberId()"
+            (ngModelChange)="paidByMemberId.set($event)"
+          />
+        </div>
+      }
+      <label>
+        <span>Intervall in Monaten</span>
+        <input
+          pInputText
+          [fluid]="true"
+          name="intervalMonths"
+          type="number"
+          min="1"
+          max="600"
+          [ngModel]="intervalMonths()"
+          (ngModelChange)="intervalMonths.set($event)"
+        />
+      </label>
+      <div class="filter-field">
+        <label id="recurrence-filter-sort-label" for="recurrence-filter-sort"
+          >Sortieren nach</label
+        >
+        <p-select
+          inputId="recurrence-filter-sort"
+          ariaLabelledBy="recurrence-filter-sort-label"
+          name="sort"
+          [options]="sortOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          [ngModel]="sort()"
+          (ngModelChange)="sort.set($event)"
+        />
+      </div>
+      <div class="filter-field">
+        <label
+          id="recurrence-filter-direction-label"
+          for="recurrence-filter-direction"
+          >Reihenfolge</label
+        >
+        <p-select
+          inputId="recurrence-filter-direction"
+          ariaLabelledBy="recurrence-filter-direction-label"
+          name="direction"
+          [options]="directionOptions"
+          optionLabel="label"
+          optionValue="value"
+          [fluid]="true"
+          [ngModel]="direction()"
+          (ngModelChange)="direction.set($event)"
+        />
+      </div>
+      <div class="filter-actions">
+        <button pButton type="submit">Filter anwenden</button>
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          (click)="resetFilters()"
+        >
+          Alle Filter zurücksetzen
+        </button>
+      </div>
+    </form>
+
+    @if (filterError()) {
+      <p-message class="inline-error" severity="error" role="alert">
+        Ein Filterwert war ungültig. Bitte passe die Filter an oder setze sie
+        zurück.
+      </p-message>
+    }
+
+    @if (filterChips().length > 0) {
+      <ul class="filter-chips" aria-label="Aktive Filter">
+        @for (chip of filterChips(); track chip.key) {
+          <li>
+            <span>{{ chip.label }}</span>
+            <button
+              pButton
+              type="button"
+              [attr.aria-label]="chip.label + ' entfernen'"
+              (click)="removeFilter(chip.key)"
+            >
+              Entfernen
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (!loading() && !loadError()) {
+      <p class="result-count" role="status">{{ totalCount() }} Treffer</p>
+    }
+
+    @if (loading()) {
+      <p class="state-message" role="status">Vorlagen werden geladen …</p>
+    } @else if (loadError()) {
+      <section class="state-message error-state" role="alert">
+        <p>Die Vorlagenliste konnte nicht geladen werden.</p>
+        <button pButton type="button" (click)="retry()">
+          Erneut versuchen
+        </button>
+      </section>
+    } @else if (items().length === 0) {
+      <section class="state-message empty-state">
+        <h2>
+          {{
+            hasSearchFilters()
+              ? "Keine Treffer"
+              : preset() === "all" && totalCount() === 0
+                ? "Noch keine Vorlagen"
+                : preset() === "active"
+                  ? "Noch keine aktiven Vorlagen"
+                  : "Keine Treffer"
+          }}
+        </h2>
+        <p>Du kannst die Filter zurücksetzen oder eine neue Vorlage anlegen.</p>
+        <button
+          pButton
+          type="button"
+          class="primary-button"
+          (click)="createTemplate()"
+        >
+          Neue Vorlage
+        </button>
+      </section>
+    } @else {
+      <ul class="recurrence-items" aria-label="Buchungsvorlagen">
+        @for (item of items(); track item.recurrence.id) {
+          @let config = item.recurrence.currentRevision.config;
+          <li
+            class="recurrence-item"
+            [class.selected]="selectedRecurrenceId() === item.recurrence.id"
+          >
+            <div class="item-menu">
+              <button
+                pButton
+                type="button"
+                icon="pi pi-ellipsis-h"
+                [text]="true"
+                severity="secondary"
+                [attr.aria-label]="'Aktionen für ' + config.title"
+                [attr.aria-controls]="'recurrence-menu-' + item.recurrence.id"
+                [attr.aria-expanded]="rowMenu.visible"
+                aria-haspopup="menu"
+                (click)="rowMenu.toggle($event)"
+              ></button>
+              <p-menu
+                #rowMenu
+                [id]="'recurrence-menu-' + item.recurrence.id"
+                [model]="rowMenus().get(item.recurrence.id) ?? []"
+                [popup]="true"
+                appendTo="body"
+              />
+            </div>
+            <div class="item-main">
+              <div class="item-title">
+                <h2>
+                  <button
+                    class="item-select"
+                    type="button"
+                    [attr.data-recurrence-select]="item.recurrence.id"
+                    [attr.aria-current]="
+                      selectedRecurrenceId() === item.recurrence.id
+                        ? 'true'
+                        : null
+                    "
+                    (click)="showDetails(item.recurrence.id)"
+                  >
+                    {{ config.title }}
+                  </button>
+                </h2>
+                <p-tag
+                  [value]="item.recurrence.isActive ? 'Aktiv' : 'Inaktiv'"
+                  [severity]="
+                    item.recurrence.isActive ? 'success' : 'secondary'
+                  "
+                />
+              </div>
+              <p class="item-meta">
+                {{ categoryName(item) }} ·
+                {{ config.type === "income" ? "Einnahme" : "Ausgabe" }} ·
+                {{ config.intervalMonths }}-Monats-Rhythmus
+              </p>
+            </div>
+            <div class="item-amount">
+              {{
+                config.expectedAmountMinor / 100
+                  | currency: currencyCode() : "symbol" : "1.2-2" : "de-DE"
+              }}
+            </div>
+            <div class="item-due">
+              <span>Nächster Termin</span>
+              <strong>{{ nextDueText(item.nextDue) }}</strong>
+            </div>
+            <div class="item-due item-last-execution">
+              <span>Letzte Ausführung</span>
+              <strong>{{ lastExecutionText(item.lastExecutionDate) }}</strong>
+            </div>
+            <div class="item-counts">
+              <p-tag
+                [value]="
+                  item.pendingCount +
+                  (item.pendingCount === 1
+                    ? ' offene Buchung'
+                    : ' offene Buchungen')
+                "
+                [severity]="item.pendingCount ? 'warn' : 'secondary'"
+              />
+              <p-tag
+                [value]="
+                  item.openTaskCount +
+                  (item.openTaskCount === 1
+                    ? ' offene Aufgabe'
+                    : ' offene Aufgaben')
+                "
+                [severity]="item.openTaskCount ? 'info' : 'secondary'"
+              />
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <nav class="pagination" aria-label="Vorlagenlistenseiten">
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!canGoBack() || loading()"
+        (click)="previousPage()"
+      >
+        Zurück
+      </button>
+      <button
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!nextCursor() || loading()"
+        (click)="nextPage()"
+      >
+        Weiter
+      </button>
+    </nav>
+  </section>
+
+  @if (selectedRecurrenceId(); as recurrenceId) {
+    <aside class="detail-panel" aria-label="Vorlagendetails">
+      <tbf-recurrence-detail
+        [accountId]="accountId()"
+        [recurrenceId]="recurrenceId"
+        [section]="detailSection()"
+        [categories]="categories()"
+        [members]="members()"
+        [currency]="currency()"
+        (deleted)="retry()"
+      />
+    </aside>
+  }
+</main>
+<tbf-recurrence-activation-dialog
+  [scope]="
+    accountId() + '/' + (selectedRecurrenceId() ?? '') + '/' + detailSection()
+  "
+  idPrefix="recurrence-list-activation"
+  (activated)="retry()"
+  (failed)="activationFailed($event.stale)"
+/>

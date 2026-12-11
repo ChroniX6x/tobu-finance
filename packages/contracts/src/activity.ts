@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ObjId, Role } from './common.js';
 import { MonthKeySchema } from './calendar.js';
+import { AccountZoneActivityParamsSchema } from './account-time-zone.js';
 
 /**
  * Activity (event) platform contract, E01. Normative design: docs/architecture/event-platform-adr.md.
@@ -89,6 +90,7 @@ export const activityCatalog = {
     'category.deleted': { subject: 'category', subjectId: 'categoryId', params: z.strictObject({ categoryId: ObjId, name: Name }) },
     'account.created': { subject: 'account', subjectId: 'accountId', params: z.strictObject({ currency: z.string().min(1).max(64) }) },
     'account.settings.updated': { subject: 'account', subjectId: 'accountId', params: z.strictObject({ changedFields: fields(['name', 'currency', 'settings']) }) },
+    'account.timezone.changed': { subject: 'account', subjectId: 'accountId', params: AccountZoneActivityParamsSchema },
     'account.member.added': { subject: 'member', subjectId: 'memberId', params: z.strictObject({ memberId: ObjId, role: Role.optional() }) },
     'account.member.removed': { subject: 'member', subjectId: 'memberId', params: z.strictObject({ memberId: ObjId }) },
     'account.member.roleChanged': { subject: 'member', subjectId: 'memberId', params: z.strictObject({ memberId: ObjId, from: Role, to: Role }) },
@@ -106,7 +108,7 @@ export const activityCatalog = {
     'carryOver.removed': { subject: 'carryOver', params: z.strictObject({ memberId: ObjId, month: MonthKeySchema.nullable() }) },
     'accountBalance.set': { subject: 'accountBalance', params: z.strictObject({ month: MonthKeySchema.nullable(), closingBalanceMinor: CentsAny }) },
     'accountBalance.removed': { subject: 'accountBalance', params: z.strictObject({ month: MonthKeySchema.nullable() }) },
-    // TEMPORARY (owner decision 2026-11-04): only while the old /api/recurrences route exists. Remove with the route or map to recurrence.* (see ADR).
+    // Historical events remain readable after the legacy recurrence API is retired.
     'legacyRecurrence.created': { subject: 'legacyRecurrence', params: z.strictObject({ title: Title.optional() }) },
     'legacyRecurrence.updated': { subject: 'legacyRecurrence', params: z.strictObject({ title: Title.optional() }) },
     'legacyRecurrence.deleted': { subject: 'legacyRecurrence', params: z.strictObject({ title: Title.optional() }) },
@@ -230,6 +232,7 @@ export const ActivityWriteEventSchema = (z.discriminatedUnion('code', writeVaria
     const actorIsUser = event.actor.kind === 'user';
     const triggerIsUser = event.trigger.kind === 'user_action';
     if (actorIsUser !== triggerIsUser) ctx.addIssue({ code: 'custom', path: ['trigger'], message: 'actor user requires trigger user_action; actor system requires an internal trigger' });
+    if (event.code === 'account.timezone.changed' && !actorIsUser) ctx.addIssue({ code: 'custom', path: ['actor'], message: 'Account time-zone planning requires a verified user actor' });
     if (isRecurrenceActivityCode(event.code) && event.code !== 'occurrence.generated' && !actorIsUser) ctx.addIssue({ code: 'custom', path: ['actor'], message: 'This recurrence action requires a verified user actor' });
     if (actorIsUser && 'initiatedByUserId' in event.trigger) ctx.addIssue({ code: 'custom', path: ['trigger', 'initiatedByUserId'], message: 'initiatedByUserId is only allowed for system actors' });
     if (event.subject.kind !== entry.subject) ctx.addIssue({ code: 'custom', path: ['subject', 'kind'], message: `subject.kind must be ${entry.subject} for ${event.code}` });
@@ -249,6 +252,7 @@ export const ActivityActorViewSchema = z.discriminatedUnion('kind', [z.strictObj
 export const ActivityTriggerViewSchema = z.strictObject({ kind: z.enum([...ActivityTriggerKinds, 'unknown']), initiatedBy: MemberRef.optional() });
 /** `deleted` is computed by the server at read time; the UI links a subject only when `deleted` is false. */
 export const ActivitySubjectViewSchema = z.strictObject({ kind: ActivitySubjectKindSchema, id: ObjId, deleted: z.boolean(), label: z.string().max(120).optional() }).nullable();
+export const ActivityRecurrenceTargetSchema = z.strictObject({ recurrenceId: ObjId, occurrenceKey: MonthKeySchema.optional(), revisionId: ObjId.optional() });
 
 const itemBase = {
     id: ObjId,
@@ -259,6 +263,7 @@ const itemBase = {
     actor: ActivityActorViewSchema,
     trigger: ActivityTriggerViewSchema,
     subject: ActivitySubjectViewSchema,
+    recurrenceTarget: ActivityRecurrenceTargetSchema.optional(),
     /** Read-only privacy fallback: no reference ids or params when their account binding cannot be verified. */
     detailsUnavailable: z.literal(true).optional(),
     /** Only loaded events may be counted. No completion, planned-total or successful-batch claim. */
@@ -279,9 +284,12 @@ const unknownVariant = z.strictObject({
 const itemVariants = ACTIVITY_CODES.map((code) => z.strictObject({ ...itemBase, code: z.literal(code), params: activityCatalog[code].params.nullable() }));
 type ItemBase = z.infer<z.ZodObject<typeof itemBase>>;
 export type ActivityItem = { [C in ActivityCode]: ItemBase & { code: C; params: ActivityParams<C> | null } }[ActivityCode] | (ItemBase & { code: typeof LEGACY_UNKNOWN_CODE; params: { typeHint?: string } });
-export const ActivityItemSchema = z.discriminatedUnion('code', [...itemVariants, unknownVariant] as unknown as [typeof unknownVariant, ...(typeof unknownVariant)[]]).superRefine((item, ctx) => {
+export const ActivityItemSchema = (z.discriminatedUnion('code', [...itemVariants, unknownVariant] as unknown as [typeof unknownVariant, ...(typeof unknownVariant)[]]) as unknown as z.ZodType<ActivityItem>).superRefine((item, ctx) => {
+    if (item.code === 'account.timezone.changed' && (item.schemaVersion !== 1 || item.actor.kind !== 'user' || item.trigger.kind !== 'user_action'))
+        ctx.addIssue({ code: 'custom', message: 'Account time-zone activity requires its current user-action projection' });
     if ((item.params === null) !== (item.detailsUnavailable === true)) ctx.addIssue({ code: 'custom', message: 'Unavailable details require null params, and vice versa' });
     if (item.detailsUnavailable && item.subject !== null) ctx.addIssue({ code: 'custom', message: 'Unavailable details cannot expose subject ids' });
+    if (item.recurrenceTarget && (!isRecurrenceActivityCode(item.code) || !item.subject || item.subject.deleted || item.detailsUnavailable)) ctx.addIssue({ code: 'custom', message: 'Recurrence links require a live authorized subject' });
     if (item.schemaVersion !== 1 && (item.group || item.batchId || item.correlationId)) ctx.addIssue({ code: 'custom', message: 'Only validated current events may carry grouping keys' });
     if (isRecurrenceActivityCode(item.code) && (item.schemaVersion !== 1 || item.actor.kind === 'unknown' || (item.actor.kind === 'system' && item.code !== 'occurrence.generated')))
         ctx.addIssue({ code: 'custom', message: 'E07 read actors must satisfy the current emit matrix' });
@@ -451,6 +459,7 @@ export const activityLabels: { [C in ActivityCode]: (params: ActivityParams<C>) 
     'category.updated': (p) => `Kategorie geändert${withTitle(p.name ?? undefined)}`,
     'category.deleted': (p) => `Kategorie gelöscht${withTitle(p.name ?? undefined)}`,
     'account.created': () => 'Konto angelegt',
+    'account.timezone.changed': (p) => `Kontozeitzone: ${p.pendingZone ?? p.selectedZone}${p.effectiveAtUTC ? ' (geplant)' : ''}`,
     'account.settings.updated': () => 'Kontoeinstellungen geändert',
     'account.member.added': () => 'Mitglied hinzugefügt',
     'account.member.removed': () => 'Mitglied entfernt',
@@ -499,6 +508,7 @@ export const activityCodeNames: Record<ActivityCode, string> = {
     'category.updated': 'Kategorie geändert',
     'category.deleted': 'Kategorie gelöscht',
     'account.created': 'Konto angelegt',
+    'account.timezone.changed': 'Kontozeitzone geändert',
     'account.settings.updated': 'Kontoeinstellungen geändert',
     'account.member.added': 'Mitglied hinzugefügt',
     'account.member.removed': 'Mitglied entfernt',

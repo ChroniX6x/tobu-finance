@@ -1,5 +1,5 @@
-import { Injectable, inject } from "@angular/core";
-import { Action, Selector, State, StateContext } from "@ngxs/store";
+import { Injectable, inject } from '@angular/core';
+import { Action, Selector, State, StateContext } from '@ngxs/store';
 import {
   NextStepAction,
   PreviousStepAction,
@@ -9,15 +9,15 @@ import {
   SetInitials,
   SetMembers,
   SetStepAction,
-} from "./wizard.actions";
-import { cloneDeep } from "lodash";
-import { WizardDataService } from "./wizard-data.service";
-import { produce } from "immer";
-import { WizardModel } from "../domain/wizard.model";
-import { WizardMemberModel } from "../domain/wizard-member.model";
-import { v4 as uuidv4 } from "uuid";
-import { WizardCategoryModel } from "../domain/wizard-category.model";
-import { Router } from "@angular/router";
+} from './wizard.actions';
+import { cloneDeep } from 'lodash';
+import { WizardDataService } from './wizard-data.service';
+import { produce } from 'immer';
+import { WizardModel } from '../domain/wizard.model';
+import { WizardMemberModel } from '../domain/wizard-member.model';
+import { v4 as uuidv4 } from 'uuid';
+import { WizardCategoryModel } from '../domain/wizard-category.model';
+import { Router } from '@angular/router';
 
 export class WizardStateModel {
   currentStep: number;
@@ -25,11 +25,11 @@ export class WizardStateModel {
 }
 
 @State<WizardStateModel>({
-  name: "wizardState",
+  name: 'wizardState',
   defaults: {
     currentStep: 1,
     data: {
-      name: "Account",
+      name: 'Account',
       members: [],
       categories: [],
     },
@@ -138,6 +138,7 @@ export class WizardState {
           state.data = {};
         }
         state.data.name = infos.name;
+        state.data.timeZone = infos.timeZone ?? 'Europe/Berlin';
       }),
     );
   }
@@ -153,7 +154,7 @@ export class WizardState {
           state.data = {};
         }
         members.forEach((member) => {
-          member.tempId = member.userId ? "__creator__" : uuidv4();
+          member.tempId = member.userId ? '__creator__' : uuidv4();
         });
         state.data.members = members;
       }),
@@ -204,11 +205,11 @@ export class WizardState {
       const accountId = await this.dataService.createNewAccount(
         ctx.getState().data as WizardModel,
       );
-      if (await this.router.navigate(["accounts", accountId])) {
+      if (await this.router.navigate(['accounts', accountId])) {
         this.dataService.completeAccountCreation(accountId);
         ctx.setState({
           currentStep: 1,
-          data: { name: "Account", members: [], categories: [] },
+          data: { name: 'Account', members: [], categories: [] },
         });
       }
     })().finally(() => {

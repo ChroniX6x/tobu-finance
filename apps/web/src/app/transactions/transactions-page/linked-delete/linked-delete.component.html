@@ -1,0 +1,103 @@
+@if (scope(); as context) {
+  <main class="mx-auto max-w-3xl space-y-4 p-4">
+    <h2 class="text-xl font-semibold">Verknüpfte Buchung löschen</h2>
+    @if (error(); as message) {
+      <p role="alert">{{ message }}</p>
+    }
+    @if (done()) {
+      <p role="status">Die Buchung wurde gelöscht.</p>
+      <a [routerLink]="['/accounts', context.accountId, 'transactions']"
+        >Zurück zu den Buchungen</a
+      >
+    } @else if (loading()) {
+      <p role="status">Die Löschvorschau wird geladen …</p>
+    } @else if (preview(); as item) {
+      <section
+        class="space-y-3 rounded border p-4"
+        aria-labelledby="delete-preview"
+      >
+        <h3 id="delete-preview" class="font-semibold">Folgen der Löschung</h3>
+        <p>
+          {{ item.title }} · {{ money(item.amountMinor, item.currency) }}
+          @if (item.bookDate) {
+            · Buchungstag {{ bankDate(item.bookDate) }}
+          }
+        </p>
+        <p>{{ item.childCount }} Teilbuchungen werden mitgelöscht.</p>
+        <p>
+          Zugeordneter Termin: {{ item.occurrence.title }} ·
+          {{ item.occurrence.occurrenceKey }}
+        </p>
+        @if (item.isCurrent) {
+          <fieldset class="space-y-2" [disabled]="busy() || !!unresolved()">
+            <legend>Was soll mit dem Termin passieren?</legend>
+            <label class="block"
+              ><input
+                type="radio"
+                name="currentChoice"
+                value="release"
+                [(ngModel)]="choice"
+              />
+              Ohne Buchung freigeben</label
+            >
+            <label class="block"
+              ><input
+                type="radio"
+                name="currentChoice"
+                value="skip"
+                [(ngModel)]="choice"
+              />
+              Termin aussetzen</label
+            >
+          </fieldset>
+        } @else {
+          <p>
+            Der Termin verliert seine Zuordnung. Es wird keine Ersatzbuchung
+            angelegt.
+          </p>
+        }
+        <a
+          [routerLink]="['/accounts', context.accountId, 'transactions']"
+          [queryParams]="{ transactionId: context.id }"
+          >Abbrechen</a
+        >
+        @if (unresolved()) {
+          <button
+            type="button"
+            class="ml-3 rounded border p-2"
+            [disabled]="busy()"
+            (click)="verify()"
+          >
+            Löschung erneut prüfen
+          </button>
+          @if (mayReload()) {
+            <button
+              type="button"
+              class="ml-3 rounded border p-2"
+              [disabled]="busy()"
+              (click)="reload()"
+            >
+              Vorschau neu laden
+            </button>
+          }
+        } @else {
+          <button
+            type="button"
+            class="ml-3 rounded border p-2"
+            [disabled]="busy() || (item.isCurrent && !choice)"
+            (click)="remove()"
+          >
+            Löschen bestätigen
+          </button>
+        }
+      </section>
+    } @else {
+      <a [routerLink]="['/accounts', context.accountId, 'transactions']"
+        >Zurück zu den Buchungen</a
+      >
+      <button type="button" class="ml-3 rounded border p-2" (click)="reload()">
+        Vorschau erneut laden
+      </button>
+    }
+  </main>
+}

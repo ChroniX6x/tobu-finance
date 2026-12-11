@@ -177,15 +177,43 @@
               tooltipPosition="top"
               (onClick)="addSplit(tx, $event)"
             />
-            <p-button
-              icon="pi pi-trash"
-              size="small"
-              [text]="true"
-              severity="danger"
-              pTooltip="Löschen"
-              tooltipPosition="top"
-              (onClick)="deleteTransaction(tx, $event)"
-            />
+            @if (
+              tx.recurrenceOccurrenceLink === undefined
+                ? tx.generatedBooking
+                : tx.recurrenceOccurrenceLink;
+              as target
+            ) {
+              @if (target.recurrenceId) {
+                <a
+                  [routerLink]="[
+                    '/accounts',
+                    accountId(),
+                    'transactions',
+                    'recurrences',
+                    target.recurrenceId,
+                    'history',
+                  ]"
+                  [queryParams]="{
+                    historyFromMonth: target.occurrenceKey,
+                    historyToMonth: target.occurrenceKey,
+                  }"
+                  (click)="$event.stopPropagation()"
+                  >Vorlagentermin</a
+                >
+              }
+            }
+            @if (tx.transactionDeletePolicy !== "protected") {
+              <p-button
+                icon="pi pi-trash"
+                ariaLabel="Buchung löschen"
+                size="small"
+                [text]="true"
+                severity="danger"
+                pTooltip="Löschen"
+                tooltipPosition="top"
+                (onClick)="deleteTransaction(tx, $event)"
+              />
+            }
           </div>
         </td>
       </tr>

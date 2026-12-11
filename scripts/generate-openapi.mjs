@@ -4,8 +4,10 @@ import { resolve } from 'node:path';
 import { endpoints } from '@tobu/contracts/endpoints';
 import { ErrorResponse } from '@tobu/contracts/resources';
 import { activityOpenApiSchemas } from '@tobu/contracts/activity';
+import { MonthKeySchema } from '@tobu/contracts/calendar';
 import { CreationProofRequiredSchema, MutationProofRequiredSchema, CreationProofSchema, CREATION_PROOF_HEADER, MUTATION_PROOF_HEADER, usesCreationProof, usesMutationProof } from '@tobu/contracts/creation-proof';
 import { root, apiRequire } from './lib/config.mjs';
+import { recurrenceSchemas as sharedRecurrenceSchemas } from '@tobu/contracts/recurrences';
 const YAML = apiRequire('yaml');
 const { z } = apiRequire('zod');
 const schema = (value, io = 'input') => {
@@ -18,7 +20,7 @@ export function generateOpenApi() {
     const error = { description: 'Existing validation, authentication or domain error; resource-not-found may be plain text.', content: { 'application/json': { schema: schema(ErrorResponse) }, 'text/plain': { schema: { type: 'string' } } } };
     for (const e of endpoints) {
         const path = e.path.replace(/:([^/]+)/g, '{$1}');
-        const parameters = [...e.path.matchAll(/:([^/]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }));
+        const parameters = [...e.path.matchAll(/:([^/]+)/g)].map(([, name]) => ({ name, in: 'path', required: true, schema: name === 'occurrenceKey' ? schema(MonthKeySchema) : { type: 'string', pattern: '^[a-fA-F0-9]{24}$' } }));
         if (e.query) {
             // Query coercion/normalization has a typed output; HTTP values arrive as strings.
             const query = schema(e.query, 'output');
@@ -55,7 +57,6 @@ export function generateOpenApi() {
             paths[path][e.method].description =
                 'Create: booked requires bookDate; without bookDate month (YYYY-MM) is required; private payments require paidByMemberId. Patch rules use merged state; split inheritance and sum constraints are checked against the database. GET accepts categoryIds and categoryIds[]; parent-list items include children, explicit child-list items do not.';
     }
-    // Contract-only schemas: the activity route and its endpoint contract are added with E06 (check:contracts requires route parity).
     // Shared sub-schemas are hoisted into components so the 31 code variants are not repeated inline.
     const activitySchemas = {};
     for (const [name, value] of Object.entries(activityOpenApiSchemas)) {
@@ -68,9 +69,15 @@ export function generateOpenApi() {
             for (const key of Object.keys(defs)) delete defs[key];
         }
         const rewrite = (node) => JSON.parse(JSON.stringify(node).replaceAll('#/$defs/', '#/components/schemas/' + name + '_'));
-        activitySchemas[name] = { ...rewrite(raw), description: 'Activity platform contract (E01). No route implements it yet.' };
+        activitySchemas[name] = { ...rewrite(raw), description: 'Shared account activity contract.' };
         for (const [key, def] of Object.entries(defs)) activitySchemas[name + '_' + key] = rewrite(def);
     }
+    const recurrenceSchemas = Object.fromEntries(
+        Object.entries(sharedRecurrenceSchemas).map(([name, value]) => [
+            name,
+            { ...schema(value), description: 'Shared booking template contract. Check account recurrence availability before using these operations. The server validates additional domain rules.' }
+        ])
+    );
     return {
         openapi: '3.1.0',
         info: {
@@ -78,7 +85,7 @@ export function generateOpenApi() {
             version: '0.0.0',
             description: 'Generated from @tobu/contracts. Runtime Zod refinements and database-dependent rules also apply. Global admin does not imply account access; full authorization enforcement remains a separate tracked task.'
         },
-        components: { schemas: activitySchemas, responses: { ApiError: error }, securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
+        components: { schemas: { ...activitySchemas, ...recurrenceSchemas }, responses: { ApiError: error }, securitySchemes: { bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' } } },
         paths
     };
 }

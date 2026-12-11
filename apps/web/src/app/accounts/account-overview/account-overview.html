@@ -144,6 +144,53 @@
     </div>
   </div>
 
+  @if (
+    !loading() && recurrenceAttention().length && account();
+    as currentAccount
+  ) {
+    <section class="card mt-4" aria-labelledby="recurrence-attention-title">
+      <h2 id="recurrence-attention-title">
+        Offene Vorlagenbuchungen aus früheren Monaten
+      </h2>
+      @for (attention of recurrenceAttention(); track attention.recurrenceId) {
+        @let months = attentionMonths(attention);
+        <article class="mt-3 border-t border-surface pt-3">
+          <h3 class="font-semibold">{{ attention.title }}</h3>
+          <p>{{ attention.bookings.length }} offen · {{ months.join(", ") }}</p>
+          <ul class="mt-1 grid gap-1">
+            @for (booking of attention.bookings; track booking.transactionId) {
+              <li>
+                <a
+                  class="underline"
+                  [routerLink]="[
+                    '/accounts',
+                    currentAccount.id,
+                    'transactions',
+                  ]"
+                  [queryParams]="{ transactionId: booking.transactionId }"
+                  >{{ booking.title }} · {{ booking.occurrenceKey }}</a
+                >
+              </li>
+            }
+          </ul>
+          <a
+            class="underline"
+            [routerLink]="[
+              '/accounts',
+              currentAccount.id,
+              'transactions',
+              'recurrences',
+              attention.recurrenceId,
+              'history',
+            ]"
+            [queryParams]="attentionQuery(months)"
+            >Offene Termine ansehen</a
+          >
+        </article>
+      }
+    </section>
+  }
+
   <!-- Quick Stats -->
   <div class="grid md:grid-cols-4 gap-4 my-4">
     @if (quickStats()) {
@@ -256,37 +303,69 @@
     </div>
   </div>
 
-  <!-- Letzte Aktivitäten (PrimeNG Timeline, horizontal) -->
-  <div class="card shadow p-4 mt-6">
-    <div class="flex justify-between gap-3 mb-2">
-      <span class="font-semibold text-color">Letzte Aktivitäten:</span
-      ><a [routerLink]="['activity']" class="underline">Alle Aktivitäten</a>
-    </div>
-    <p-timeline
-      [value]="timeline()"
-      layout="horizontal"
-      align="top"
-      styleClass="w-full"
-      [pt]="timelinePt"
+  <section
+    class="card shadow p-4 mt-6 min-w-0"
+    aria-labelledby="activity-preview-title"
+  >
+    <div
+      class="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"
     >
-      <ng-template #marker>
-        <span
-          class="inline-flex h-3 w-3 rounded-full border-2 border-primary bg-surface-0 dark:bg-surface-950"
-        ></span>
-      </ng-template>
-      <ng-template #content let-event>
-        <div class="flex flex-col items-center w-[140px]">
-          <time
-            class="font-mono text-muted-color-emphasis"
-            [attr.datetime]="event.date"
-            >{{ activityDate(event.date) }}</time
-          >
-          <span class="font-semibold text-color">{{ event.user || "—" }}</span>
-          <span class="text-sm text-muted-color text-center">{{
-            event.text
-          }}</span>
-        </div>
-      </ng-template>
-    </p-timeline>
-  </div>
+      <h2 id="activity-preview-title" class="m-0 text-base font-semibold">
+        Letzte Aktivitäten
+      </h2>
+      <a
+        [routerLink]="['activity']"
+        class="text-primary underline underline-offset-4"
+      >
+        Alle Aktivitäten
+      </a>
+    </div>
+    @if (timeline().length) {
+      <div
+        class="overflow-x-auto rounded p-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        role="region"
+        aria-label="Zeitachse"
+        tabindex="0"
+      >
+        <p-timeline
+          [value]="timeline()"
+          layout="horizontal"
+          align="top"
+          styleClass="w-full"
+          [pt]="timelinePt"
+        >
+          <ng-template #opposite let-event>
+            <time
+              class="block text-sm text-muted-color"
+              [attr.datetime]="event.date"
+            >
+              {{ activityDate(event.date) }}
+            </time>
+          </ng-template>
+          <ng-template #content let-event>
+            <div class="flex flex-1 flex-col items-start gap-1 wrap-anywhere">
+              <span class="font-semibold">{{ event.user || "—" }}</span>
+              <span class="min-h-5 text-sm text-muted-color">{{
+                event.trigger
+              }}</span>
+              <span class="text-sm">{{ event.text }}</span>
+              @if (event.recurrenceTarget && account(); as currentAccount) {
+                @let target =
+                  recurrenceDestination(
+                    currentAccount.id,
+                    event.recurrenceTarget
+                  );
+                <a
+                  class="mt-auto pt-2 text-sm font-medium text-primary underline underline-offset-4"
+                  [routerLink]="target.commands"
+                  [queryParams]="target.query"
+                  >Vorlagenbezug öffnen</a
+                >
+              }
+            </div>
+          </ng-template>
+        </p-timeline>
+      </div>
+    }
+  </section>
 </div>

@@ -1,0 +1,393 @@
+<main class="recurrence-edit" aria-labelledby="edit-title">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">
+        Buchungsvorlage · Version
+        {{ detail()?.recurrence?.currentRevision?.ordinal }}
+      </p>
+      <h1 id="edit-title" tabindex="-1">Vorlage bearbeiten</h1>
+      <p>
+        Die Änderungen gelten für neue Vorkommen. Bereits vorhandene offene und
+        gebuchte Buchungen bleiben unverändert.
+      </p>
+    </div>
+    @if (detail(); as value) {
+      <p-tag
+        [severity]="value.recurrence.isActive ? 'success' : 'secondary'"
+        [value]="value.recurrence.isActive ? 'Aktiv' : 'Inaktiv'"
+      />
+    }
+  </header>
+
+  @if (loading()) {
+    <p role="status">Vorlage und offene Buchungen werden geladen …</p>
+  } @else if (detail(); as value) {
+    @if (error()) {
+      <p-message severity="error">
+        {{ error() }}
+        @if (stale()) {
+          <button
+            pButton
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            (click)="reload()"
+          >
+            Aktuellen Stand neu laden
+          </button>
+        }
+      </p-message>
+    }
+    <form class="form-grid" (ngSubmit)="save()">
+      <section class="card fields">
+        <h2>Buchungsdaten</h2>
+        <div class="field">
+          <label for="edit-title-input">Titel *</label>
+          <input
+            id="edit-title-input"
+            pInputText
+            name="title"
+            maxlength="80"
+            required
+            [ngModel]="model().title"
+            (ngModelChange)="setTitle($event)"
+          />
+        </div>
+        <fieldset class="choice-fieldset">
+          <legend>Art *</legend>
+          <div class="choices">
+            <div class="choice">
+              <p-radiobutton
+                inputId="edit-type-expense"
+                name="edit-type"
+                value="expense"
+                [ngModel]="model().type"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setType($event)"
+              />
+              <label for="edit-type-expense">Ausgabe</label>
+            </div>
+            <div class="choice">
+              <p-radiobutton
+                inputId="edit-type-income"
+                name="edit-type"
+                value="income"
+                [ngModel]="model().type"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setType($event)"
+              />
+              <label for="edit-type-income">Einnahme</label>
+            </div>
+          </div>
+        </fieldset>
+        <div class="field">
+          <label id="edit-category-label" for="edit-category"
+            >Kategorie *</label
+          >
+          <div class="category-line">
+            <p-select
+              inputId="edit-category"
+              ariaLabelledBy="edit-category-label"
+              name="category"
+              required
+              [ngModel]="model().categoryId"
+              (ngModelChange)="setCategory($event)"
+              [options]="[
+                { label: 'Kategorie wählen', value: '' },
+                ...categories().map(item => ({ label: item.name ?? 'Ohne Namen', value: item.categoryId })),
+              ]"
+              placeholder="Kategorie wählen"
+              [pt]="{
+                label: {
+                  'aria-required': 'true',
+                  'aria-invalid': missingCategory() ? 'true' : null,
+                  'aria-describedby': missingCategory()
+                    ? 'edit-category-error'
+                    : null,
+                },
+              }"
+            />
+            @for (scope of [accountId()]; track scope) {
+              <tbf-recurrence-category-button
+                [accountId]="scope"
+                [members]="members()"
+                (created)="categoryCreated($event)"
+              />
+            }
+          </div>
+          @if (missingCategory()) {
+            <small id="edit-category-error" class="field-error"
+              >Die gespeicherte Kategorie ist nicht verfügbar. Wähle eine
+              Kategorie.</small
+            >
+          }
+        </div>
+
+        <div class="field">
+          <label for="edit-amount">Erwarteter Betrag (€) *</label>
+          <p-inputnumber
+            inputId="edit-amount"
+            name="amount"
+            [ngModel]="model().amount"
+            (ngModelChange)="setAmount($event)"
+            [minFractionDigits]="2"
+            [maxFractionDigits]="2"
+            required
+            fluid
+          />
+        </div>
+        <div class="field field-wide">
+          <label for="edit-notes">Interne Vorlagennotiz</label>
+          <textarea
+            id="edit-notes"
+            pTextarea
+            name="notes"
+            rows="3"
+            maxlength="1000"
+            [ngModel]="model().notes"
+            (ngModelChange)="setNotes($event)"
+          ></textarea>
+        </div>
+      </section>
+      <section class="card fields">
+        <h2>Zahlungsinformationen</h2>
+        <fieldset class="choice-fieldset field-wide">
+          <legend>Zahlungsquelle *</legend>
+          <div class="choices">
+            <div class="choice">
+              <p-radiobutton
+                inputId="edit-source-shared"
+                name="edit-source"
+                value="shared"
+                [ngModel]="model().source"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setSource($event)"
+              />
+              <label for="edit-source-shared">Gemeinschaftskonto</label>
+            </div>
+            <div class="choice">
+              <p-radiobutton
+                inputId="edit-source-private"
+                name="edit-source"
+                value="private"
+                [ngModel]="model().source"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setSource($event)"
+              />
+              <label for="edit-source-private"
+                >Privat bezahlt oder empfangen</label
+              >
+            </div>
+          </div>
+        </fieldset>
+        @if (model().source === "private") {
+          <div class="field">
+            <label id="edit-payer-label" for="edit-payer"
+              >Zahlendes Mitglied *</label
+            >
+            <p-select
+              inputId="edit-payer"
+              ariaLabelledBy="edit-payer-label"
+              name="payer"
+              required
+              [ngModel]="model().paidByMemberId"
+              (ngModelChange)="setPayer($event)"
+              [options]="[
+                { label: 'Mitglied wählen', value: '' },
+                ...members().map(item => ({ label: item.name ?? 'Unbenanntes Mitglied', value: item.memberId })),
+              ]"
+              placeholder="Mitglied wählen"
+              [pt]="{
+                label: {
+                  'aria-required': 'true',
+                  'aria-invalid': missingPayer() ? 'true' : null,
+                  'aria-describedby': missingPayer()
+                    ? 'edit-payer-error'
+                    : null,
+                },
+              }"
+            />
+            @if (missingPayer()) {
+              <small id="edit-payer-error" class="field-error"
+                >Wähle ein verfügbares zahlendes Mitglied.</small
+              >
+            }
+          </div>
+        }
+      </section>
+      <section class="card fields">
+        <h2>Wiederholung</h2>
+        <div class="field">
+          <label for="edit-start">Startmonat *</label>
+          <input
+            id="edit-start"
+            name="startMonth"
+            type="month"
+            pInputText
+            required
+            [ngModel]="model().startMonth"
+            (ngModelChange)="setStartMonth($event)"
+          />
+        </div>
+        <tbf-recurrence-interval
+          controlId="edit-interval"
+          [interval]="model().intervalMonths"
+          (intervalChange)="setInterval($event)"
+        />
+        <div class="field">
+          <label for="edit-day">Zahlungstag (optional)</label>
+          <input
+            id="edit-day"
+            pInputText
+            name="day"
+            type="number"
+            min="1"
+            max="31"
+            [ngModel]="model().dayOfMonth"
+            (ngModelChange)="setDay($event)"
+          />
+        </div>
+      </section>
+
+      <section class="card preview-card" aria-labelledby="preview-title">
+        <h2 id="preview-title">Vorschau der nächsten Termine</h2>
+        <ol class="preview-list">
+          @for (item of previews(); track item.month) {
+            <li>
+              {{ item.month }}
+              @if (item.day) {
+                · Tag {{ item.day }}
+              }
+            </li>
+          }
+        </ol>
+        @if (needsCurrentChoice()) {
+          <fieldset class="current-choice">
+            <legend>
+              Der aktuelle Monat ist fällig. Was soll damit geschehen?
+            </legend>
+            <div class="choice">
+              <p-radiobutton
+                inputId="edit-currentChoice-create"
+                name="currentChoice"
+                value="create"
+                [ngModel]="currentChoice()"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setCurrentChoice($event)"
+              />
+              <label for="edit-currentChoice-create"
+                >Offene Buchung erzeugen</label
+              >
+            </div>
+            <div class="choice">
+              <p-radiobutton
+                inputId="edit-currentChoice-skip"
+                name="currentChoice"
+                value="skip"
+                [ngModel]="currentChoice()"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setCurrentChoice($event)"
+              />
+              <label for="edit-currentChoice-skip"
+                >Diesen Monat aussetzen</label
+              >
+            </div>
+          </fieldset>
+        }
+      </section>
+
+      @if (pending().length) {
+        <section
+          class="card wide conflict-card"
+          aria-labelledby="pending-title"
+        >
+          <h2 id="pending-title">Offene Buchungen, die bestehen bleiben</h2>
+          <p>
+            Diese bestehenden Buchungen werden durch die neue Vorlage nicht
+            geändert. Prüfe die betroffenen Monate und bestätige den Erhalt vor
+            dem Speichern.
+          </p>
+          <ul>
+            @for (item of pending(); track item.id) {
+              @if (item.parent; as parent) {
+                <li>
+                  <span
+                    >{{ item.occurrenceKey }} · {{ parent.title }} ·
+                    {{ parent.amountMinor / 100 | number: "1.2-2" : "de-DE" }}
+                    €</span
+                  >
+                  <a
+                    [routerLink]="[
+                      '/accounts',
+                      accountId(),
+                      'transactions',
+                      'recurrences',
+                      recurrenceId(),
+                      'history',
+                    ]"
+                    [queryParams]="{
+                      historyFromMonth: item.occurrenceKey,
+                      historyToMonth: item.occurrenceKey,
+                      historyStatus: 'pending',
+                    }"
+                    >Vorkommen und Buchung anzeigen</a
+                  >
+                </li>
+              }
+            }
+          </ul>
+          <div class="confirm-row">
+            <p-checkbox
+              inputId="edit-confirm-pending"
+              [binary]="true"
+              [ngModel]="confirmPending()"
+              [ngModelOptions]="{ standalone: true }"
+              (ngModelChange)="setConfirmPending($event)"
+            />
+            <label for="edit-confirm-pending"
+              >Ich bestätige, dass diese offenen Buchungen unverändert
+              bleiben.</label
+            >
+          </div>
+        </section>
+      }
+
+      <footer class="actions wide">
+        <button
+          pButton
+          type="button"
+          severity="secondary"
+          [outlined]="true"
+          (click)="cancel()"
+        >
+          Abbrechen
+        </button>
+        <button pButton type="submit" [disabled]="!canSave()">
+          {{ saving() ? "Speichert …" : "Änderungen speichern" }}
+        </button>
+      </footer>
+    </form>
+  } @else {
+    <p-message severity="error">{{
+      error() || "Die Vorlage wurde nicht gefunden."
+    }}</p-message>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      (click)="reload()"
+    >
+      Erneut versuchen
+    </button>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      (click)="cancel()"
+    >
+      Zurück
+    </button>
+  }
+</main>

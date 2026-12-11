@@ -1,5 +1,7 @@
 # Copilot Instructions for tobu-finance-api
 
+For booking templates V18–V27, run changed tests and tests affected by changed behavior. Keep the affected integration checks on an isolated local database. The complete gate runs in V28. [Repository verification rules](../../../AGENTS.md#verification-and-evidence).
+
 ## Project Overview
 - **tobu-finance-api** is a TypeScript/Node.js backend for finance management, using a modular structure and MongoDB for persistence.
 - Main entry: `src/server.ts` (Express server setup).

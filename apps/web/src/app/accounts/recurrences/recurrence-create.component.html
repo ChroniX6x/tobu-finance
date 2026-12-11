@@ -1,0 +1,309 @@
+<main class="recurrence-create" aria-labelledby="create-title">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Wiederkehrende Buchung</p>
+      <h1 id="create-title" tabindex="-1">Buchungsvorlage anlegen</h1>
+      <p>
+        Die Vorlage speichert deine Angaben und erzeugt nur auf deine
+        ausdrückliche Wahl eine Buchung für den aktuellen Monat.
+      </p>
+    </div>
+    <p-button
+      label="Abbrechen"
+      severity="secondary"
+      [text]="true"
+      (onClick)="cancel()"
+    />
+  </header>
+
+  @if (loading()) {
+    <p aria-live="polite">Kontodaten werden geladen …</p>
+  } @else {
+    @if (error()) {
+      <p-message severity="error" [text]="error()!" styleClass="w-full" />
+    }
+    @if (!master()) {
+      <button pButton type="button" (click)="retryLoad()">
+        Erneut versuchen
+      </button>
+    } @else if (saved()) {
+      <section class="card success" role="status">
+        <h2>Vorlage angelegt</h2>
+        <p>Die Buchungsvorlage wurde gespeichert.</p>
+        <p-button
+          [label]="finishLabel()"
+          icon="pi pi-arrow-left"
+          (onClick)="finish()"
+        />
+      </section>
+    } @else {
+      <form (ngSubmit)="save()" class="form-grid">
+        <div
+          class="form-fields"
+          [attr.inert]="saving() || awaitingOutcome() ? '' : null"
+        >
+          <section class="card fields">
+            <h2>Buchungsdaten</h2>
+            <div class="field">
+              <label for="rec-title">Bezeichnung *</label
+              ><input
+                id="rec-title"
+                pInputText
+                [formField]="recurrenceForm.title"
+                [attr.aria-invalid]="
+                  recurrenceForm.title().touched() &&
+                  recurrenceForm.title().invalid()
+                    ? 'true'
+                    : null
+                "
+                [attr.aria-describedby]="
+                  recurrenceForm.title().touched() &&
+                  recurrenceForm.title().invalid()
+                    ? 'rec-title-error'
+                    : null
+                "
+                autocomplete="off"
+              />
+              @if (
+                recurrenceForm.title().touched() &&
+                recurrenceForm.title().invalid()
+              ) {
+                <small id="rec-title-error" class="field-error">{{
+                  recurrenceForm.title().errors()[0]?.message
+                }}</small>
+              }
+            </div>
+            <fieldset class="choice-fieldset">
+              <legend>Art *</legend>
+              <div class="choices">
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-type-expense"
+                    name="rec-type"
+                    value="expense"
+                    [ngModel]="model().type"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setType($event)"
+                  />
+                  <label for="rec-type-expense">Ausgabe</label>
+                </div>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-type-income"
+                    name="rec-type"
+                    value="income"
+                    [ngModel]="model().type"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setType($event)"
+                  />
+                  <label for="rec-type-income">Einnahme</label>
+                </div>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label id="rec-category-label" for="rec-category"
+                >Kategorie *</label
+              >
+              <div class="category-line">
+                <p-select
+                  inputId="rec-category"
+                  ariaLabelledBy="rec-category-label"
+                  [options]="categories().map(c => ({label:c.name ?? 'Ohne Namen',value:c.categoryId}))"
+                  [ngModel]="model().categoryId"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="setCategory($event)"
+                  placeholder="Kategorie wählen"
+                />
+                @for (scope of [accountId()]; track scope) {
+                  <tbf-recurrence-category-button
+                    [accountId]="scope"
+                    [members]="members()"
+                    (created)="categoryCreated($event)"
+                  />
+                }
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="rec-amount"
+                >Erwarteter Betrag ({{ currency() }}) *</label
+              ><p-inputnumber
+                inputId="rec-amount"
+                [ngModel]="model().amount"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setAmount($event)"
+                [min]="0"
+                [minFractionDigits]="2"
+                [maxFractionDigits]="2"
+                fluid
+              />
+            </div>
+            <div class="field field-wide">
+              <label for="rec-notes">Notiz zur Vorlage (optional)</label
+              ><textarea
+                id="rec-notes"
+                pTextarea
+                rows="3"
+                [formField]="recurrenceForm.notes"
+              ></textarea>
+            </div>
+          </section>
+          <section class="card fields">
+            <h2>Zahlungsinformationen</h2>
+            <fieldset class="choice-fieldset field-wide">
+              <legend>Zahlungsquelle *</legend>
+              <div class="choices">
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-source-shared"
+                    name="rec-source"
+                    value="shared"
+                    [ngModel]="model().source"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setSource($event)"
+                  />
+                  <label for="rec-source-shared">Gemeinschaftskonto</label>
+                </div>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-source-private"
+                    name="rec-source"
+                    value="private"
+                    [ngModel]="model().source"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setSource($event)"
+                  />
+                  <label for="rec-source-private"
+                    >Privat bezahlt oder empfangen</label
+                  >
+                </div>
+              </div>
+            </fieldset>
+            @if (model().source === "private") {
+              <div class="field">
+                <label id="rec-payer-label" for="rec-payer"
+                  >Zahlendes Mitglied *</label
+                ><p-select
+                  inputId="rec-payer"
+                  ariaLabelledBy="rec-payer-label"
+                  [options]="members().map(member => ({label:member.name ?? 'Unbenanntes Mitglied',value:member.memberId}))"
+                  [ngModel]="model().paidByMemberId"
+                  [ngModelOptions]="{ standalone: true }"
+                  (ngModelChange)="setPayer($event)"
+                  placeholder="Mitglied wählen"
+                />
+              </div>
+            }
+          </section>
+          <section class="card fields">
+            <h2>Wiederholung</h2>
+            <div class="field">
+              <label for="rec-start">Startmonat *</label
+              ><input
+                id="rec-start"
+                type="month"
+                pInputText
+                [formField]="recurrenceForm.startMonth"
+              />
+            </div>
+            <tbf-recurrence-interval
+              controlId="rec-interval"
+              [interval]="model().intervalMonths"
+              (intervalChange)="setInterval($event)"
+            />
+            <div class="field">
+              <label for="rec-day">Tag im Monat (optional)</label
+              ><p-inputnumber
+                inputId="rec-day"
+                [ngModel]="model().dayOfMonth"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="setDay($event)"
+                [min]="1"
+                [max]="31"
+                [maxFractionDigits]="0"
+                placeholder="Letzter möglicher Monatstag"
+                fluid
+              />
+            </div>
+          </section>
+
+          <section class="card preview-card">
+            <h2>Vorschau der nächsten Termine</h2>
+            <p>
+              Die Termine werden anhand des Startmonats berechnet. Ein Tag, den
+              ein Monat nicht hat, fällt auf dessen letzten Tag.
+            </p>
+            <ol class="preview-list">
+              @for (preview of previews(); track preview.month) {
+                <li>
+                  <strong>{{ preview.month }}</strong>
+                  @if (preview.day) {
+                    <span> · Tag {{ preview.day }}</span>
+                  }
+                  @if (preview.amount !== null) {
+                    <span>
+                      · {{ preview.amount | number: "1.2-2" }}
+                      {{ currency() }}</span
+                    >
+                  }
+                </li>
+              }
+            </ol>
+            @if (dueNow()) {
+              <fieldset class="current-choice">
+                <legend>
+                  Dieser Monat ist fällig. Was soll jetzt passieren? *
+                </legend>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-current-choice-create"
+                    name="current-choice"
+                    value="create"
+                    [ngModel]="currentChoice()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setChoice($event)"
+                  />
+                  <label for="rec-current-choice-create"
+                    >Buchung für diesen Monat erzeugen</label
+                  >
+                </div>
+                <div class="choice">
+                  <p-radiobutton
+                    inputId="rec-current-choice-skip"
+                    name="current-choice"
+                    value="skip"
+                    [ngModel]="currentChoice()"
+                    [ngModelOptions]="{ standalone: true }"
+                    (ngModelChange)="setChoice($event)"
+                  />
+                  <label for="rec-current-choice-skip"
+                    >Diesen Monat aussetzen</label
+                  >
+                </div>
+              </fieldset>
+            }
+          </section>
+        </div>
+        <footer class="actions">
+          <p-button
+            type="button"
+            label="Abbrechen"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="cancel()"
+          /><p-button
+            type="submit"
+            [label]="
+              awaitingOutcome() && !saving()
+                ? 'Speicherstatus prüfen'
+                : 'Vorlage anlegen'
+            "
+            icon="pi pi-check"
+            [loading]="saving()"
+            [disabled]="!canSave()"
+          />
+        </footer>
+      </form>
+    }
+  }
+</main>

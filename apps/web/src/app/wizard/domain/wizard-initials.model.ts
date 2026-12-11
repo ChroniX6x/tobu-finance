@@ -1,5 +1,5 @@
-import { CategoryInitialValuesModel } from "./category-initial-values.model";
-import { MemberInitialValuesModel } from "./member-initial-values.model";
+import { CategoryInitialValuesModel } from './category-initial-values.model';
+import { MemberInitialValuesModel } from './member-initial-values.model';
 
 export class WizardInitialsModel {
   accountBalance: number;

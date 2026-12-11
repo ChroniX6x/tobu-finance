@@ -4,17 +4,31 @@ import snapshot from '../../dist/src/database/baseline/2026-10-v1.json' with { t
 import { databaseModels } from '../../dist/src/database/models.js';
 import { migrations } from '../../dist/src/database/migration-catalog.js';
 
-test('frozen baseline plus explicit additive E03/E05/E07 changes represents current models and migrated validators', () => {
+test('frozen baseline plus explicit additive model changes including P04 represents current models and migrated validators', () => {
     // When models evolve, replace this comparison with the expected migrated schema test.
     // Never regenerate the historical snapshot to make a future model change pass.
     const current = databaseModels.map((model) => ({ name: model.collection.name, validator: { $jsonSchema: model.schema.toJSONSchema({ useBsonType: true }) }, indexes: model.schema.indexes().map(([key, options]) => ({ key, ...options })) }));
     const revisions = ['account_balances', 'carryovers', 'categories', 'category_budgets', 'contribution_rules', 'member_incomes', 'recurrences', 'transactions'];
     const expected = structuredClone(snapshot.filter((item) => item.name !== 'events'));
     for (const item of expected) {
+        if (item.name === 'accounts') {
+            item.validator.$jsonSchema.properties.effectiveZone = { bsonType: ['string', 'null'] };
+            item.validator.$jsonSchema.properties.pendingZone = { bsonType: ['string', 'null'] };
+            item.validator.$jsonSchema.properties.effectiveAtUTC = { bsonType: ['date', 'null'] };
+        }
         if (revisions.includes(item.name)) item.validator.$jsonSchema.properties.mutationVersion = { bsonType: ['number', 'null'] };
-        if (item.name === 'members') item.validator.$jsonSchema.properties.createdByUserId = { bsonType: ['objectId', 'null'] };
+        if (item.name === 'members') {
+            item.validator.$jsonSchema.properties.createdByUserId = { bsonType: ['objectId', 'null'] };
+            item.indexes.push({ key: { userId: 1 }, name: 'userId_1', background: true });
+        }
     }
-    assert.deepEqual(JSON.parse(JSON.stringify(current.filter((item) => item.name !== 'events'))), expected);
+    // D05 additive collections/provenance have their own complete schema/index tests.
+    // Project only those additions out of this immutable historical comparison.
+    const historicalCurrent = structuredClone(current.filter((item) => !['events', 'recurrence_roots', 'recurrence_revisions', 'recurrence_occurrences'].includes(item.name)));
+    const transaction = historicalCurrent.find((item) => item.name === 'transactions');
+    delete transaction.validator.$jsonSchema.properties.provenance;
+    transaction.indexes = transaction.indexes.filter((index) => index.name !== 'transaction_recurrence_assignment');
+    assert.deepEqual(JSON.parse(JSON.stringify(historicalCurrent)), expected);
     // Mongo's frozen migration validators are intentionally stricter than optional Mongoose paths.
     const revisionMigration = migrations.find((entry) => entry.id === '20261107182346881-domain-writer-revisions').migration;
     assert.deepEqual([...revisionMigration.namespaces].sort(), revisions);

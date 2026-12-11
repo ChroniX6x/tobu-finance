@@ -285,13 +285,22 @@ test('E05 real domain rollout, CRUD/status/split/fault/actor/finance', { timeout
         assert.ok(!allEvents.includes('private raw notes'));
         assert.ok(!allEvents.includes('never store this reason'));
     });
-    await t.test('legacy recurrence CRUD is reachable, whitelisted and atomic; no new recurrence engine', async () => {
-        const rec = await mutation('POST', '/api/recurrences', { accountId, title: 'Legacy', type: 'expense', amountMinor: 101, activeFrom: '2026-11' }, ['legacyRecurrence.created']);
-        await mutation('PATCH', `/api/recurrences/${rec._id}`, { title: 'Legacy edited' }, ['legacyRecurrence.updated']);
-        await mutation('PATCH', `/api/recurrences/${rec._id}`, { title: 'Legacy another edit' }, ['legacyRecurrence.updated']);
-        await mutation('PATCH', `/api/recurrences/${rec._id}`, { title: 'Legacy edited' }, ['legacyRecurrence.updated']);
-        await noop('PATCH', `/api/recurrences/${rec._id}`, { title: 'Legacy edited' });
-        await mutation('DELETE', `/api/recurrences/${rec._id}`, undefined, ['legacyRecurrence.deleted']);
+    await t.test('retired recurrence routes cannot read or change historical records and events', async () => {
+        const { insertedId } = await db.collection('recurrences').insertOne({
+            accountId: new ObjectId(accountId),
+            title: 'Historical recurrence',
+            type: 'expense',
+            amountMinor: 101,
+            schedule: { freq: 'monthly', dayOfMonth: 1 },
+            activeFrom: new Date('2026-11-01T00:00:00.000Z')
+        });
+        const before = await snapshot();
+        const body = { accountId, type: 'expense', amountMinor: 101 };
+        await expectCall(alice, 'GET', `/api/recurrences?accountId=${accountId}`, undefined, 404);
+        await expectCall(alice, 'POST', '/api/recurrences', body, 404);
+        await expectCall(alice, 'PATCH', `/api/recurrences/${insertedId}`, { title: 'Attempted update' }, 404);
+        await expectCall(alice, 'DELETE', `/api/recurrences/${insertedId}`, undefined, 404);
+        assert.deepEqual(await snapshot(), before);
     });
     await t.test('member.updated fanout is atomic and refuses an inaccessible affected account', async () => {
         await mutation('PATCH', `/api/members/${payer._id}`, { name: 'Renamed', email: 'changed@example.test' }, ['member.updated']);
@@ -349,7 +358,6 @@ test('E05 real domain rollout, CRUD/status/split/fault/actor/finance', { timeout
             ['PUT', '/api/carryovers', { accountId, memberId: payer._id, month: '2026-11', amountMinor: 100 }, 'carryOver.set'],
             ['PUT', '/api/account-balances', { accountId, month: '2026-11', closingBalanceMinor: 100 }, 'accountBalance.set'],
             ['POST', '/api/transactions', { accountId, title: 'Rollback parent', type: 'expense', amountMinor: 100, month: '2026-11', isFromSharedAccount: true }, 'transaction.created'],
-            ['POST', '/api/recurrences', { accountId, title: 'Rollback legacy', type: 'expense', amountMinor: 100, activeFrom: '2026-11' }, 'legacyRecurrence.created'],
             ['PATCH', `/api/accounts/${accountId}`, { name: 'Rollback account' }, 'account.settings.updated'],
             ['PATCH', `/api/members/${payer._id}`, { name: 'Rollback member' }, 'member.updated'],
             ['POST', '/api/accounts', { name: 'Rollback new account' }, 'account.created']
@@ -370,7 +378,6 @@ test('E05 real domain rollout, CRUD/status/split/fault/actor/finance', { timeout
         const income = await create('/api/member-incomes', { memberId: payer._id, amountMinor: 111, fromMonth: '2027-04' });
         const budget = await create('/api/category-budgets', { categoryId: category._id, amountMinor: 111, fromMonth: '2027-04' });
         const rule = await create('/api/contribution-rules', { type: 'additional', recurring: false, amountMinor: 111, distribution: { mode: 'perMember', memberId: payer._id } });
-        const legacy = await create('/api/recurrences', { title: 'Fault legacy', type: 'expense', amountMinor: 111, activeFrom: '2027-04' });
         const cat = await create('/api/categories', { name: 'Fault unused category' });
         const parent = await create('/api/transactions', { title: 'Fault parent', type: 'expense', amountMinor: 1000, month: '2026-11', isFromSharedAccount: true });
         const childBody = { title: 'Fault child', type: 'expense', amountMinor: 300, month: '2026-11', isFromSharedAccount: true, parentTransactionId: parent._id };
@@ -396,8 +403,6 @@ test('E05 real domain rollout, CRUD/status/split/fault/actor/finance', { timeout
             ['DELETE', `/api/carryovers/${carry._id}`, undefined, 'carryOver.removed'],
             ['PUT', '/api/account-balances', { ...balanceBody, closingBalanceMinor: 222 }, 'accountBalance.set'],
             ['DELETE', `/api/account-balances/${balance._id}`, undefined, 'accountBalance.removed'],
-            ['PATCH', `/api/recurrences/${legacy._id}`, { title: 'Changed fault legacy' }, 'legacyRecurrence.updated'],
-            ['DELETE', `/api/recurrences/${legacy._id}`, undefined, 'legacyRecurrence.deleted'],
             ['POST', '/api/transactions', { accountId, ...childBody, title: 'Second fault child' }, 'transaction.splitChildCreated'],
             ['PATCH', `/api/transactions/${child._id}`, { amountMinor: 400 }, 'transaction.updated'],
             ['PATCH', `/api/transactions/${parent._id}`, { status: 'booked', bookDate: '2026-11-07T00:00:00.000Z' }, 'transaction.booked'],
@@ -420,8 +425,8 @@ test('E05 real domain rollout, CRUD/status/split/fault/actor/finance', { timeout
             await db.command({ collMod: 'events', validator: original });
         }
         const beforeReads = await snapshot();
-        for (const path of ['transactions', 'categories', 'member-incomes', 'category-budgets', 'contribution-rules', 'carryovers', 'account-balances', 'recurrences'])
-            await expectCall(alice, 'GET', `/api/${path}?accountId=${accountId}`, undefined, 200);
+        for (const path of ['transactions', 'categories', 'member-incomes', 'category-budgets', 'contribution-rules', 'carryovers', 'account-balances']) await expectCall(alice, 'GET', `/api/${path}?accountId=${accountId}`, undefined, 200);
+        await expectCall(alice, 'GET', `/api/accounts/${accountId}/expanded?include=recurrences`, undefined, 200);
         assert.deepEqual(await snapshot(), beforeReads, 'all resource GETs remain read-only');
         assert.equal((await db.collection('transactions').findOne({ _id: new ObjectId(parent._id) })).amountMinor, 1000);
         assert.equal((await db.collection('transactions').findOne({ _id: new ObjectId(child._id) })).amountMinor, 300);
@@ -616,7 +621,6 @@ test('E05 real domain rollout, CRUD/status/split/fault/actor/finance', { timeout
             ['/api/member-incomes', { accountId, memberId: replayMember._id, amountMinor: 555, fromMonth: '2029-03' }],
             ['/api/category-budgets', { accountId, categoryId: budgetCategory._id, amountMinor: 555, fromMonth: '2029-03' }],
             ['/api/contribution-rules', { accountId, type: 'additional', recurring: false, amountMinor: 555, distribution: { mode: 'perMember', memberId: replayMember._id } }],
-            ['/api/recurrences', { accountId, title: 'Deleted legacy proof', type: 'expense', amountMinor: 555, activeFrom: '2029-03' }],
             ['/api/members', { name: 'Deleted orphan proof' }]
         ];
         for (const [path, body] of cases) {

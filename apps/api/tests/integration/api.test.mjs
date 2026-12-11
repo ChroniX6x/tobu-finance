@@ -345,7 +345,7 @@ test('built API: isolated database, auth lifecycle and core CRUD', { timeout: 18
                 expected
             );
         }
-        for (const resource of ['accounts', 'members', 'categories', 'member-incomes', 'category-budgets', 'contribution-rules', 'account-balances', 'carryovers', 'recurrences']) {
+        for (const resource of ['accounts', 'members', 'categories', 'member-incomes', 'category-budgets', 'contribution-rules', 'account-balances', 'carryovers']) {
             const response = await request('GET', `/api/${resource}?accountId=${household._id}`, undefined, demoToken);
             assert.equal(response.status, 200, `${resource}: ${await response.text()}`);
         }

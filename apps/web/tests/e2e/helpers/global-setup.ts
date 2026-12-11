@@ -1,11 +1,10 @@
 import { request } from '@playwright/test';
-import { resolve } from 'node:path';
 
 /**
  * Playwright global setup for the `chromium-real-api` project.
  *
  * Logs in to the real backend and saves the resulting cookies (including the
- * httpOnly refresh-token cookie) to `.playwright-real-auth.json`.
+ * httpOnly refresh-token cookie) to the isolated runner's temporary directory.
  * The `chromium-real-api` project restores these cookies into every browser
  * context via its `storageState` setting, so `POST /api/auth/refresh` will
  * succeed with the real backend and the app can bootstrap normally.
@@ -20,14 +19,15 @@ import { resolve } from 'node:path';
  * Invoked only by the real-api-setup project. Missing configuration fails early.
  */
 
-const AUTH_STATE_PATH = resolve(__dirname, '../../../.playwright-real-auth.json');
-
 export default async function initializeRealAuth(): Promise<void> {
   const email = process.env['E2E_EMAIL'];
   const password = process.env['E2E_PASSWORD'];
+  const authStatePath = process.env['TOBU_REAL_AUTH_STATE'];
 
-  if (!email || !password) {
-    throw new Error('Real-API tests require E2E_EMAIL and E2E_PASSWORD for an isolated test user.');
+  if (!email || !password || !authStatePath) {
+    throw new Error(
+      'Start real-API tests through the isolated test-stack runner.',
+    );
   }
 
   const apiBaseUrl = `http://localhost:${process.env['WEB_PORT'] || 4200}`;
@@ -35,22 +35,20 @@ export default async function initializeRealAuth(): Promise<void> {
   const context = await request.newContext();
 
   try {
-  const response = await context.post(`${apiBaseUrl}/api/auth/login`, {
-    data: { email, password },
-  });
+    const response = await context.post(`${apiBaseUrl}/api/auth/login`, {
+      data: { email, password },
+    });
 
-  if (!response.ok()) {
-    throw new Error(
-      `[global-setup] Login failed (${response.status()}): ${await response.text()}`,
-    );
-  }
+    if (!response.ok()) {
+      throw new Error(
+        `[global-setup] Login failed (${response.status()}): ${await response.text()}`,
+      );
+    }
 
-  // Persist all cookies (the httpOnly refresh-token cookie is included here)
-  // for the subsequent browser session.
-  await context.storageState({ path: AUTH_STATE_PATH });
+    // Persist all cookies (the httpOnly refresh-token cookie is included here)
+    // for the subsequent browser session.
+    await context.storageState({ path: authStatePath });
   } finally {
     await context.dispose();
   }
-
-  console.log(`[global-setup] Real session saved → ${AUTH_STATE_PATH}`);
 }

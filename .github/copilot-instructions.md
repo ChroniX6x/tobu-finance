@@ -2,9 +2,11 @@
 
 Für Buchungsvorlagen, Date/Month und AccountActivity gilt ergänzend der [tokenbewusste Ablauf](../docs/agents/token-plan.md), mit [GO-Prompts](../docs/agents/prompts.md). Nur den ausdrücklich freigegebenen Schritt ausführen; §61 verlangt danach A-/Q-Bericht und STOP. Vollständiges initiales Onboarding und Pflichtreviews bleiben erhalten. Quellen gezielt nachladen, keine wiederholten Gesamtdumps. In Cloud-Sessions muss der lokale externe Quellenordner zuerst tatsächlich zugänglich gemacht werden; ohne Pflichtquellen nicht implementieren. Diese Dokumentation ist kein Implementierungs-GO.
 
+Für Buchungsvorlagen V18–V27 nur geänderte Tests und Tests mit betroffener Logik ausführen. Direkte und indirekte Auswirkungen berücksichtigen und die Auswahl im Run belegen. Das Vollgate folgt einmal in V28. [Prüfregel](../docs/agents/leitfaden-vorlagen.md#32-checks-einmal-planen-und-sinnvoll-bündeln).
+
 ## Projekt-Überblick
 
-Gemeinsamer Projekteinstieg für alle Agents: [AGENTS.md](../AGENTS.md). Für Datenbankänderungen außerdem [Migrations-Handover](../docs/database/migration-handover.md), [Migrationserstellung](../docs/database/migration-authoring.md) und bei Strukturänderungen [Backup/Recovery](../docs/database/structural-migrations.md) lesen. Die folgenden UI-Konventionen ergänzen diese gemeinsamen Vorgaben; historische Baselines oder angewendete Migrationen niemals zur Anpassung an aktuelle Modelle umschreiben.
+Gemeinsamer Projekteinstieg für alle Agents: [AGENTS.md](../AGENTS.md). Für Datenbankänderungen außerdem [Migrations-Handover](../docs/database/migration-handover.md), [Migrationserstellung](../docs/database/migration-authoring.md) und bei Strukturänderungen [Backup/Recovery](../docs/database/structural-migrations.md) lesen. Run-Berichte bleiben in `docs/agents/runs`; Rohlogs, Screenshots und andere Laufbelege gehören in `../tobu-finance-support/agent-runs/<RUN>/evidence/` und dürfen nicht eingecheckt werden. Beim Run-Abschluss deren `MANIFEST.json` mit Branch, HEAD, Dirty-Status, Checks, Zeit und SHA-256 aktualisieren. Ist das Archiv nicht beschreibbar, nutze nur einen verfügbaren dauerhaften CI-Artefaktspeicher; sonst Evidence-Erfassung als BLOCKED melden und kein Q-PASS behaupten. Verfahren: [Evidence-Archiv](../docs/agents/runs/evidence-archive.md). Diese Regel gilt für Copilot-Implementierer und Reviewer. Keine Secrets, `.env`-Dateien oder Browser-Authdaten archivieren.
 
 ToBu Finance ist eine Haushalts-App mit Angular 21 Frontend (`apps/web/`) und Express.js/Mongoose Backend (`apps/api/`) im npm-Workspace. Befehle vom Repository-Root ausführen; keine App-eigenen Installationen oder Lockdateien anlegen.
 
@@ -45,11 +47,13 @@ ToBu Finance ist eine Haushalts-App mit Angular 21 Frontend (`apps/web/`) und Ex
 - Lazy Loading: `loadComponent` für einzelne Seiten, `loadChildren` für Sub-Route-Dateien
 
 ### PrimeNG
-- **Immer PrimeNG-Komponenten bevorzugen** wenn verfügbar (Button, Input, Select, Dialog, Sidebar, etc.)
+- **PrimeNG ist der Standard für UI-Steuerelemente** in der installierten Version. Vor Implementierung und Review neue oder neu gestaltete Screens vollständig einschließlich Unterkomponenten, Zuständen, Menüs und Dialogen abgleichen. Verwendbare Komponenten übernehmen und fachlich oder technisch begründete Ausnahmen dokumentieren. PrimeNG-Direktiven auf nativen Elementen und semantisches HTML für Inhalte verwenden, wo sie passen.
+- Änderungen mit grundlegend anderer Darstellung, Navigation oder Bedienung vor Umsetzung gesammelt veranschaulichen und vom Nutzer freigeben lassen. Tastatur, Fokus, responsive Darstellung und beide Themes prüfen. [Verbindliche Projektregel](../AGENTS.md#frontend-component-standard) · [Inventar der Buchungsvorlagen](../docs/agents/buchungsvorlagen-primeng-inventar.md)
 - PrimeNG Standalone-Import-Stil (kein PrimeNGModule)
 - Für Toasts: `MessageService` aus `primeng/api`, `p-toast` in Shell-Komponente
 
 ### Theming – Dark/Light Mode
+- Das gekaufte PrimeNG-App-Template und das konfigurierte Theme sind für alle App-Ansichten verbindlich. Vorhandene Shell, Layoutmuster, Komponentenstile, Typografie, Abstände, Icons und semantische Tokens direkt wiederverwenden. Eigenes CSS oder eigene UI auf dokumentierte Lücken begrenzen und mit den vorhandenen Tokens gestalten. Einstieg sind `apps/web/src/app/shell/`, `apps/web/src/assets/layout/` und `apps/web/src/app/app.config.ts`.
 - **Immer beide Modi berücksichtigen** — nie nur einen Modus testen/implementieren
 - CSS-Klassen aus PrimeNG-Theme-System verwenden: `text-color`, `text-muted-color`, `bg-surface-card`, `border-surface`, `text-primary`
 - Keine hardcodierten Hex-Farben oder `text-gray-*` für UI-Elemente — immer semantische Theme-Tokens

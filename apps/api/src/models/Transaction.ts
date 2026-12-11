@@ -1,4 +1,5 @@
 import { Schema, model, Types } from 'mongoose';
+import { provenanceSchema, protectImmutableFields } from './recurrence-fields.js';
 const TransactionSchema = new Schema(
     {
         mutationVersion: { type: Number, min: 0 },
@@ -14,11 +15,20 @@ const TransactionSchema = new Schema(
         isFromSharedAccount: { type: Boolean, required: true, default: true },
         paidByMemberId: { type: Types.ObjectId, ref: 'Member', default: null },
         parentTransactionId: { type: Types.ObjectId, ref: 'Transaction', default: null },
-        recurrenceId: { type: Types.ObjectId, ref: 'Recurrence', default: null }
+        recurrenceId: { type: Types.ObjectId, ref: 'Recurrence', default: null },
+        provenance: { type: provenanceSchema, default: undefined }
     },
     { timestamps: true, versionKey: false }
 );
 // existing indexes retained
+protectImmutableFields(TransactionSchema, ['provenance.origin', 'provenance.generatedFrom'], true);
+TransactionSchema.pre('validate', function () {
+    if (this.provenance != null && this.parentTransactionId != null) this.invalidate('provenance', 'Split children cannot have occurrence provenance');
+});
+TransactionSchema.index(
+    { 'provenance.currentAssignment.recurrenceId': 1, 'provenance.currentAssignment.occurrenceKey': 1 },
+    { unique: true, name: 'transaction_recurrence_assignment', partialFilterExpression: { 'provenance.currentAssignment.recurrenceId': { $type: 'objectId' } } }
+);
 TransactionSchema.index({ accountId: 1, month: 1, status: 1 });
 TransactionSchema.index({ accountId: 1, bookDate: -1 });
 TransactionSchema.index({ categoryId: 1, month: 1 });

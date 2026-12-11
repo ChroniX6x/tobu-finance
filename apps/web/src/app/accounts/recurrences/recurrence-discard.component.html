@@ -1,0 +1,161 @@
+<p-dialog
+  appendTo="body"
+  [visible]="true"
+  [modal]="true"
+  [blockScroll]="true"
+  [closable]="false"
+  [closeOnEscape]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [focusOnShow]="false"
+  [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+  [contentStyle]="{ 'overflow-wrap': 'anywhere' }"
+  [pt]="{ root: { onKeydown: dialogKeydown } }"
+  (onShow)="dialogHeading()?.nativeElement?.focus()"
+>
+  <ng-template #header let-titleId="ariaLabelledBy">
+    <h3
+      #dialogHeading
+      [id]="titleId"
+      [attr.tabindex]="busy() ? 0 : -1"
+      class="m-0"
+    >
+      Letzte Version verwerfen
+    </h3>
+  </ng-template>
+  @if (message()) {
+    <p-message severity="error">{{ message() }}</p-message>
+  }
+  @if (unresolved()) {
+    <button pButton type="button" [disabled]="busy()" (click)="verify()">
+      Ergebnis prüfen
+    </button>
+  } @else if (preview(); as value) {
+    @if (value.previousRevision; as previous) {
+      <p>
+        Version {{ previous.ordinal }} „{{ previous.title }}“ wird nach der
+        Rücknahme wieder aktuell.
+      </p>
+    } @else {
+      <p>Es gibt keine frühere gültige Version.</p>
+    }
+    <ul class="list-disc pl-4 my-3">
+      <li>
+        Betroffene offene automatisch erzeugte Buchungen:
+        {{ value.generatedPendingCount }}
+      </li>
+      <li>Betroffene Teilbuchungen: {{ value.childCount }}</li>
+      <li>Erhaltene Aussetzungen: {{ value.skipCount }}</li>
+    </ul>
+    @if (value.editedPending.length) {
+      <p>Bearbeitete offene Buchungen:</p>
+      <ul class="list-disc pl-4 my-2">
+        @for (item of value.editedPending; track item.id) {
+          <li>{{ item.title }}</li>
+        }
+      </ul>
+    }
+    @if (value.canDiscard) {
+      <form
+        class="flex flex-col items-start gap-3 my-3"
+        (submit)="$event.preventDefault(); confirm()"
+      >
+        @if (value.generatedPendingCount) {
+          <div class="flex items-start gap-2">
+            <p-checkbox
+              inputId="discard-confirm-pending"
+              [binary]="true"
+              [ngModel]="confirmedPending()"
+              (ngModelChange)="confirmedPending.set($event)"
+              [ngModelOptions]="{ standalone: true }"
+              [disabled]="busy()"
+            />
+            <label for="discard-confirm-pending"
+              >Offene Buchungen und Teilbuchungen entfernen</label
+            >
+          </div>
+        }
+        @if (value.requiresCurrentChoice) {
+          <fieldset class="border-0 p-0 m-0" [disabled]="busy()">
+            <legend>
+              Termin im aktuellen Kontomonat {{ value.currentMonth }}
+            </legend>
+            <div class="flex items-start gap-2 py-1">
+              <p-radiobutton
+                inputId="discard-month-create"
+                name="discard-month"
+                value="create"
+                [ngModel]="choice()"
+                (ngModelChange)="choice.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="busy()"
+              />
+              <label for="discard-month-create"
+                >Jetzt offene Buchung erzeugen</label
+              >
+            </div>
+            <div class="flex items-start gap-2 py-1">
+              <p-radiobutton
+                inputId="discard-month-skip"
+                name="discard-month"
+                value="skip"
+                [ngModel]="choice()"
+                (ngModelChange)="choice.set($event)"
+                [ngModelOptions]="{ standalone: true }"
+                [disabled]="busy()"
+              />
+              <label for="discard-month-skip">Diesen Monat aussetzen</label>
+            </div>
+          </fieldset>
+        }
+        <button
+          pButton
+          severity="danger"
+          type="submit"
+          [disabled]="
+            busy() ||
+            (value.generatedPendingCount > 0 && !confirmedPending()) ||
+            (value.requiresCurrentChoice && !choice())
+          "
+        >
+          Verwerfen bestätigen
+        </button>
+      </form>
+    } @else {
+      @if (value.bookedCount) {
+        <p>
+          Gebuchte Buchungen sperren die Rücknahme ({{ value.bookedCount }}).
+        </p>
+      }
+      @if (value.manualLinkedCount) {
+        <p>
+          Manuell zugeordnete offene Buchungen sperren die Rücknahme ({{
+            value.manualLinkedCount
+          }}).
+        </p>
+      }
+      @if (value.protectedReferenceCount) {
+        <p>
+          Weitere geschützte Referenzen sperren die Rücknahme ({{
+            value.protectedReferenceCount
+          }}).
+        </p>
+      }
+    }
+  }
+  @if (busy()) {
+    <p role="status">Bitte warten …</p>
+  }
+  <ng-template #footer>
+    <button
+      pButton
+      type="button"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="busy()"
+      (click)="cancel()"
+    >
+      Schließen
+    </button>
+  </ng-template>
+</p-dialog>

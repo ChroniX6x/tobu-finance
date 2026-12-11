@@ -1,8 +1,8 @@
-import { HttpInterceptorFn, HttpErrorResponse } from "@angular/common/http";
-import { inject } from "@angular/core";
-import { catchError, switchMap, throwError } from "rxjs";
-import { AuthService } from "../services/auth.service";
-import { Router } from "@angular/router";
+import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
+import { inject } from '@angular/core';
+import { catchError, switchMap, throwError } from 'rxjs';
+import { AuthService } from '../services/auth.service';
+import { Router } from '@angular/router';
 
 /**
  * Auth HTTP Interceptor
@@ -24,13 +24,13 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const isApiEndpoint = (url: string): boolean => {
     const target = new URL(url, location.origin);
     return (
-      target.origin === location.origin && target.pathname.startsWith("/api/")
+      target.origin === location.origin && target.pathname.startsWith('/api/')
     );
   };
 
   // Helper: Check if URL is an auth endpoint
   const isAuthEndpoint = (url: string): boolean => {
-    return url.includes("/api/auth/");
+    return url.includes('/api/auth/');
   };
 
   // Step 1: Attach Authorization header for non-auth API requests
@@ -57,8 +57,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       ) {
         const expireSession = (authError: unknown) => {
           authService.setAccessToken(null);
-          void router.navigate(["/auth/login"], {
-            queryParams: { returnUrl: router.url, reason: "session-expired" },
+          void router.navigate(['/auth/login'], {
+            queryParams: { returnUrl: router.url, reason: 'session-expired' },
           });
           return throwError(() => authError);
         };

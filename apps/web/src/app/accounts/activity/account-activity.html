@@ -165,6 +165,11 @@
           >{{ event.subject.label || kindLabels[event.subject.kind] }} (gelöscht
           oder nicht mehr verfügbar)</span
         >
+      } @else if (event.recurrenceTarget; as recurrenceTarget) {
+        @let target = recurrenceDestination(accountId(), recurrenceTarget);
+        <a [routerLink]="target.commands" [queryParams]="target.query"
+          >Vorlagenbezug öffnen</a
+        >
       } @else {
         <a
           [routerLink]="['/accounts', accountId(), 'activity']"

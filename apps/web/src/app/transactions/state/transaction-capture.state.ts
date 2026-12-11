@@ -1,14 +1,14 @@
-import type { CreateTransactionDto } from "@tobu/contracts/transactions";
-import { bankDateToCarrier } from "@tobu/contracts/calendar";
-import { todayBankDate } from "@/shared/utils/calendar-picker";
-import { Injectable, inject } from "@angular/core";
-import { State, Selector, Action, StateContext, Store } from "@ngxs/store";
-import { tap, catchError, concatMap } from "rxjs/operators";
-import { of, from, EMPTY } from "rxjs";
-import { produce } from "immer";
-import { v4 as uuidv4 } from "uuid";
-import { TransactionsApiService } from "../domain/transactions-api.service";
-import { TransactionCreatedFromFinalize } from "./transaction-page.actions";
+import type { CreateTransactionDto } from '@tobu/contracts/transactions';
+import { bankDateToCarrier } from '@tobu/contracts/calendar';
+import { todayBankDate } from '@/shared/utils/calendar-picker';
+import { Injectable, inject } from '@angular/core';
+import { State, Selector, Action, StateContext, Store } from '@ngxs/store';
+import { tap, catchError, concatMap } from 'rxjs/operators';
+import { of, from, EMPTY } from 'rxjs';
+import { produce } from 'immer';
+import { v4 as uuidv4 } from 'uuid';
+import { TransactionsApiService } from '../domain/transactions-api.service';
+import { TransactionCreatedFromFinalize } from './transaction-page.actions';
 import {
   TransactionDraft,
   DraftStatus,
@@ -24,15 +24,15 @@ import {
   FinalizeDraft,
   FinalizeAllReadyDrafts,
   RetryFailedDrafts,
-} from "./transaction-capture.actions";
+} from './transaction-capture.actions';
 
 // Re-export für vereinfachten Zugriff von außen
 export type {
   TransactionDraft,
   DraftStatus,
   CaptureMode,
-} from "./transaction-capture.actions";
-export { computeDraftStatus } from "./transaction-capture.actions";
+} from './transaction-capture.actions';
+export { computeDraftStatus } from './transaction-capture.actions';
 
 // ─── State Model ──────────────────────────────────────────────────────────────
 
@@ -56,13 +56,13 @@ export interface TransactionCaptureStateModel
 // ─── State ────────────────────────────────────────────────────────────────────
 
 @State<TransactionCaptureStateModel>({
-  name: "transactionCapture",
+  name: 'transactionCapture',
   defaults: {
     // Data
     drafts: [],
     // UI
     dockOpen: false,
-    captureMode: "normal",
+    captureMode: 'normal',
     selectedDraftId: null,
     undoBuffer: null,
   },
@@ -80,7 +80,7 @@ export class TransactionCaptureState {
 
   @Selector()
   static readyDrafts(s: TransactionCaptureStateModel): TransactionDraft[] {
-    return s.drafts.filter((d) => d.draftStatus === "ready");
+    return s.drafts.filter((d) => d.draftStatus === 'ready');
   }
 
   @Selector()
@@ -90,7 +90,7 @@ export class TransactionCaptureState {
 
   @Selector()
   static readyCount(s: TransactionCaptureStateModel): number {
-    return s.drafts.filter((d) => d.draftStatus === "ready").length;
+    return s.drafts.filter((d) => d.draftStatus === 'ready').length;
   }
 
   // ─── UI-Selektoren ────────────────────────────────────────────────────────
@@ -144,23 +144,23 @@ export class TransactionCaptureState {
 
     const newDraft: TransactionDraft = {
       id: uuidv4(),
-      draftStatus: "draft",
+      draftStatus: 'draft',
       type: null,
       amountMinor: null,
-      title: "",
+      title: '',
       notes: null,
       categoryId: null,
       isFromSharedAccount: true,
       paidByMemberId: null,
       bookDate: today,
       parentTransactionId: null,
-      source: "manual",
+      source: 'manual',
       errorMessage: null,
       ...draft,
     };
 
     // Sofort auf Vollständigkeit prüfen (z.B. bei OCR/Import-Drafts)
-    if (draft.source && draft.source !== "manual") {
+    if (draft.source && draft.source !== 'manual') {
       newDraft.draftStatus = computeDraftStatus(newDraft);
     }
 
@@ -183,7 +183,7 @@ export class TransactionCaptureState {
 
         Object.assign(s.drafts[idx], changes);
 
-        if (s.drafts[idx].draftStatus !== "draft") {
+        if (s.drafts[idx].draftStatus !== 'draft') {
           s.drafts[idx].draftStatus = computeDraftStatus(
             s.drafts[idx],
             parentRestMinor,
@@ -236,12 +236,12 @@ export class TransactionCaptureState {
     { id }: FinalizeDraft,
   ) {
     const draft = ctx.getState().drafts.find((d) => d.id === id);
-    if (!draft || draft.draftStatus !== "ready") return EMPTY;
+    if (!draft || draft.draftStatus !== 'ready') return EMPTY;
 
     ctx.setState(
       produce((s) => {
         const d = s.drafts.find((x) => x.id === id);
-        if (d) d.draftStatus = "saving";
+        if (d) d.draftStatus = 'saving';
       }),
     );
 
@@ -249,7 +249,7 @@ export class TransactionCaptureState {
       accountId: draft.accountId!,
       type: draft.type!,
       amountMinor: draft.amountMinor!,
-      status: "booked" as const,
+      status: 'booked' as const,
       bookDate:
         draft.bookDate!.length === 10
           ? bankDateToCarrier(draft.bookDate!)
@@ -277,8 +277,8 @@ export class TransactionCaptureState {
           produce((s) => {
             const d = s.drafts.find((x) => x.id === id);
             if (d) {
-              d.draftStatus = "error";
-              d.errorMessage = err?.message ?? "Speichern fehlgeschlagen";
+              d.draftStatus = 'error';
+              d.errorMessage = err?.message ?? 'Speichern fehlgeschlagen';
             }
           }),
         );
@@ -291,7 +291,7 @@ export class TransactionCaptureState {
   finalizeAll(ctx: StateContext<TransactionCaptureStateModel>) {
     const readyIds = ctx
       .getState()
-      .drafts.filter((d) => d.draftStatus === "ready")
+      .drafts.filter((d) => d.draftStatus === 'ready')
       .map((d) => d.id);
     if (!readyIds.length) return EMPTY;
 
@@ -305,8 +305,8 @@ export class TransactionCaptureState {
     ctx.setState(
       produce((s) => {
         for (const d of s.drafts) {
-          if (d.draftStatus === "error") {
-            d.draftStatus = "ready";
+          if (d.draftStatus === 'error') {
+            d.draftStatus = 'ready';
             d.errorMessage = null;
           }
         }

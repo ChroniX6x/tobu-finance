@@ -27,10 +27,10 @@ export class MonthViewDataService {
   private http = inject(HttpClient);
   private baseUrl = inject(API_BASE_URL);
 
-  getMonthView(accountId: string, month: string): Observable<MonthViewUi> {
+  getMonthView(accountId: string, month?: string): Observable<MonthViewUi> {
     return this.http
       .get<ApiMonthView>(
-        `${this.baseUrl}/api/accounts/${accountId}/month-view?month=${month}`,
+        `${this.baseUrl}/api/accounts/${accountId}/month-view${month ? '?month=' + month : ''}`,
       )
       .pipe(map((api) => this.mapToUi(api)));
   }
@@ -39,7 +39,9 @@ export class MonthViewDataService {
 
   private mapToUi(api: ApiMonthView): MonthViewUi {
     if (!api?.account || !api?.kpis) {
-      throw new Error('Ungültige API-Antwort: Fehlende Pflichtfelder (account/kpis). Bitte Backend-Version prüfen.');
+      throw new Error(
+        'Ungültige API-Antwort: Fehlende Pflichtfelder (account/kpis). Bitte Backend-Version prüfen.',
+      );
     }
     const nameById = this.buildNameIndex(api.members ?? []);
 
@@ -53,16 +55,27 @@ export class MonthViewDataService {
         totalSpentMinor: api.kpis.totalSpentMinor,
         carryoverTotalMinor: api.kpis.carryoverTotalMinor,
       },
-      members:               (api.members ?? []).map((m) => this.mapMember(m)),
-      categories:            (api.categories ?? []).map((c) => this.mapCategory(c)),
-      contributionBreakdown: (api.contributionBreakdown ?? []).map((r) => this.mapContributionRule(r)),
-      memberIncomes:         (api.memberIncomes ?? []).map((i) => this.mapMemberIncome(i, nameById)),
-      carryovers:            (api.carryovers ?? []).map((co) => this.mapCarryover(co, nameById)),
-      categoryHistory:       (api.categoryHistory ?? []).map((h) => this.mapCategoryHistory(h)),
+      members: (api.members ?? []).map((m) => this.mapMember(m)),
+      categories: (api.categories ?? []).map((c) => this.mapCategory(c)),
+      contributionBreakdown: (api.contributionBreakdown ?? []).map((r) =>
+        this.mapContributionRule(r),
+      ),
+      memberIncomes: (api.memberIncomes ?? []).map((i) =>
+        this.mapMemberIncome(i, nameById),
+      ),
+      carryovers: (api.carryovers ?? []).map((co) =>
+        this.mapCarryover(co, nameById),
+      ),
+      categoryHistory: (api.categoryHistory ?? []).map((h) =>
+        this.mapCategoryHistory(h),
+      ),
+      recurrenceBookings: api.recurrenceBookings ?? [],
     };
   }
 
-  private buildNameIndex(members: ApiMonthViewMember[]): Record<string, string> {
+  private buildNameIndex(
+    members: ApiMonthViewMember[],
+  ): Record<string, string> {
     return Object.fromEntries(members.map((m) => [m.id, m.name ?? '—']));
   }
 
@@ -134,7 +147,9 @@ export class MonthViewDataService {
     };
   }
 
-  private mapCategoryHistory(h: ApiMonthViewCategoryHistory): MonthViewCategoryHistoryUi {
+  private mapCategoryHistory(
+    h: ApiMonthViewCategoryHistory,
+  ): MonthViewCategoryHistoryUi {
     return {
       month: h.month,
       spentByCategoryId: h.spentByCategoryId,

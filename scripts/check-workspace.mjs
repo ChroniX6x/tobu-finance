@@ -59,6 +59,12 @@ assert.equal(existsSync(resolve(root, 'yarn.lock')), false, 'Remove the one-time
 for (const excluded of manifest.excluded) assert.equal(existsSync(resolve(root, `apps/api/${excluded.path}`)), false);
 // Phase 3 archives retain original bytes. Reviewed active files implement the new runtime.
 const adapted = new Set([
+    // V18: approved booking-template verification instructions for Copilot.
+    '.github/copilot-instructions.md',
+    // P04: map only trusted account calendar policy failures to controlled HTTP responses.
+    'src/middleware/error.ts',
+    // P04: additive IANA account fields; historical import hashes remain frozen.
+    'src/models/Account.ts',
     'package.json',
     'package-lock.json',
     'tsconfig.json',
@@ -99,6 +105,8 @@ const adapted = new Set([
     'src/routes/carryovers.ts',
     'src/routes/master-data.ts',
     'src/routes/members.ts',
+    // P02: contribution validation may explicitly return 422; other validateBody callers retain 400.
+    'src/middleware/validate.ts',
     // E05: optional trusted member provenance; renderer now delegates to the shared event catalog.
     'src/models/Member.ts',
     // E05 domain CAS revisions are additive; historical snapshots/import hashes stay frozen.

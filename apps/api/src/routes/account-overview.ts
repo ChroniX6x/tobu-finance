@@ -3,9 +3,11 @@ import { Types } from 'mongoose';
 import { DateTime } from 'luxon';
 
 import Account from '../models/Account.js';
+import { accountCalendar } from '../services/account-time-zone.js';
 import { requireAccountAccess } from '../auth/account-access.js';
 import Member from '../models/Member.js';
 import Transaction from '../models/Transaction.js';
+import { splitAmounts } from '../lib/transaction-split-totals.js';
 import AccountBalance from '../models/AccountBalance.js';
 import Category from '../models/Category.js';
 import CategoryBudget from '../models/CategoryBudget.js';
@@ -20,6 +22,8 @@ import { round1, linRegForecastNext } from '../utils/math.js';
 import { incomeWeights, distribute, type Dist } from '../utils/contrib.js';
 import { buildInsights } from '../services/insights.js';
 import { ActivityReadError, readAccountActivity, previewActivity } from '../services/activity-read.js';
+import { recurrenceInteropEnabled } from '../config/recurrence-features.js';
+import { groupRecurrenceAttention, readRecurrenceBookings } from '../services/recurrence-insights.js';
 
 const r = Router();
 
@@ -39,7 +43,8 @@ r.get('/:id/overview', async (req, res) => {
 
     // current month (ISO month anchor, UTC; the clock can be frozen in tests only)
     const now = DateTime.fromJSDate(clockNow(), { zone: 'utc' });
-    const currentMonthISO = toMonthAnchorISO(now.toJSDate());
+    const currentMonth = accountCalendar(account, now.toJSDate()).currentMonth;
+    const currentMonthISO = toMonthAnchorISO(currentMonth);
     const { start: curStart, end: curEnd } = monthRangeFromISO(currentMonthISO);
 
     // Mitglieder
@@ -62,7 +67,7 @@ r.get('/:id/overview', async (req, res) => {
     }
 
     // History Labels
-    const labelsISO = lastNMonthAnchorsISO(historyMonths, now.toJSDate());
+    const labelsISO = lastNMonthAnchorsISO(historyMonths, curStart);
     const firstISO = labelsISO[0];
     const lastISO = labelsISO[labelsISO.length - 1];
     if (!firstISO || !lastISO) throw new Error('Account history must contain at least one month');
@@ -88,7 +93,7 @@ r.get('/:id/overview', async (req, res) => {
 
     // Letzter verlässlicher Stand – separat abfragen, unabhängig vom History-Fenster
     // Wichtig: Limitierung auf historyMonths würde ältere, aber gültige Salden ignorieren
-    const lastReliable = await AccountBalance.findOne({ accountId, month: { $lte: today } }, { month: 1, closingBalanceMinor: 1 })
+    const lastReliable = await AccountBalance.findOne({ accountId, month: { $lte: curStart } }, { month: 1, closingBalanceMinor: 1 })
         .sort({ month: -1 })
         .lean();
 
@@ -112,20 +117,31 @@ r.get('/:id/overview', async (req, res) => {
     const forecast = linRegForecastNext(historyData);
 
     // Income vs Expense (booked, current month)
-    const txAgg = await Transaction.aggregate([{ $match: { accountId, month: { $gte: curStart, $lt: curEnd }, status: 'booked' } }, { $group: { _id: '$type', sum: { $sum: '$amountMinor' } } }]);
+    const booked = await Transaction.find({ accountId, month: { $gte: curStart, $lt: curEnd }, status: 'booked' }, { type: 1, amountMinor: 1, categoryId: 1, paidByMemberId: 1, parentTransactionId: 1 }).lean();
+    const bookedAmounts = splitAmounts(booked);
     const sumByType: Record<string, number> = {};
-    for (const g of txAgg as Array<{ _id: string; sum?: number }>) sumByType[g._id] = g.sum ?? 0;
+    const paidByMember: Record<string, number> = {};
+    for (const { row: tx, allocatedToParent } of bookedAmounts) {
+        if (allocatedToParent) continue;
+        sumByType[tx.type] = (sumByType[tx.type] ?? 0) + tx.amountMinor;
+        if (tx.type === 'income' && tx.paidByMemberId) {
+            const memberId = String(tx.paidByMemberId);
+            paidByMember[memberId] = (paidByMember[memberId] ?? 0) + tx.amountMinor;
+        }
+    }
     const incomeSum = sumByType['income'] ?? 0;
     const expenseSum = sumByType['expense'] ?? 0;
 
     // Top categories (booked expenses in current month)
-    const topAgg = await Transaction.aggregate([
-        { $match: { accountId, month: { $gte: curStart, $lt: curEnd }, status: 'booked', type: 'expense', categoryId: { $ne: null } } },
-        { $group: { _id: '$categoryId', sum: { $sum: '$amountMinor' } } },
-        { $sort: { sum: -1 } },
-        { $limit: topK }
-    ]);
-    const catIds = (topAgg as Array<{ _id: unknown }>).map((x) => x._id);
+    const spentByCategory = new Map<string, number>();
+    for (const { row, amountMinor } of bookedAmounts) {
+        if (row.type !== 'expense' || !row.categoryId || amountMinor === 0) continue;
+        const key = String(row.categoryId);
+        spentByCategory.set(key, (spentByCategory.get(key) ?? 0) + amountMinor);
+    }
+    const expensesByCat = Array.from(spentByCategory, ([_id, sum]) => ({ _id, sum }));
+    const topAgg = [...expensesByCat].sort((a, b) => b.sum - a.sum || a._id.localeCompare(b._id)).slice(0, topK);
+    const catIds = topAgg.map((x) => x._id);
     const cats = await Category.find({ _id: { $in: catIds }, accountId }, { name: 1 }).lean();
     const catNameById: Record<string, string | null> = {};
     for (const c of cats) catNameById[String(c._id)] = (c as { name?: string | null }).name ?? null;
@@ -135,12 +151,15 @@ r.get('/:id/overview', async (req, res) => {
     }));
 
     // Pending recurring (current month)
-    const pendingRecurringCount = await Transaction.countDocuments({
+    const recurrenceBookings = recurrenceInteropEnabled ? await readRecurrenceBookings(req, id) : undefined;
+    const pendingLegacyCount = await Transaction.countDocuments({
         accountId,
         month: { $gte: curStart, $lt: curEnd },
         status: 'pending',
-        recurrenceId: { $ne: null }
+        recurrenceId: { $ne: null },
+        ...(recurrenceBookings ? { parentTransactionId: null, 'provenance.currentAssignment': null } : {})
     });
+    const pendingRecurringCount = pendingLegacyCount + (recurrenceBookings?.links.filter((booking) => booking.occurrenceKey === currentMonth).length ?? 0);
 
     // Contribution rules active this month
     const rules = await ContributionRule.find({
@@ -193,14 +212,6 @@ r.get('/:id/overview', async (req, res) => {
         addTo(dueByMember, part);
     }
 
-    // paidAmount (booked income tx in current month)
-    const paidAgg = await Transaction.aggregate([
-        { $match: { accountId, month: { $gte: curStart, $lt: curEnd }, status: 'booked', type: 'income', paidByMemberId: { $ne: null } } },
-        { $group: { _id: '$paidByMemberId', sum: { $sum: '$amountMinor' } } }
-    ]);
-    const paidByMember: Record<string, number> = {};
-    for (const x of paidAgg as Array<{ _id: unknown; sum?: number }>) paidByMember[String(x._id)] = x.sum ?? 0;
-
     const members = memberIds.map((mid) => {
         const monthlyDue = dueByMember[mid] ?? 0;
         const paidAmount = paidByMember[mid] ?? 0;
@@ -216,10 +227,6 @@ r.get('/:id/overview', async (req, res) => {
     });
 
     // budgets check
-    const expensesByCat = await Transaction.aggregate([
-        { $match: { accountId, month: { $gte: curStart, $lt: curEnd }, status: 'booked', type: 'expense', categoryId: { $ne: null } } },
-        { $group: { _id: '$categoryId', sum: { $sum: '$amountMinor' } } }
-    ]);
     const budgets = await CategoryBudget.find(
         {
             accountId,
@@ -255,6 +262,7 @@ r.get('/:id/overview', async (req, res) => {
         accountId: String(accountId),
         currentMonthISO,
         pendingRecurringCount,
+        ...(recurrenceBookings ? { recurrenceAttention: groupRecurrenceAttention(recurrenceBookings.links, recurrenceBookings.titles, currentMonth) } : {}),
         extraContribCount,
         extraContribSumMinor,
         forecastMinor: forecast,

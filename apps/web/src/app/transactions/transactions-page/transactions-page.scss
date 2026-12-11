@@ -10,6 +10,12 @@
   min-height: 0;
 }
 
+@media (max-width: 540px) {
+  .transactions-page.recurrence-detail-active {
+    min-height: 0;
+  }
+}
+
 ::ng-deep .p-splitter {
   border: none;
   border-radius: 0;
@@ -17,4 +23,23 @@
 
 ::ng-deep .p-splitter-panel {
   overflow: hidden;
+}
+
+@media (max-width: 540px) {
+  :host ::ng-deep .p-splitter:has(.generated-booking-origin) {
+    flex-direction: column;
+
+    > .p-splitter-panel {
+      flex-basis: 28% !important;
+      min-height: 0;
+    }
+
+    > .p-splitter-panel:last-child {
+      flex-basis: 72% !important;
+    }
+
+    > .p-splitter-gutter {
+      display: none;
+    }
+  }
 }

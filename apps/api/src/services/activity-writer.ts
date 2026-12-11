@@ -62,7 +62,8 @@ export async function lockActivityUser(userId: string, session: ClientSession) {
     if (rawVersion !== undefined && rawVersion !== null && typeof rawVersion !== 'number') throw new ActivityWriteError('ACTIVITY_USER_REVISION_INVALID');
     const version = Number(rawVersion ?? 0);
     if (!Number.isSafeInteger(version) || version < 0 || version === Number.MAX_SAFE_INTEGER) throw new ActivityWriteError('ACTIVITY_USER_REVISION_INVALID');
-    await User.updateOne({ _id: userId, isActive: true }, { $set: { __v: version + 1 } }, { session, timestamps: false });
+    const updated = await User.updateOne({ _id: userId, isActive: true }, { $set: { __v: version + 1 } }, { session, timestamps: false });
+    if (updated.modifiedCount !== 1) throw new ActivityWriteError('ACTIVITY_ACTOR_UNAVAILABLE');
 }
 
 function authority(context: ActivityAuthority) {
@@ -109,7 +110,7 @@ const created = (code: string) => /\.(created|added|set)$|Created$/.test(code);
 async function checkScope(events: ActivityWriteEvent[], session: ClientSession, phase: 'before' | 'after', scope?: RecurrenceScopePort) {
     for (const event of events) {
         if (isRecurrenceActivityCode(event.code)) {
-            await checkRecurrenceActivityScope(scope!, event, session, phase);
+            await checkRecurrenceActivityScope(scope!, event, session, phase, events);
             continue;
         }
         if ((phase === 'before' && !created(event.code)) || (phase === 'after' && !removed(event.code))) {
@@ -131,6 +132,7 @@ async function checkScope(events: ActivityWriteEvent[], session: ClientSession, 
 function prepare(context: ActivityAuthority, command: Command, intents: readonly ActivityIntent[], scope?: RecurrenceScopePort) {
     const auth = authority(context);
     const recurrenceIntents = intents.filter((intent) => isRecurrenceActivityCode(intent.code));
+    if (intents.some((intent) => intent.code === 'account.timezone.changed') && (!isTrustedAccountContext(context) || context.account.role !== 'owner')) throw new ActivityWriteError('ACTIVITY_ACCOUNT_ZONE_OWNER_REQUIRED');
     if (recurrenceIntents.length) {
         if (!isRecurrenceActivityScope(scope)) throw new ActivityWriteError('ACTIVITY_E07_SCOPE_CAPABILITY_REQUIRED');
         if (auth.actor.kind === 'system' && recurrenceIntents.some((intent) => intent.code !== 'occurrence.generated')) throw new ActivityWriteError('ACTIVITY_E07_USER_REQUIRED');

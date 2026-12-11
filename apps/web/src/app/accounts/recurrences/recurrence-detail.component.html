@@ -1,0 +1,1025 @@
+<section class="recurrence-detail" aria-live="polite">
+  <header class="detail-header">
+    <button
+      pButton
+      type="button"
+      class="back-button"
+      severity="secondary"
+      size="small"
+      [outlined]="true"
+      (click)="closeDetails()"
+    >
+      <i pButtonIcon class="pi pi-angle-left" aria-hidden="true"></i>
+      <span pButtonLabel>Schließen</span>
+    </button>
+    @if (detail(); as value) {
+      <div class="detail-title-row">
+        <h2>{{ value.recurrence.currentRevision.config.title }}</h2>
+        <p-tag
+          [severity]="value.recurrence.isActive ? 'success' : 'secondary'"
+          [value]="value.recurrence.isActive ? 'Aktiv' : 'Inaktiv'"
+        />
+      </div>
+      <div class="detail-actions">
+        <button pButton size="small" type="button" (click)="edit()">
+          Vorlage bearbeiten
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          [disabled]="lifecycleBusy()"
+          #lifecycleTrigger
+          (click)="changeLifecycle()"
+        >
+          {{
+            lifecycleBusy()
+              ? "Wird gespeichert …"
+              : value.recurrence.isActive
+                ? "Deaktivieren"
+                : "Aktivieren"
+          }}
+        </button>
+        @if (value.deleteAvailable) {
+          @let deleteMenuId = "recurrence-detail-actions-" + recurrenceId();
+          <button
+            #deleteMenuTrigger
+            pButton
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="deleteMenu.visible"
+            [attr.aria-controls]="deleteMenuId"
+            (click)="deleteMenu.toggle($event)"
+          >
+            <span pButtonLabel>Vorlagenaktionen</span>
+            <i pButtonIcon class="pi pi-ellipsis-h" aria-hidden="true"></i>
+          </button>
+          <p-menu
+            #deleteMenu
+            [id]="deleteMenuId"
+            ariaLabel="Vorlagenaktionen"
+            [model]="deleteActions"
+            [popup]="true"
+            appendTo="body"
+          />
+        }
+      </div>
+    }
+  </header>
+
+  @if (detail() && lifecycleError()) {
+    <p-message severity="error">{{ lifecycleError() }}</p-message>
+  }
+
+  @if (deleteTarget() === accountId() + "/" + recurrenceId()) {
+    <tbf-recurrence-delete
+      [accountId]="accountId()"
+      [recurrenceId]="recurrenceId()"
+      (cancelled)="cancelDelete()"
+      (deleted)="completeDelete()"
+      (deactivate)="deleteTarget.set(''); changeLifecycle()"
+    />
+  }
+
+  @if (occurrenceError()) {
+    <p-message severity="error">{{ occurrenceError() }}</p-message>
+  }
+  @if (discardTarget(); as target) {
+    @if (
+      target.accountId === accountId() &&
+      target.recurrenceId === recurrenceId() &&
+      section() === "revisions"
+    ) {
+      <tbf-recurrence-discard
+        [accountId]="target.accountId"
+        [recurrenceId]="target.recurrenceId"
+        [revisionId]="target.revisionId"
+        (cancelled)="cancelDiscard()"
+        (discarded)="completeDiscard($event)"
+      />
+    }
+  }
+  <p-dialog
+    [role]="'alertdialog'"
+    appendTo="body"
+    [modal]="true"
+    [visible]="!!occurrenceDialog()"
+    [closable]="!occurrenceBusy()"
+    closeAriaLabel="Terminbestätigung schließen"
+    [draggable]="false"
+    [resizable]="false"
+    [focusOnShow]="false"
+    [closeOnEscape]="false"
+    [pt]="{ root: { onKeydown: occurrenceKeydown } }"
+    [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+    (visibleChange)="!$event && cancelOccurrenceAction()"
+    (onShow)="focusOccurrenceCancel()"
+    (onHide)="restoreOccurrenceFocus()"
+  >
+    <ng-template #header let-titleId="ariaLabelledBy">
+      <h3 [id]="titleId" class="m-0">
+        {{
+          occurrenceDialog()?.action === "skip"
+            ? "Termin aussetzen?"
+            : "Aussetzung aufheben?"
+        }}
+      </h3>
+    </ng-template>
+    @if (occurrenceDialog(); as dialog) {
+      <p>Termin: {{ dialog.month }}. Andere Monate bleiben regulär.</p>
+      @if (dialog.pending) {
+        <p>Die offene Buchung samt Teilbuchungen wird entfernt.</p>
+        @if (dialog.pending.version > 0) {
+          <p role="alert">
+            Änderungen an der offenen Buchung und ihre Teilbuchungen gehen dabei
+            verloren.
+          </p>
+        }
+      }
+    }
+    <ng-template #footer>
+      @if (occurrenceDialog(); as dialog) {
+        <button
+          pButton
+          type="button"
+          #occurrenceCancel
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="occurrenceBusy()"
+          (click)="cancelOccurrenceAction()"
+        >
+          Abbrechen
+        </button>
+        @if (dialog.action === "unskip" && dialog.current) {
+          @if (dialog.canGenerate) {
+            <button
+              pButton
+              type="button"
+              [disabled]="occurrenceBusy()"
+              (click)="confirmOccurrenceAction('generate')"
+            >
+              Jetzt Buchung erzeugen
+            </button>
+          }
+          <button
+            pButton
+            type="button"
+            [disabled]="occurrenceBusy()"
+            (click)="confirmOccurrenceAction('release')"
+          >
+            Ohne Buchung freigeben
+          </button>
+        } @else {
+          <button
+            pButton
+            type="button"
+            [disabled]="occurrenceBusy()"
+            (click)="confirmOccurrenceAction()"
+          >
+            {{
+              dialog.action === "skip"
+                ? "Aussetzen bestätigen"
+                : "Aufheben bestätigen"
+            }}
+          </button>
+        }
+      }
+    </ng-template>
+  </p-dialog>
+
+  @if (pendingLoading()) {
+    <p role="status">Offene Buchungen werden geladen …</p>
+  }
+  <p-dialog
+    [role]="'alertdialog'"
+    appendTo="body"
+    [modal]="true"
+    [visible]="pendingPreview() !== null"
+    [closable]="!lifecycleBusy()"
+    closeAriaLabel="Deaktivierungsbestätigung schließen"
+    [draggable]="false"
+    [resizable]="false"
+    [focusOnShow]="false"
+    [closeOnEscape]="false"
+    [pt]="{ root: { onKeydown: deactivationKeydown } }"
+    [style]="{ width: 'min(32rem, calc(100vw - 2rem))' }"
+    (visibleChange)="!$event && cancelDeactivation()"
+    (onShow)="focusDeactivationCancel()"
+    (onHide)="restoreDeactivationFocus()"
+  >
+    <ng-template #header let-titleId="ariaLabelledBy">
+      <h3 [id]="titleId" class="m-0">Vorlage deaktivieren?</h3>
+    </ng-template>
+    @if (pendingPreview(); as pending) {
+      <p>
+        Es werden keine weiteren automatischen Buchungen erzeugt. Bestehende
+        vorgemerkte und gebuchte Buchungen bleiben unverändert.
+      </p>
+      @if (pending.length === 0) {
+        <p>Für diese Vorlage gibt es derzeit keine offenen Buchungen.</p>
+      } @else {
+        <p>
+          Diese offenen Buchungen bleiben bestehen. Öffne sie bei Bedarf direkt:
+        </p>
+        <ul class="lifecycle-pending-bookings">
+          @for (item of pending; track item.id) {
+            @if (item.parent; as transaction) {
+              <li>
+                <a
+                  [routerLink]="['/accounts', accountId(), 'transactions']"
+                  [queryParams]="{ transactionId: transaction.id }"
+                >
+                  {{ item.occurrenceKey }} · {{ transaction.title }}
+                </a>
+              </li>
+            }
+          }
+        </ul>
+      }
+    }
+    <ng-template #footer>
+      <button
+        #deactivationCancel
+        pButton
+        type="button"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="lifecycleBusy()"
+        (click)="cancelDeactivation()"
+      >
+        Abbrechen
+      </button>
+      <button
+        pButton
+        type="button"
+        severity="warn"
+        [disabled]="lifecycleBusy()"
+        (click)="confirmDeactivation()"
+      >
+        Vorlage deaktivieren
+      </button>
+    </ng-template>
+  </p-dialog>
+
+  <nav class="detail-tabs" aria-label="Vorlagendetails">
+    <button
+      pButton
+      size="small"
+      [severity]="section() === 'detail' ? 'primary' : 'secondary'"
+      [text]="section() !== 'detail'"
+      type="button"
+      [attr.aria-current]="section() === 'detail' ? 'page' : null"
+      (click)="openSection('detail')"
+    >
+      Übersicht
+    </button>
+    <button
+      pButton
+      size="small"
+      [severity]="section() === 'history' ? 'primary' : 'secondary'"
+      [text]="section() !== 'history'"
+      type="button"
+      [attr.aria-current]="section() === 'history' ? 'page' : null"
+      (click)="openSection('history')"
+    >
+      Verlauf
+    </button>
+    <button
+      pButton
+      size="small"
+      [severity]="section() === 'revisions' ? 'primary' : 'secondary'"
+      [text]="section() !== 'revisions'"
+      type="button"
+      [attr.aria-current]="section() === 'revisions' ? 'page' : null"
+      #revisionsTab
+      (click)="openSection('revisions')"
+    >
+      Versionen
+    </button>
+  </nav>
+
+  @if (loading()) {
+    <p class="state-message" role="status">Vorlagendetails werden geladen …</p>
+  } @else if (error()) {
+    <p-message severity="error">
+      <p>
+        Die gespeicherten Vorlagendaten konnten nicht sicher gelesen werden.
+      </p>
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        (click)="openSection(section())"
+      >
+        Erneut versuchen
+      </button>
+    </p-message>
+  } @else if (missing()) {
+    <p class="state-message" role="status">
+      Diese Buchungsvorlage ist nicht mehr verfügbar.
+    </p>
+  } @else if (section() === "detail" && detail(); as value) {
+    @let config = value.recurrence.currentRevision.config;
+    <div class="detail-content">
+      @if (value.openTaskCount > 0) {
+        <p-message severity="info">
+          {{ value.openTaskCount }} offene Hilfestellung(en): Bitte die
+          betroffenen Buchungen im Konto prüfen.
+        </p-message>
+      }
+
+      <section
+        class="detail-card master-data"
+        aria-labelledby="master-data-title"
+      >
+        <h3 id="master-data-title">Stammdaten</h3>
+        <dl>
+          <div>
+            <dt>Erwarteter Betrag</dt>
+            <dd>
+              {{
+                signedAmount(config.expectedAmountMinor, config.type)
+                  | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Nächste Fälligkeit</dt>
+            <dd>
+              @if (value.nextDue; as due) {
+                {{ plannedDate(due.occurrenceKey, due.dayOfMonth) }}
+              } @else {
+                {{
+                  value.recurrence.isActive
+                    ? "Kein weiterer Termin"
+                    : "Inaktiv – keine automatische Fälligkeit"
+                }}
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Kategorie</dt>
+            <dd>{{ categoryName(config.categoryId) }}</dd>
+          </div>
+          <div>
+            <dt>Art</dt>
+            <dd>{{ config.type === "income" ? "Einnahme" : "Ausgabe" }}</dd>
+          </div>
+          <div>
+            <dt>Zahlungsquelle</dt>
+            <dd>
+              {{
+                config.source === "private" ? "Privat" : "Gemeinschaftskonto"
+              }}
+            </dd>
+          </div>
+          @if (config.paidByMemberId) {
+            <div>
+              <dt>Zahler</dt>
+              <dd>{{ memberName(config.paidByMemberId) }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Wiederholung</dt>
+            <dd>
+              {{
+                config.intervalMonths === 1
+                  ? "monatlich"
+                  : allIntervalMonths(config.intervalMonths)
+              }}{{
+                config.dayOfMonth === null
+                  ? " (Monat)"
+                  : " am " + config.dayOfMonth + ". Tag"
+              }}
+            </dd>
+          </div>
+          <div>
+            <dt>Startmonat</dt>
+            <dd>{{ config.startMonth }}</dd>
+          </div>
+          <div class="master-note">
+            <dt>Notiz</dt>
+            <dd>{{ config.notes || "Keine Notiz" }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="detail-card" aria-labelledby="upcoming-title">
+        <div class="section-heading">
+          <h3 id="upcoming-title">Nächste Termine</h3>
+          <span>Reine Vorschau</span>
+        </div>
+        @if (!value.recurrence.isActive) {
+          <p class="preview-note">
+            Die Vorlage ist inaktiv; diese Kalendertermine sind keine
+            automatische Ausführung.
+          </p>
+        }
+        @if (value.upcoming.length === 0) {
+          <p>Keine weiteren Termine im darstellbaren Zeitraum.</p>
+        } @else {
+          <ul class="occurrence-list upcoming-list">
+            @for (item of value.upcoming; track item.occurrenceKey) {
+              <li>
+                <div class="upcoming-value">
+                  <span class="upcoming-label">Termin</span>
+                  <strong>{{
+                    plannedDate(item.occurrenceKey, item.dayOfMonth)
+                  }}</strong>
+                </div>
+                <div class="upcoming-value">
+                  <span class="upcoming-label">Sollbetrag</span>
+                  <strong>{{
+                    signedAmount(item.expectedAmountMinor, config.type)
+                      | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                  }}</strong>
+                </div>
+                <p-tag
+                  [severity]="item.state === 'skipped' ? 'warn' : 'info'"
+                  [value]="
+                    item.state === 'skipped' ? 'Ausgesetzt' : 'Virtuell geplant'
+                  "
+                />
+                @if (value.recurrence.isActive) {
+                  <button
+                    pButton
+                    size="small"
+                    [text]="true"
+                    type="button"
+                    [disabled]="occurrenceBusy()"
+                    (click)="
+                      openOccurrenceAction(
+                        item.occurrenceKey,
+                        item.state === 'skipped' ? 'unskip' : 'skip'
+                      )
+                    "
+                  >
+                    {{
+                      item.state === "skipped"
+                        ? "Aussetzung aufheben"
+                        : "Diesen Termin aussetzen"
+                    }}
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+          <p class="preview-note">
+            Diese Termine sind berechnet. Beim Anzeigen werden keine Buchungen
+            angelegt.
+          </p>
+        }
+      </section>
+
+      <section class="detail-card detail-recent" aria-labelledby="recent-title">
+        <div class="section-heading">
+          <h3 id="recent-title">Letzte Ausführungen</h3>
+          <button
+            pButton
+            size="small"
+            [text]="true"
+            type="button"
+            (click)="openSection('history')"
+          >
+            Alle anzeigen
+          </button>
+        </div>
+        @if (value.recent.length === 0) {
+          <p>Für diese Vorlage gibt es noch keinen Verlauf.</p>
+        } @else {
+          <ng-container [ngTemplateOutlet]="historyRowsTemplate" />
+        }
+      </section>
+
+      <button
+        pButton
+        size="small"
+        severity="secondary"
+        [outlined]="true"
+        type="button"
+        class="revision-entry"
+        (click)="openSection('revisions')"
+      >
+        <span class="revision-entry-content">
+          <span>Versionshistorie</span>
+          <small>Alle Änderungen an dieser Vorlage anzeigen</small>
+        </span>
+        <i pButtonIcon class="pi pi-angle-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  } @else if (section() === "history" && history(); as value) {
+    <section
+      class="detail-content history-content"
+      aria-labelledby="history-title"
+    >
+      <h3 id="history-title">Vorlagenverlauf</h3>
+      @if (value.candidateSearchEnabled && value.currentMonth) {
+        <a
+          [routerLink]="[
+            '/accounts',
+            accountId(),
+            'transactions',
+            'recurrences',
+            recurrenceId(),
+            'occurrences',
+            value.currentMonth,
+            'link-candidates',
+          ]"
+          queryParamsHandling="preserve"
+          >Vorkommen zur Buchungssuche wählen</a
+        >
+      }
+      <form class="history-filters" (ngSubmit)="applyHistoryFilters()">
+        <div class="history-filter">
+          <label id="history-status-label">Status</label>
+          <p-select
+            ariaLabelledBy="history-status-label"
+            appendTo="body"
+            name="historyStatus"
+            [options]="historyStatusOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="historyStatus()"
+            (ngModelChange)="historyStatus.set($event)"
+            fluid
+          />
+        </div>
+        <div class="history-filter">
+          <label id="history-source-label">Quelle</label>
+          <p-select
+            ariaLabelledBy="history-source-label"
+            appendTo="body"
+            name="historySource"
+            [options]="historySourceOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="historySource()"
+            (ngModelChange)="historySource.set($event)"
+            fluid
+          />
+        </div>
+        <label class="history-filter">
+          <span>Von Monat</span>
+          <input
+            pInputText
+            name="fromMonth"
+            type="month"
+            [ngModel]="historyFromMonth()"
+            (ngModelChange)="historyFromMonth.set($event)"
+          />
+        </label>
+        <label class="history-filter">
+          <span>Bis Monat</span>
+          <input
+            pInputText
+            name="toMonth"
+            type="month"
+            [ngModel]="historyToMonth()"
+            (ngModelChange)="historyToMonth.set($event)"
+          />
+        </label>
+        <div class="history-filter">
+          <label id="history-direction-label">Sortierung</label>
+          <p-select
+            ariaLabelledBy="history-direction-label"
+            appendTo="body"
+            name="historyDirection"
+            [options]="historyDirectionOptions"
+            optionLabel="label"
+            optionValue="value"
+            [ngModel]="historyDirection()"
+            (ngModelChange)="historyDirection.set($event)"
+            fluid
+          />
+        </div>
+        <div class="history-filter-actions">
+          <button pButton size="small" type="submit">Filter anwenden</button>
+          <button
+            pButton
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            type="button"
+            (click)="resetHistoryFilters()"
+          >
+            Filter zurücksetzen
+          </button>
+        </div>
+        @if (historyFilterError()) {
+          <p-message severity="error" class="history-filter-feedback">
+            Bitte einen gültigen Zeitraum wählen. Der Endmonat muss dem
+            Startmonat entsprechen oder danach liegen.
+          </p-message>
+        }
+      </form>
+      @if (value.items.length === 0) {
+        @if (value.hasHistory === false) {
+          <p>Für diese Vorlage gibt es noch keinen Verlauf.</p>
+        } @else if (value.totalCount && routeHasHistoryCursor()) {
+          <p>Diese Verlaufsseite ist leer. Zurück öffnet die erste Seite.</p>
+        } @else {
+          <p>Keine passenden Verlaufseinträge.</p>
+        }
+      } @else {
+        @if (value.totalCount !== undefined) {
+          <p>
+            {{ value.totalCount }}
+            {{
+              value.totalCount === 1 ? "Verlaufseintrag" : "Verlaufseinträge"
+            }}
+          </p>
+        }
+        <ng-container [ngTemplateOutlet]="historyRowsTemplate" />
+      }
+      <nav class="page-controls" aria-label="Verlaufsseiten">
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          [disabled]="!hasPreviousHistoryPage()"
+          (click)="previousHistoryPage()"
+        >
+          Zurück
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          [disabled]="!value.nextCursor"
+          (click)="nextHistoryPage()"
+        >
+          Weiter
+        </button>
+      </nav>
+    </section>
+  } @else if (section() === "revisions" && revisions(); as value) {
+    <section
+      class="detail-content history-content"
+      aria-labelledby="revisions-title"
+    >
+      <h3 id="revisions-title">Versionshistorie</h3>
+      @if (value.items.length === 0 && !value.selection) {
+        <p-message severity="secondary">Keine Versionen gefunden.</p-message>
+      }
+      @for (group of revisionGroups(); track group.title) {
+        <h4>{{ group.title }}</h4>
+        <ol class="revision-list" [attr.aria-label]="group.title">
+          @for (revision of group.items; track revision.id) {
+            <li
+              [class.selected-revision]="
+                value.selection?.revision?.id === revision.id
+              "
+            >
+              <button
+                type="button"
+                [attr.aria-current]="
+                  value.selection?.revision?.id === revision.id ? 'true' : null
+                "
+                pButton
+                size="small"
+                severity="secondary"
+                [outlined]="value.selection?.revision?.id !== revision.id"
+                (click)="selectRevision(revision.id)"
+              >
+                Version {{ revision.ordinal }}
+              </button>
+              <time [attr.datetime]="revision.createdAt">{{
+                revisionDate(revision.createdAt)
+              }}</time>
+              @if (revision.id === value.currentRevisionId) {
+                <p-tag severity="success" value="Aktuell" />
+              }
+              @if (revision.discardedAt) {
+                <p-tag severity="warn" value="Verworfen" />
+              }
+            </li>
+          }
+        </ol>
+      }
+      @if (value.selection; as selection) {
+        <section
+          class="detail-card revision-snapshot"
+          aria-labelledby="revision-selection-title"
+        >
+          <h4 id="revision-selection-title">
+            Konfiguration der Version {{ selection.revision.ordinal }}
+          </h4>
+          @if (selection.revision.id === value.currentRevisionId) {
+            <p-tag severity="success" value="Aktuelle Fassung" />
+            @if (value.discardAvailable && selection.previousRevision) {
+              <button
+                type="button"
+                pButton
+                size="small"
+                severity="danger"
+                [outlined]="true"
+                #discardTrigger
+                (click)="openDiscard(selection.revision.id)"
+              >
+                Letzte Version verwerfen
+              </button>
+            }
+          }
+          <p>
+            Gespeichert am
+            <time [attr.datetime]="selection.revision.createdAt">{{
+              revisionDate(selection.revision.createdAt)
+            }}</time>
+            · {{ selection.actorName || "Akteur nicht zuordenbar" }}
+          </p>
+          @if (selection.revision.discardedAt; as discardedAt) {
+            <p>
+              Verworfen am
+              <time [attr.datetime]="discardedAt">{{
+                revisionDate(discardedAt)
+              }}</time>
+            </p>
+          }
+          <dl>
+            @for (field of revisionFields; track field) {
+              <dt>{{ revisionLabels[field] }}</dt>
+              <dd>{{ revisionValue(field, selection.revision.config) }}</dd>
+            }
+          </dl>
+          @if (selection.previousRevision; as previous) {
+            <h5>Änderungen gegenüber Version {{ previous.ordinal }}</h5>
+            @if (revisionChanges().length === 0) {
+              <p>Keine unterschiedlichen Konfigurationswerte.</p>
+            } @else {
+              <ul class="revision-diff">
+                @for (field of revisionChanges(); track field) {
+                  <li>
+                    <strong>{{ revisionLabels[field] }}</strong>
+                    <span
+                      >Vorher: {{ revisionValue(field, previous.config) }}</span
+                    >
+                    <span
+                      >Nachher:
+                      {{
+                        revisionValue(field, selection.revision.config)
+                      }}</span
+                    >
+                  </li>
+                }
+              </ul>
+            }
+          } @else {
+            <p>Keine frühere Version zum Vergleichen.</p>
+          }
+        </section>
+      }
+      <nav class="page-controls" aria-label="Versionsseiten">
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          [disabled]="!routeHasRevisionsCursor()"
+          (click)="previousRevisionPage()"
+        >
+          Zurück
+        </button>
+        <button
+          pButton
+          size="small"
+          severity="secondary"
+          [outlined]="true"
+          type="button"
+          [disabled]="!value.nextCursor"
+          (click)="nextRevisionPage()"
+        >
+          Weiter
+        </button>
+      </nav>
+    </section>
+  }
+</section>
+
+<ng-template #historyRowsTemplate>
+  @if (historyRows(); as rows) {
+    <ul class="occurrence-list history-list">
+      @for (item of rows.items; track item.id) {
+        <li
+          class="history-row"
+          [attr.aria-current]="
+            historyFromMonth() === item.occurrenceKey &&
+            historyToMonth() === item.occurrenceKey
+              ? 'true'
+              : null
+          "
+        >
+          <div class="history-row-values">
+            <strong>
+              Geplant für:
+              <time [attr.datetime]="item.occurrenceKey">{{
+                item.occurrenceKey
+              }}</time>
+            </strong>
+            @if (item.planned; as planned) {
+              @if (planned.dueDate) {
+                <span
+                  >Fällig am:
+                  <time [attr.datetime]="planned.dueDate">{{
+                    planned.dueDate
+                  }}</time></span
+                >
+              }
+              <span>
+                Sollbetrag:
+                @if (planned.amountMinor === 0) {
+                  Betrag unbekannt
+                } @else {
+                  {{
+                    planned.amountMinor / 100
+                      | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                  }}
+                }
+              </span>
+              <span>Quellrevision: {{ planned.revisionOrdinal }}</span>
+            }
+          </div>
+          <div class="history-row-values">
+            <p-tag
+              [severity]="
+                item.resolution === 'skipped'
+                  ? 'warn'
+                  : item.parent?.status === 'booked'
+                    ? 'success'
+                    : 'secondary'
+              "
+              [value]="actualStatus(item)"
+            />
+            @if (
+              item.resolution === "generated" ||
+              item.resolution === "manualLinked"
+            ) {
+              <span>Quelle: {{ statusLabel(item.resolution) }}</span>
+            }
+            @if (item.parent; as parent) {
+              @if (actualDate(item); as date) {
+                <span class="actual-date"
+                  >Ist-Datum:
+                  <time [attr.datetime]="date">{{ date }}</time></span
+                >
+              }
+              @let bookedMonth = financialMonth(parent.month);
+              <span
+                >Buchungsmonat:
+                <time [attr.datetime]="bookedMonth">{{
+                  bookedMonth
+                }}</time></span
+              >
+              <span>
+                {{
+                  parent.status === "booked" ? "Istbetrag:" : "Offener Betrag:"
+                }}
+                {{
+                  parent.amountMinor / 100
+                    | currency: currency() : "symbol" : "1.2-2" : "de-DE"
+                }}
+              </span>
+            }
+          </div>
+          <div class="history-row-actions">
+            @if (item.parent; as parent) {
+              @if (parent.status === "booked") {
+                <a
+                  [routerLink]="[
+                    '/accounts',
+                    accountId(),
+                    'transactions',
+                    'recurrences',
+                    recurrenceId(),
+                    'revisions',
+                  ]"
+                  [queryParams]="{
+                    revisionId: item.sourceRevisionId,
+                    revisionsCursor: null,
+                  }"
+                  queryParamsHandling="merge"
+                  >Quellversion ansehen</a
+                >
+              }
+              <a
+                [routerLink]="['/accounts', accountId(), 'transactions']"
+                [queryParams]="{ transactionId: parent.id }"
+              >
+                {{
+                  parent.status === "pending"
+                    ? "Offene Buchung bearbeiten"
+                    : "Buchung öffnen"
+                }}
+              </a>
+            }
+            @if (
+              history()?.assignmentActionsEnabled &&
+              (item.resolution === "manualLinked" ||
+                (item.resolution === "generated" &&
+                  item.parent.status === "booked"))
+            ) {
+              <a
+                [routerLink]="[
+                  '/accounts',
+                  accountId(),
+                  'transactions',
+                  'recurrences',
+                  recurrenceId(),
+                  'occurrences',
+                  item.occurrenceKey,
+                  'assignment',
+                ]"
+                [queryParams]="{
+                  action: 'reassign',
+                  transactionId: item.parent.id,
+                }"
+                >Zuordnung ändern</a
+              >
+              <a
+                [routerLink]="[
+                  '/accounts',
+                  accountId(),
+                  'transactions',
+                  'recurrences',
+                  recurrenceId(),
+                  'occurrences',
+                  item.occurrenceKey,
+                  'assignment',
+                ]"
+                [queryParams]="{
+                  action: 'unlink',
+                  transactionId: item.parent.id,
+                }"
+                >Zuordnung lösen</a
+              >
+            }
+            @if (
+              history()?.candidateSearchEnabled &&
+              (item.resolution === "intentionallyReleased" ||
+                (item.resolution === "generated" &&
+                  item.parent.status === "pending"))
+            ) {
+              <a
+                [routerLink]="[
+                  '/accounts',
+                  accountId(),
+                  'transactions',
+                  'recurrences',
+                  recurrenceId(),
+                  'occurrences',
+                  item.occurrenceKey,
+                  'link-candidates',
+                ]"
+                queryParamsHandling="preserve"
+                >Vorhandene Buchung suchen</a
+              >
+            }
+            @if (
+              rows.isActive ||
+              !rows.currentMonth ||
+              item.occurrenceKey <= rows.currentMonth
+            ) {
+              @if (occurrenceAction(item); as action) {
+                <button
+                  type="button"
+                  pButton
+                  size="small"
+                  [text]="true"
+                  class="history-action-button"
+                  [disabled]="occurrenceBusy()"
+                  (click)="
+                    openOccurrenceAction(item.occurrenceKey, action, item)
+                  "
+                >
+                  {{
+                    action === "skip"
+                      ? "Diesen Termin aussetzen"
+                      : "Aussetzung aufheben"
+                  }}
+                </button>
+              }
+            }
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</ng-template>
+
+<tbf-recurrence-activation-dialog
+  [scope]="accountId() + '/' + recurrenceId() + '/' + section()"
+  idPrefix="recurrence-detail-activation"
+  (activated)="reloadLifecycle()"
+  (failed)="lifecycleFailed($event.stale)"
+/>

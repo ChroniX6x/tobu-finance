@@ -5,34 +5,33 @@ import {
   effect,
   inject,
   signal,
-} from "@angular/core";
-import { FormsModule } from "@angular/forms";
-import { Store, select } from "@ngxs/store";
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Store, select } from '@ngxs/store';
 import {
-  currentUtcMonthKey,
   monthKeyFromPickerDate,
   pickerDateFromMonthKey,
   toMonthKey,
-} from "@/shared/utils/calendar-picker";
-import { DrawerModule } from "primeng/drawer";
-import { ButtonModule } from "primeng/button";
-import { InputNumberModule } from "primeng/inputnumber";
-import { SelectModule } from "primeng/select";
-import { MessageModule } from "primeng/message";
-import { FluidModule } from "primeng/fluid";
-import { DatePickerModule } from "primeng/datepicker";
-import { TooltipModule } from "primeng/tooltip";
-import { PlanningPageSelectors } from "./state/planning.selectors";
+} from '@/shared/utils/calendar-picker';
+import { DrawerModule } from 'primeng/drawer';
+import { ButtonModule } from 'primeng/button';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { MessageModule } from 'primeng/message';
+import { FluidModule } from 'primeng/fluid';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TooltipModule } from 'primeng/tooltip';
+import { PlanningPageSelectors } from './state/planning.selectors';
 import {
   ClosePlanningSidebar,
   CreateIncome,
   DeleteIncome,
   UpdateIncome,
-} from "./state/planning.actions";
-import { CreateIncomePayload, UpdateIncomePayload } from "./planning.models";
+} from './state/planning.actions';
+import { CreateIncomePayload, UpdateIncomePayload } from './planning.models';
 
 @Component({
-  selector: "tbf-income-editor-sidebar",
+  selector: 'tbf-income-editor-sidebar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     FormsModule,
@@ -91,7 +90,7 @@ import { CreateIncomePayload, UpdateIncomePayload } from "./planning.models";
                 />
               } @else {
                 <span class="text-sm text-color py-2 pl-1">
-                  {{ currentIncome()?.memberName ?? "—" }}
+                  {{ currentIncome()?.memberName ?? '—' }}
                 </span>
               }
             </div>
@@ -248,22 +247,20 @@ export class IncomeEditorSidebarComponent {
   protected readonly showDeleteConfirm = signal(false);
 
   // Form fields
-  protected readonly memberId = signal<string>("");
+  protected readonly memberId = signal<string>('');
   protected readonly amountEur = signal<number | null>(null);
-  protected readonly fromMonthDate = signal<Date>(
-    pickerDateFromMonthKey(currentUtcMonthKey()),
-  );
+  protected readonly fromMonthDate = signal<Date | null>(null);
   protected readonly toMonthDate = signal<Date | null>(null);
 
-  protected readonly isOpen = computed(() => this.editor()?.kind === "income");
+  protected readonly isOpen = computed(() => this.editor()?.kind === 'income');
   protected readonly isCreate = computed(
-    () => this.editor()?.kind === "income" && this.editor()!.mode === "create",
+    () => this.editor()?.kind === 'income' && this.editor()!.mode === 'create',
   );
 
   /** Sucht das Income-Objekt anhand der incomeId in activeIncome + history aller Members */
   protected readonly currentIncome = computed(() => {
     const ed = this.editor();
-    if (ed?.kind !== "income" || !ed.incomeId) return null;
+    if (ed?.kind !== 'income' || !ed.incomeId) return null;
     for (const m of this.allIncomes()) {
       if (m.activeIncome?.incomeId === ed.incomeId) {
         return {
@@ -287,7 +284,7 @@ export class IncomeEditorSidebarComponent {
   );
 
   protected readonly fromMonthLabel = computed(() =>
-    monthKeyFromPickerDate(this.fromMonthDate()),
+    this.fromMonthDate() ? monthKeyFromPickerDate(this.fromMonthDate()!) : '',
   );
   protected readonly toMonthLabel = computed(() => {
     const d = this.toMonthDate();
@@ -295,11 +292,13 @@ export class IncomeEditorSidebarComponent {
   });
 
   protected readonly isRetroactive = computed(() => {
-    const currentMonth = currentUtcMonthKey();
+    const currentMonth = this.vm()?.calendar?.currentMonth;
+    if (!currentMonth || !this.fromMonthLabel()) return false;
     return this.fromMonthLabel() < currentMonth;
   });
 
   protected readonly isInvalid = computed(() => {
+    if (!this.fromMonthLabel()) return true;
     if (!this.memberId()) return true;
     const amt = this.amountEur();
     if (amt == null || amt < 1) return true;
@@ -308,21 +307,30 @@ export class IncomeEditorSidebarComponent {
     return false;
   });
 
+  private accountCurrentMonth(): string {
+    const month = this.vm()?.calendar?.currentMonth;
+    if (!month) throw new Error('Kontomonat noch nicht geladen');
+    return month;
+  }
+
   constructor() {
     effect(() => {
       const ed = this.editor();
-      if (ed?.kind !== "income") return;
+      if (!this.vm()?.calendar?.currentMonth) return;
+      if (ed?.kind !== 'income') return;
 
       this.saveError.set(null);
       this.showDeleteConfirm.set(false);
 
-      if (ed.mode === "edit") {
+      if (ed.mode === 'edit') {
         const income = this.currentIncome();
         if (!income) return;
         this.memberId.set(income.memberId);
         this.amountEur.set(income.amountMinor / 100);
         const fromLabel =
-          income.fromMonth === "open" ? currentUtcMonthKey() : income.fromMonth;
+          income.fromMonth === 'open'
+            ? this.accountCurrentMonth()
+            : income.fromMonth;
         this.fromMonthDate.set(pickerDateFromMonthKey(toMonthKey(fromLabel)));
         this.toMonthDate.set(
           income.toMonth
@@ -331,9 +339,11 @@ export class IncomeEditorSidebarComponent {
         );
       } else {
         // Create: ggf. memberId vorbelegen wenn über "Einkommen ergänzen" geöffnet
-        this.memberId.set(ed.memberId ?? "");
+        this.memberId.set(ed.memberId ?? '');
         this.amountEur.set(null);
-        this.fromMonthDate.set(pickerDateFromMonthKey(currentUtcMonthKey()));
+        this.fromMonthDate.set(
+          pickerDateFromMonthKey(this.accountCurrentMonth()),
+        );
         this.toMonthDate.set(null);
       }
     });
@@ -366,7 +376,7 @@ export class IncomeEditorSidebarComponent {
 
     if (this.isCreate()) {
       const payload: CreateIncomePayload = {
-        accountId: this.vm()?.accountId ?? "",
+        accountId: this.vm()?.accountId ?? '',
         memberId: this.memberId(),
         amountMinor,
         fromMonth,
@@ -377,14 +387,14 @@ export class IncomeEditorSidebarComponent {
           this.saving.set(false);
           const body = (err as { error?: { code?: string; message?: string } })
             ?.error;
-          if (body?.code === "INCOME_OVERLAP") {
+          if (body?.code === 'INCOME_OVERLAP') {
             this.saveError.set(
-              "Für dieses Mitglied existiert bereits ein Einkommen mit überschneidendem Zeitraum.",
+              'Für dieses Mitglied existiert bereits ein Einkommen mit überschneidendem Zeitraum.',
             );
           } else {
             this.saveError.set(
               body?.message ??
-                "Speichern fehlgeschlagen – bitte erneut versuchen.",
+                'Speichern fehlgeschlagen – bitte erneut versuchen.',
             );
           }
         },
@@ -393,7 +403,7 @@ export class IncomeEditorSidebarComponent {
     } else {
       const ed = this.editor();
       const incomeId = (
-        ed as { kind: "income"; mode: "edit"; incomeId?: string }
+        ed as { kind: 'income'; mode: 'edit'; incomeId?: string }
       ).incomeId!;
       const payload: UpdateIncomePayload = {
         amountMinor,
@@ -405,14 +415,14 @@ export class IncomeEditorSidebarComponent {
           this.saving.set(false);
           const body = (err as { error?: { code?: string; message?: string } })
             ?.error;
-          if (body?.code === "INCOME_OVERLAP") {
+          if (body?.code === 'INCOME_OVERLAP') {
             this.saveError.set(
-              "Für dieses Mitglied existiert bereits ein Einkommen mit überschneidendem Zeitraum.",
+              'Für dieses Mitglied existiert bereits ein Einkommen mit überschneidendem Zeitraum.',
             );
           } else {
             this.saveError.set(
               body?.message ??
-                "Speichern fehlgeschlagen – bitte erneut versuchen.",
+                'Speichern fehlgeschlagen – bitte erneut versuchen.',
             );
           }
         },
@@ -423,7 +433,7 @@ export class IncomeEditorSidebarComponent {
 
   protected deleteIncome(): void {
     const ed = this.editor();
-    const incomeId = (ed as { kind: "income"; mode: "edit"; incomeId?: string })
+    const incomeId = (ed as { kind: 'income'; mode: 'edit'; incomeId?: string })
       .incomeId;
     if (!incomeId) return;
     this.saving.set(true);
@@ -432,7 +442,7 @@ export class IncomeEditorSidebarComponent {
         this.saving.set(false);
         const msg = (err as { error?: { message?: string } })?.error?.message;
         this.saveError.set(
-          msg ?? "Löschen fehlgeschlagen – bitte erneut versuchen.",
+          msg ?? 'Löschen fehlgeschlagen – bitte erneut versuchen.',
         );
         this.showDeleteConfirm.set(false);
       },

@@ -1,4 +1,4 @@
-import { WizardMemberModel } from "./wizard-member.model";
+import { WizardMemberModel } from './wizard-member.model';
 
 export class CustomSplitModel {
   memberId: string;

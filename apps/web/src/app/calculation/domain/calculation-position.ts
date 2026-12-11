@@ -1,5 +1,5 @@
-import { DateTime } from "luxon";
-import { CalculationPositionType } from "./calculation-position-type.enum";
+import { DateTime } from 'luxon';
+import { CalculationPositionType } from './calculation-position-type.enum';
 
 export class CalculationPosition {
   id!: string;

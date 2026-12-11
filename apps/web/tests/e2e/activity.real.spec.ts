@@ -1,12 +1,12 @@
-import { MongoClient, ObjectId } from "mongodb";
-import { test, expect } from "./helpers/test-fixture";
+import { MongoClient, ObjectId } from 'mongodb';
+import { test, expect } from './helpers/test-fixture';
 import {
   registerRealUser,
   createRealAccount,
   postJson,
   getJson,
-} from "./helpers/real-api";
-import type { ActivityPage } from "@tobu/contracts/activity";
+} from './helpers/real-api';
+import type { ActivityPage } from '@tobu/contracts/activity';
 
 test.use({ storageState: { cookies: [], origins: [] } });
 for (const width of [1280, 390]) {
@@ -15,28 +15,28 @@ for (const width of [1280, 390]) {
   }) => {
     await page.setViewportSize({ width, height: 900 });
     const user = await registerRealUser(page, `E06 reader ${width}`);
-    const { account } = await createRealAccount(page, user, "Activity real");
+    const { account } = await createRealAccount(page, user, 'Activity real');
     const category = await postJson<{ _id: string }>(
       page,
       user,
-      "/api/categories",
-      { accountId: account._id, name: "<script>window.e06xss=1</script>" },
+      '/api/categories',
+      { accountId: account._id, name: '<script>window.e06xss=1</script>' },
     );
     // Explicit fixture access only to the test-stack's short-lived local Docker database.
-    const uri = process.env["TEST_MONGODB_URI"];
+    const uri = process.env['TEST_MONGODB_URI'];
     expect(uri).toBeTruthy();
     const parsed = new URL(uri!);
-    expect(["localhost", "127.0.0.1", "[::1]"]).toContain(parsed.hostname);
+    expect(['localhost', '127.0.0.1', '[::1]']).toContain(parsed.hostname);
     expect(parsed.pathname).toMatch(/^\/tobu_test_[a-f0-9]{32}$/);
     const client = new MongoClient(uri!);
     await client.connect();
     try {
       const db = client.db();
       const oid = new ObjectId(account._id);
-      const receipt = await db.collection("events").findOne({
+      const receipt = await db.collection('events').findOne({
         accountId: oid,
-        code: "category.created",
-        "subject.id": category._id,
+        code: 'category.created',
+        'subject.id': category._id,
       });
       expect(receipt).toBeTruthy();
       // Real writer-generated receipt remains; copies model separately committed same-batch items, not a new engine.
@@ -46,88 +46,88 @@ for (const width of [1280, 390]) {
         commandId: `e06-${width}-${n}`,
         correlationId: `e06-${width}-${n}`,
         batchId: `e06-browser-${width}`,
-        date: new Date("2026-11-08T12:00:00.000Z"),
+        date: new Date('2026-11-08T12:00:00.000Z'),
       }));
-      await db.collection("events").insertMany(docs);
-      await db.collection("events").insertMany(
+      await db.collection('events').insertMany(docs);
+      await db.collection('events').insertMany(
         [
           {
             ...receipt!,
             _id: new ObjectId(),
-            actor: { kind: "system" },
-            trigger: { kind: "automation", initiatedByUserId: user.userId },
+            actor: { kind: 'system' },
+            trigger: { kind: 'automation', initiatedByUserId: user.userId },
             correlationId: `e06-system-${width}`,
             commandId: `e06-system-${width}`,
-            date: new Date("2026-11-08T11:00:00.000Z"),
+            date: new Date('2026-11-08T11:00:00.000Z'),
           },
           {
             _id: new ObjectId(),
             accountId: oid,
-            code: "historical-unknown",
-            params: { notes: "PRIVATE_NOTES" },
+            code: 'historical-unknown',
+            params: { notes: 'PRIVATE_NOTES' },
             createdByMemberId: new ObjectId(),
-            date: new Date("2026-11-08T10:00:00.000Z"),
+            date: new Date('2026-11-08T10:00:00.000Z'),
           },
         ],
         { bypassDocumentValidation: true },
       );
       await db
-        .collection("categories")
+        .collection('categories')
         .deleteOne({ _id: new ObjectId(category._id), accountId: oid });
       const before = JSON.stringify(
         await db
-          .collection("events")
+          .collection('events')
           .find({ accountId: oid })
           .sort({ _id: 1 })
           .toArray(),
       );
       await page.goto(`/accounts/${account._id}/activity`);
       await expect(
-        page.getByRole("heading", { name: "Kontoaktivitäten", exact: true }),
+        page.getByRole('heading', { name: 'Kontoaktivitäten', exact: true }),
       ).toBeVisible();
-      await expect(page.getByRole("status")).toContainText(
-        "20 Ereignisse geladen",
+      await expect(page.getByRole('status')).toContainText(
+        '20 Ereignisse geladen',
       );
       await page
-        .getByRole("button", { name: "Weitere Aktivitäten laden", exact: true })
+        .getByRole('button', { name: 'Weitere Aktivitäten laden', exact: true })
         .click();
-      await expect(page.getByRole("status")).toContainText(
-        "29 Ereignisse geladen",
+      await expect(page.getByRole('status')).toContainText(
+        '29 Ereignisse geladen',
       );
       const summary = page
-        .locator("summary")
-        .filter({ hasText: "25 geladene" });
+        .locator('summary')
+        .filter({ hasText: '25 geladene' });
       await expect(summary).toBeVisible();
       await summary.focus();
-      await page.keyboard.press("Enter");
+      await page.keyboard.press('Enter');
       await expect(
-        page.locator(".actor").filter({ hasText: "System" }),
+        page.locator('.actor').filter({ hasText: 'System' }),
       ).toBeVisible();
       await expect(
-        page.locator(".actor").filter({ hasText: "Unbekannt" }),
+        page.locator('.actor').filter({ hasText: 'Unbekannt' }),
       ).toBeVisible();
       await expect(
         page
-          .locator(".actor")
-          .filter({ hasText: "Activity real owner" })
+          .locator('.actor')
+          .filter({ hasText: 'Activity real owner' })
           .first(),
       ).toBeVisible();
-      await expect(page.locator(".activity")).not.toContainText(
-        "PRIVATE_NOTES",
+      await expect(page.locator('.activity')).not.toContainText(
+        'PRIVATE_NOTES',
       );
       await expect(
         page
-          .locator("[data-event-id]")
-          .filter({ hasText: "gelöscht oder nicht mehr verfügbar" })
+          .locator('[data-event-id]')
+          .filter({ hasText: 'gelöscht oder nicht mehr verfügbar' })
           .first()
-          .locator("a"),
+          .locator('a'),
       ).toHaveCount(0);
-      await expect(page.locator(".activity script, .activity img")).toHaveCount(
+      await expect(page.locator('.activity script, .activity img')).toHaveCount(
         0,
       );
       await expect(
         page
-          .getByText("<script>window.e06xss=1</script>", { exact: false })
+          .getByText('<script>window.e06xss=1</script>', { exact: false })
           .first(),
       ).toBeVisible();
       expect(
@@ -142,32 +142,32 @@ for (const width of [1280, 390]) {
       );
       expect(new Set(api.items.map((e) => e.id)).size).toBe(29);
       expect(
-        await db.collection("events").countDocuments({ accountId: oid }),
+        await db.collection('events').countDocuments({ accountId: oid }),
       ).toBe(29);
       expect(
         JSON.stringify(
           await db
-            .collection("events")
+            .collection('events')
             .find({ accountId: oid })
             .sort({ _id: 1 })
             .toArray(),
         ),
       ).toBe(before);
       await page
-        .getByRole("combobox", { name: "Ereignisart", exact: true })
-        .selectOption("category.created");
-      await page.getByRole("button", { name: "Filter anwenden" }).click();
-      await expect(page.getByRole("status")).toContainText(
-        "20 Ereignisse geladen",
+        .getByRole('combobox', { name: 'Ereignisart', exact: true })
+        .selectOption('category.created');
+      await page.getByRole('button', { name: 'Filter anwenden' }).click();
+      await expect(page.getByRole('status')).toContainText(
+        '20 Ereignisse geladen',
       );
       expect(
         await page
-          .getByRole("form", { name: "Aktivitäten filtern" })
+          .getByRole('form', { name: 'Aktivitäten filtern' })
           .ariaSnapshot(),
       ).toContain('combobox "Ereignisart"');
       expect(
         await page
-          .locator(".activity")
+          .locator('.activity')
           .evaluate((node) => node.scrollWidth <= node.clientWidth),
       ).toBe(true);
       const stranger = await registerRealUser(page, `E06 outsider ${width}`);
@@ -186,8 +186,12 @@ for (const width of [1280, 390]) {
         ).status(),
       ).toBe(404);
       await page.reload();
-      await expect(page.getByRole("alert")).toContainText("nicht verfügbar");
-      await expect(page.locator("[data-event-id]")).toHaveCount(0);
+      await expect(
+        page
+          .getByRole('alert')
+          .filter({ hasText: 'Diese Kontoaktivitäten sind nicht verfügbar.' }),
+      ).toContainText('nicht verfügbar');
+      await expect(page.locator('[data-event-id]')).toHaveCount(0);
     } finally {
       await client.close();
     }
